@@ -30,7 +30,7 @@ class GymClimbSeeder extends Seeder
                 ]);
             }
 
-            // These are example problems, rather than the gym's current set.
+            
             $climbs = [
                 ['grade' => 'V1', 'colour' => 'Yellow'],
                 ['grade' => 'V2', 'colour' => 'Green'],

@@ -18,9 +18,13 @@ class GymClimbSeeder extends Seeder
             $gym = [
                 'name' => 'Flashpoint Swansea',
                 'city' => 'Swansea',
+                'website' => 'https://flashpointswansea.com',
             ];
 
-            $gymId = DB::table('gyms')->where($gym)->value('id');
+            $gymId = DB::table('gyms')
+                ->where('name', $gym['name'])
+                ->where('city', $gym['city'])
+                ->value('id');
 
             if ($gymId === null) {
                 $gymId = DB::table('gyms')->insertGetId([
@@ -28,15 +32,19 @@ class GymClimbSeeder extends Seeder
                     'created_at' => $now,
                     'updated_at' => $now,
                 ]);
+            } else {
+                DB::table('gyms')->where('id', $gymId)->update([
+                    ...$gym,
+                    'updated_at' => $now,
+                ]);
             }
 
-            
             $climbs = [
                 ['grade' => 'V1', 'colour' => 'Yellow'],
                 ['grade' => 'V2', 'colour' => 'Green'],
                 ['grade' => 'V3', 'colour' => 'Blue'],
                 ['grade' => 'V4', 'colour' => 'Red'],
-                ['grade' => 'V5', 'colour' => 'Black'],
+                ['grade' => 'V5', 'colour' => 'Red'],
             ];
 
             foreach ($climbs as $climb) {

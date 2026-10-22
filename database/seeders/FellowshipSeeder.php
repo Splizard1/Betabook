@@ -100,7 +100,7 @@ class FellowshipSeeder extends Seeder
                 ]);
             }
 
-            // The author key chooses user_id; the post key chooses post_id.
+            // Author key chooses user id, post key cheeses post id.
             $comments = [
                 ['author' => 'sam', 'post' => 'frodo', 'body' => 'Proud of you, Mr Frodo! Your footwork looked much better.'],
                 ['author' => 'frodo', 'post' => 'sam', 'body' => 'I will bring the lembas. Thanks for the catch!'],
@@ -117,7 +117,7 @@ class FellowshipSeeder extends Seeder
                 ]);
             }
 
-            // Frodo likes two posts; Frodo's and Legolas's posts each get two likes.
+            // Frodo likes two posts
             $likes = [
                 ['user' => 'sam', 'post' => 'frodo'],
                 ['user' => 'aragorn', 'post' => 'frodo'],

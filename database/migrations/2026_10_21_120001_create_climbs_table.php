@@ -13,12 +13,14 @@ return new class extends Migration
     {
         Schema::create('climbs', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('gym_id')->constrained()->restrictOnDelete();
+            $table->foreignId('gym_id');
             $table->string('grade');
             $table->string('grade_system');
             $table->string('colour')->nullable();
             $table->timestamp('retired_at')->nullable();
             $table->timestamps();
+
+            $table->foreign('gym_id')->references('id')->on('gyms')->onDelete('restrict');
         });
     }
 

@@ -12,7 +12,11 @@ use Illuminate\Support\Facades\Hash;
 
 class FellowshipSeeder extends Seeder
 {
-
+    /**
+     * Seeds 5 people manually
+     *
+     * @return void 
+     */
     public function run(): void
     {
         DB::transaction(function () {

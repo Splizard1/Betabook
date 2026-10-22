@@ -13,12 +13,14 @@ return new class extends Migration
     {
         Schema::create('profiles', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->unique()->constrained()->cascadeOnDelete();
+            $table->foreignId('user_id')->unique();
             $table->text('bio')->nullable();
             $table->string('profile_picture_path')->nullable();
             $table->string('climbing_grade')->nullable();
             $table->date('climbing_since')->nullable();
             $table->timestamps();
+
+            $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
         });
     }
 

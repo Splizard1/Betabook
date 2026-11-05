@@ -20,7 +20,7 @@ class PostFactory extends Factory
     {
         return [
             'body' => fake()->paragraph(),
-            'image_path' => null, // could use imageUrl($width = 640, $height = 480)
+            'image_path' => null, // potential for having a imageUrl later
         ];
     }
 }

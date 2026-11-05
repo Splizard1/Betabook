@@ -26,5 +26,6 @@ class DatabaseSeeder extends Seeder
         $this->call(PostTableSeeder::class);
         $this->call(FellowshipSeeder::class);
         $this->call(AscentSeeder::class);
+        $this->call(FollowSeeder::class);
     }
 }

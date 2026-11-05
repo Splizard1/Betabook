@@ -19,6 +19,7 @@ class AscentSeeder extends Seeder
                 ->where('city', 'Swansea')
                 ->firstOrFail();
 
+            
             $ascents = [
                 [
                     'email' => 'frodo@example.com',
@@ -72,6 +73,7 @@ class AscentSeeder extends Seeder
             ];
 
             foreach ($ascents as $ascent) {
+                //We use their email, which is unique, to finf their id.
                 $user = User::where('email', $ascent['email'])->firstOrFail();
 
                 // Look up existing records rather than assuming their numeric IDs.

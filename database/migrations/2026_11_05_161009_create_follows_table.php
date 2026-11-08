@@ -12,19 +12,19 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('follows', function (Blueprint $table) {
-        $table->id();
-        $table->foreignId('follower_id');
-        $table->foreignId('followed_id');
-        $table->timestamps();
+            $table->id();
+            $table->foreignId('follower_id');
+            $table->foreignId('followed_id');
+            $table->timestamps();
 
-        $table->foreign('follower_id')
-            ->references('id')->on('users')->onDelete('cascade');
+            $table->foreign('follower_id')
+                ->references('id')->on('users')->onDelete('cascade');
 
-        $table->foreign('followed_id')
-            ->references('id')->on('users')->onDelete('cascade');
+            $table->foreign('followed_id')
+                ->references('id')->on('users')->onDelete('cascade');
 
-        $table->unique(['follower_id', 'followed_id']);
-                });
+            $table->unique(['follower_id', 'followed_id']);
+        });
     }
 
     /**

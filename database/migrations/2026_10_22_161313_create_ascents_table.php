@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
 
-        // An ascent has a user, a climb, a date of completion, optional attemots count and optional note.
+        // Each ascent records a user, climb, completion date, optional attempts, and notes.
         Schema::create('ascents', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id');

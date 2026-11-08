@@ -23,12 +23,17 @@ class DatabaseSeeder extends Seeder
         }
 
         $this->call(GymClimbSeeder::class);
-        $this->call(ClimbSeeder::class);
-        $this->call(PostTableSeeder::class);
         $this->call(FellowshipSeeder::class);
-        $this->call(CommentSeeder::class);
-        $this->call(AscentSeeder::class);
-        $this->call(RandomAscentSeeder::class);
+        $this->call(RoleSeeder::class);
+        $this->call(ManualFollowSeeder::class);
+        $this->call(UserSeeder::class);
+        $this->call(GymSeeder::class);
+        $this->call(PostSeeder::class);
+        $this->call(LikeSeeder::class);
         $this->call(FollowSeeder::class);
+        $this->call(ClimbSeeder::class);
+        $this->call(CommentSeeder::class);
+        $this->call(ManualAscentSeeder::class);
+        $this->call(AscentSeeder::class);
     }
 }

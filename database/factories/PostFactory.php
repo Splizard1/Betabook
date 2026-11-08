@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Post;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -10,7 +11,6 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  */
 class PostFactory extends Factory
 {
-    protected $model = Post::class;
     /**
      * Define the model's default state.
      *
@@ -18,9 +18,18 @@ class PostFactory extends Factory
      */
     public function definition(): array
     {
+        $grade = 'V'.fake()->numberBetween(0, 8);
+
         return [
-            'body' => fake()->paragraph(),
-            'image_path' => null, // potential for having a imageUrl later
+            'user_id' => User::factory(),
+            'body' => fake()->randomElement([
+                "Finally sent my {$grade} project after working on the last move all week!",
+                "Any footwork tips for the new {$grade} problems? I keep cutting loose on the overhang.",
+                'Looking for a climbing partner this weekend. Anyone up for a session?',
+                'A longer warm-up and quieter feet made a big difference in my session today.',
+                "Working on a {$grade} slab problem. Reading the sequence before pulling on really helps.",
+            ]),
+            'image_path' => null,
         ];
     }
 }

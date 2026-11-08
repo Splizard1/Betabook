@@ -2,19 +2,18 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
-use Illuminate\Database\Seeder;
-use App\Models\User;
 use App\Models\Post;
+use App\Models\User;
+use Illuminate\Database\Seeder;
 
-class PostTableSeeder extends Seeder
+class PostSeeder extends Seeder
 {
     /**
      * Run the database seeds.
      */
     public function run(): void
     {
-        $user = User::firstOrFail();
+        $user = User::where('email', 'test@example.com')->firstOrFail();
 
         $manualPosts = [
             'Just completed my first V4!',
@@ -30,8 +29,10 @@ class PostTableSeeder extends Seeder
             $post->body = $body;
             $post->save();
         }
-        Post::factory()->count(10)->create([
-            'user_id' => $user->id,
-        ]);
+        $userIds = User::pluck('id');
+
+        Post::factory()->count(10)->state(fn () => [
+            'user_id' => $userIds->random(),
+        ])->create();
     }
 }

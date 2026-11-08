@@ -14,8 +14,6 @@ class FellowshipSeeder extends Seeder
 {
     /**
      * Seeds 5 people manually
-     *
-     * @return void 
      */
     public function run(): void
     {
@@ -73,7 +71,6 @@ class FellowshipSeeder extends Seeder
 
                 $users[$key] = $user;
 
-                
                 if (! DB::table('profiles')->where('user_id', $user->id)->exists()) {
                     DB::table('profiles')->insert([
                         'user_id' => $user->id,

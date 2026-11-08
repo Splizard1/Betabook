@@ -24,7 +24,7 @@ class CommentSeeder extends Seeder
                 throw new RuntimeException('Seed users and posts before running CommentSeeder.');
             }
 
-            // picks seeded users and comments randomly 
+            // Pick an existing author and post for each generated comment.
             Comment::factory()->count(20)->state(fn () => [
                 'user_id' => $userIds->random(),
                 'post_id' => $postIds->random(),

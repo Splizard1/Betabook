@@ -4,6 +4,7 @@ use App\Http\Controllers\ClimbPostController;
 use App\Http\Controllers\PostCommentController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\PostLikeController;
+use App\Http\Controllers\UserFollowController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -25,5 +26,9 @@ Route::post('/posts/{post}/likes', [PostLikeController::class, 'store'])->middle
 Route::delete('/posts/{post}/likes', [PostLikeController::class, 'destroy'])->middleware('auth:sanctum');
 
 Route::get('/user', function (Request $request) {
-    return $request->user();
+    return $request->user()->loadCount(['followers', 'following']);
 })->middleware('auth:sanctum');
+
+Route::get('/users/{user}/follow', [UserFollowController::class, 'show'])->middleware('auth:sanctum');
+Route::post('/users/{user}/follow', [UserFollowController::class, 'store'])->middleware('auth:sanctum');
+Route::delete('/users/{user}/follow', [UserFollowController::class, 'destroy'])->middleware('auth:sanctum');

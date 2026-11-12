@@ -3,10 +3,12 @@
 namespace App\Models;
 
 use Database\Factories\FollowFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+#[Fillable(['follower_id', 'followed_id'])]
 class Follow extends Model
 {
     /** @use HasFactory<FollowFactory> */

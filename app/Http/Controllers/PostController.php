@@ -14,7 +14,7 @@ class PostController extends Controller
         return Post::query()
             ->select(['id', 'user_id', 'body', 'created_at'])
             ->with('user:id,name')
-            ->withCount('likes')
+            ->withCount(['likes', 'comments'])
             ->latest()
             ->latest('id')
             ->paginate(20);
@@ -31,6 +31,6 @@ class PostController extends Controller
         $post->user_id = $request->user()->id;
         $post->save();
 
-        return response()->json($post->load('user:id,name')->loadCount('likes'), 201);
+        return response()->json($post->load('user:id,name')->loadCount(['likes', 'comments']), 201);
     }
 }

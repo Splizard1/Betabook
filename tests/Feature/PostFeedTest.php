@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Comment;
 use App\Models\Like;
 use App\Models\Post;
 use App\Models\User;
@@ -46,18 +47,21 @@ class PostFeedTest extends TestCase
             ->assertJsonPath('total', 0);
     }
 
-    public function test_the_feed_includes_each_posts_like_count(): void
+    public function test_the_feed_includes_each_posts_like_and_comment_counts(): void
     {
         $unlikedPost = Post::factory()->create(['created_at' => now()->subMinute()]);
         $likedPost = Post::factory()->create(['created_at' => now()]);
         Like::factory()->count(2)->for($likedPost)->create();
+        Comment::factory()->count(3)->for($likedPost)->create();
 
         $this->getJson('/api/posts')
             ->assertOk()
             ->assertJsonPath('data.0.id', $likedPost->id)
             ->assertJsonPath('data.0.likes_count', 2)
+            ->assertJsonPath('data.0.comments_count', 3)
             ->assertJsonPath('data.1.id', $unlikedPost->id)
-            ->assertJsonPath('data.1.likes_count', 0);
+            ->assertJsonPath('data.1.likes_count', 0)
+            ->assertJsonPath('data.1.comments_count', 0);
     }
 
     public function test_the_feed_has_twenty_posts_per_page_with_consistent_ordering(): void

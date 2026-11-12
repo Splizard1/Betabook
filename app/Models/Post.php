@@ -19,6 +19,11 @@ class Post extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function climb(): BelongsTo
+    {
+        return $this->belongsTo(Climb::class);
+    }
+
     public function comments(): HasMany
     {
         return $this->hasMany(Comment::class);
@@ -32,5 +37,12 @@ class Post extends Model
     public function likedBy(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'likes')->withTimestamps();
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'climb_id' => 'integer',
+        ];
     }
 }

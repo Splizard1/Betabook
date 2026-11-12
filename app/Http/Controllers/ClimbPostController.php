@@ -14,6 +14,7 @@ class ClimbPostController extends Controller
             ->with([
                 'user:id,name',
                 'climb:id,gym_id,grade,grade_system,colour,retired_at',
+                'media',
             ])
             ->withCount(['likes', 'comments'])
             ->latest()

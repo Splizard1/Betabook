@@ -23,6 +23,7 @@ class CreatePostTest extends TestCase
             ->assertJsonPath('user_id', $user->id)
             ->assertJsonPath('user.id', $user->id)
             ->assertJsonPath('user.name', 'Maya Climber')
+            ->assertJsonPath('likes_count', 0)
             ->assertJsonMissingPath('user.email')
             ->assertJsonMissingPath('user.password');
 

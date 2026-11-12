@@ -5,6 +5,7 @@ namespace App\Models;
 use Database\Factories\GymFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Gym extends Model
@@ -15,5 +16,16 @@ class Gym extends Model
     public function climbs(): HasMany
     {
         return $this->hasMany(Climb::class);
+    }
+
+    public function followers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'gym_follows', 'gym_id', 'user_id')
+            ->withTimestamps();
+    }
+
+    public function follows(): HasMany
+    {
+        return $this->hasMany(GymFollow::class);
     }
 }

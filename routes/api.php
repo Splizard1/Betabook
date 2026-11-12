@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\ClimbPostController;
+use App\Http\Controllers\GymFollowController;
+use App\Http\Controllers\GymPostController;
 use App\Http\Controllers\PostCommentController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\PostLikeController;
@@ -9,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/climbs/{climb}/posts', [ClimbPostController::class, 'index']);
+Route::get('/gyms/{gym}/posts', [GymPostController::class, 'index']);
 
 Route::get('/posts', [PostController::class, 'index']);
 Route::post('/posts', [PostController::class, 'store'])->middleware('auth:sanctum');
@@ -26,9 +29,13 @@ Route::post('/posts/{post}/likes', [PostLikeController::class, 'store'])->middle
 Route::delete('/posts/{post}/likes', [PostLikeController::class, 'destroy'])->middleware('auth:sanctum');
 
 Route::get('/user', function (Request $request) {
-    return $request->user()->loadCount(['followers', 'following']);
+    return $request->user()->loadCount(['followers', 'following', 'followedGyms']);
 })->middleware('auth:sanctum');
 
 Route::get('/users/{user}/follow', [UserFollowController::class, 'show'])->middleware('auth:sanctum');
 Route::post('/users/{user}/follow', [UserFollowController::class, 'store'])->middleware('auth:sanctum');
 Route::delete('/users/{user}/follow', [UserFollowController::class, 'destroy'])->middleware('auth:sanctum');
+
+Route::get('/gyms/{gym}/follow', [GymFollowController::class, 'show'])->middleware('auth:sanctum');
+Route::post('/gyms/{gym}/follow', [GymFollowController::class, 'store'])->middleware('auth:sanctum');
+Route::delete('/gyms/{gym}/follow', [GymFollowController::class, 'destroy'])->middleware('auth:sanctum');

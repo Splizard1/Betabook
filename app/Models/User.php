@@ -82,6 +82,12 @@ class User extends Authenticatable implements MustVerifyEmail
             ->withTimestamps();
     }
 
+    public function followedGyms(): BelongsToMany
+    {
+        return $this->belongsToMany(Gym::class, 'gym_follows', 'user_id', 'gym_id')
+            ->withTimestamps();
+    }
+
     /**
      * Get the attributes that should be cast.
      *

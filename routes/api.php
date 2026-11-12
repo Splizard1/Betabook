@@ -10,6 +10,12 @@ Route::get('/posts', [PostController::class, 'index']);
 Route::post('/posts', [PostController::class, 'store'])->middleware('auth:sanctum');
 Route::get('/posts/{post}/comments', [PostCommentController::class, 'index']);
 Route::post('/posts/{post}/comments', [PostCommentController::class, 'store'])->middleware('auth:sanctum');
+Route::patch('/posts/{post}/comments/{comment}', [PostCommentController::class, 'update'])
+    ->middleware('auth:sanctum')
+    ->scopeBindings();
+Route::delete('/posts/{post}/comments/{comment}', [PostCommentController::class, 'destroy'])
+    ->middleware('auth:sanctum')
+    ->scopeBindings();
 Route::post('/posts/{post}/likes', [PostLikeController::class, 'store'])->middleware('auth:sanctum');
 Route::delete('/posts/{post}/likes', [PostLikeController::class, 'destroy'])->middleware('auth:sanctum');
 

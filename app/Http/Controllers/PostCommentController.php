@@ -7,6 +7,8 @@ use App\Models\Post;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Gate;
 
 class PostCommentController extends Controller
 {
@@ -32,5 +34,28 @@ class PostCommentController extends Controller
         $post->comments()->save($comment);
 
         return response()->json($comment->load('user:id,name'), 201);
+    }
+
+    public function update(Request $request, Post $post, Comment $comment): JsonResponse
+    {
+        Gate::authorize('update', $comment);
+
+        $validated = $request->validate([
+            'body' => ['required', 'string', 'max:5000'],
+        ]);
+
+        $comment->body = $validated['body'];
+        $comment->save();
+
+        return response()->json($comment->load('user:id,name'));
+    }
+
+    public function destroy(Post $post, Comment $comment): Response
+    {
+        Gate::authorize('delete', $comment);
+
+        $comment->delete();
+
+        return response()->noContent();
     }
 }

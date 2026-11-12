@@ -29,6 +29,7 @@ class PostMedia extends Model
     {
         return [
             'size' => 'integer',
+            'duration_seconds' => 'float',
             'position' => 'integer',
         ];
     }

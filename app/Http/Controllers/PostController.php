@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Post;
 use App\Models\PostMedia;
+use App\Services\VideoInspector;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -38,33 +39,51 @@ class PostController extends Controller
             'climb_id' => ['nullable', 'integer', 'exists:climbs,id'],
             'photos' => ['sometimes', 'array', 'list', 'max:5'],
             'photos.*' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'video' => ['bail', 'nullable', 'file', 'mimetypes:video/mp4,video/webm', 'max:51200'],
         ]);
+
+        $uploads = [];
+
+        foreach ($request->file('photos', []) as $photo) {
+            $uploads[] = ['file' => $photo, 'type' => 'image', 'duration_seconds' => null];
+        }
+
+        if ($request->hasFile('video')) {
+            $video = $request->file('video');
+            $uploads[] = [
+                'file' => $video,
+                'type' => 'video',
+                'duration_seconds' => app(VideoInspector::class)->duration($video),
+            ];
+        }
 
         $storedPaths = [];
 
         try {
-            $post = DB::transaction(function () use ($request, $validated, &$storedPaths): Post {
+            $post = DB::transaction(function () use ($request, $validated, $uploads, &$storedPaths): Post {
                 $post = new Post;
                 $post->body = $validated['body'];
                 $post->user_id = $request->user()->id;
                 $post->climb_id = $validated['climb_id'] ?? null;
                 $post->save();
 
-                foreach ($request->file('photos', []) as $position => $photo) {
-                    $path = $photo->store('posts/'.$post->id, 'public');
+                foreach ($uploads as $position => $upload) {
+                    $file = $upload['file'];
+                    $path = $file->store('posts/'.$post->id, 'public');
 
                     if ($path === false) {
-                        throw new RuntimeException('Unable to store the uploaded photo.');
+                        throw new RuntimeException('Unable to store the uploaded media.');
                     }
 
                     $storedPaths[] = $path;
 
                     $media = new PostMedia;
-                    $media->type = 'image';
+                    $media->type = $upload['type'];
                     $media->disk = 'public';
                     $media->path = $path;
-                    $media->mime_type = $photo->getMimeType();
-                    $media->size = $photo->getSize();
+                    $media->mime_type = $file->getMimeType();
+                    $media->size = $file->getSize();
+                    $media->duration_seconds = $upload['duration_seconds'];
                     $media->position = $position;
                     $post->media()->save($media);
                 }

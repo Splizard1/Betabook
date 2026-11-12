@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/posts', [PostController::class, 'index']);
 Route::post('/posts', [PostController::class, 'store'])->middleware('auth:sanctum');
+Route::patch('/posts/{post}', [PostController::class, 'update'])->middleware('auth:sanctum');
+Route::delete('/posts/{post}', [PostController::class, 'destroy'])->middleware('auth:sanctum');
 Route::get('/posts/{post}/comments', [PostCommentController::class, 'index']);
 Route::post('/posts/{post}/comments', [PostCommentController::class, 'store'])->middleware('auth:sanctum');
 Route::patch('/posts/{post}/comments/{comment}', [PostCommentController::class, 'update'])

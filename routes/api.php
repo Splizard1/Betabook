@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ClimbPostController;
+use App\Http\Controllers\GymClimbController;
 use App\Http\Controllers\GymFollowController;
 use App\Http\Controllers\GymPostController;
 use App\Http\Controllers\PostCommentController;
@@ -11,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/climbs/{climb}/posts', [ClimbPostController::class, 'index']);
+Route::get('/gyms/{gym}/climbs', [GymClimbController::class, 'index']);
 Route::get('/gyms/{gym}/posts', [GymPostController::class, 'index']);
 
 Route::get('/posts', [PostController::class, 'index']);

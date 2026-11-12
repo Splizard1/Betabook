@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ClimbPostController;
+use App\Http\Controllers\FeedController;
 use App\Http\Controllers\GymClimbController;
 use App\Http\Controllers\GymFollowController;
 use App\Http\Controllers\GymPostController;
@@ -10,6 +11,8 @@ use App\Http\Controllers\PostLikeController;
 use App\Http\Controllers\UserFollowController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/feed', [FeedController::class, 'index'])->middleware('auth:sanctum');
 
 Route::get('/climbs/{climb}/posts', [ClimbPostController::class, 'index']);
 Route::get('/gyms/{gym}/climbs', [GymClimbController::class, 'index']);

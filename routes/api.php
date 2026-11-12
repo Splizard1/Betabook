@@ -9,6 +9,8 @@ use App\Http\Controllers\PostCommentController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\PostLikeController;
 use App\Http\Controllers\UserFollowController;
+use App\Http\Controllers\UserPostController;
+use App\Http\Controllers\UserProfileController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -38,6 +40,8 @@ Route::get('/user', function (Request $request) {
 })->middleware('auth:sanctum');
 
 Route::get('/users/{user}/follow', [UserFollowController::class, 'show'])->middleware('auth:sanctum');
+Route::get('/users/{user}', [UserProfileController::class, 'show']);
+Route::get('/users/{user}/posts', [UserPostController::class, 'index']);
 Route::post('/users/{user}/follow', [UserFollowController::class, 'store'])->middleware('auth:sanctum');
 Route::delete('/users/{user}/follow', [UserFollowController::class, 'destroy'])->middleware('auth:sanctum');
 

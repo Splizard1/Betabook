@@ -28,6 +28,7 @@ class FeedController extends Controller
                 'media',
             ])
             ->withCount(['likes', 'comments'])
+            ->withLikedByMe($user)
             ->latest()
             ->latest('id')
             ->paginate(20);

@@ -17,7 +17,7 @@ use Throwable;
 
 class PostController extends Controller
 {
-    public function index(): LengthAwarePaginator
+    public function index(Request $request): LengthAwarePaginator
     {
         return Post::query()
             ->select(['id', 'user_id', 'climb_id', 'body', 'created_at'])
@@ -27,18 +27,19 @@ class PostController extends Controller
                 'media',
             ])
             ->withCount(['likes', 'comments'])
+            ->withLikedByMe($request->user('sanctum'))
             ->latest()
             ->latest('id')
             ->paginate(20);
     }
 
-    public function show(Post $post): JsonResponse
+    public function show(Request $request, Post $post): JsonResponse
     {
         return response()->json($post->load([
             'user:id,name',
             'climb:id,gym_id,grade,grade_system,colour,retired_at',
             'media',
-        ])->loadCount(['likes', 'comments']));
+        ])->loadCount(['likes', 'comments'])->loadLikedByMe($request->user('sanctum')));
     }
 
     public function store(Request $request): JsonResponse
@@ -111,7 +112,7 @@ class PostController extends Controller
             'user:id,name',
             'climb:id,gym_id,grade,grade_system,colour,retired_at',
             'media',
-        ])->loadCount(['likes', 'comments']), 201);
+        ])->loadCount(['likes', 'comments'])->loadLikedByMe($request->user('sanctum')), 201);
     }
 
     public function update(Request $request, Post $post): JsonResponse
@@ -135,7 +136,7 @@ class PostController extends Controller
             'user:id,name',
             'climb:id,gym_id,grade,grade_system,colour,retired_at',
             'media',
-        ])->loadCount(['likes', 'comments']));
+        ])->loadCount(['likes', 'comments'])->loadLikedByMe($request->user('sanctum')));
     }
 
     public function destroy(Post $post): Response

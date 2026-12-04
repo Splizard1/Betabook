@@ -4,10 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Http\Request;
 
 class UserPostController extends Controller
 {
-    public function index(User $user): LengthAwarePaginator
+    public function index(Request $request, User $user): LengthAwarePaginator
     {
         return $user->posts()
             ->select(['id', 'user_id', 'climb_id', 'body', 'created_at'])
@@ -17,6 +18,7 @@ class UserPostController extends Controller
                 'media',
             ])
             ->withCount(['likes', 'comments'])
+            ->withLikedByMe($request->user('sanctum'))
             ->latest()
             ->latest('id')
             ->paginate(20);

@@ -287,3 +287,18 @@ Origin: {{baseUrl}}
 GET {{baseUrl}}/api/posts/{{sharedPost.response.body.$.id}}/comments
 Accept: application/json
 Origin: {{baseUrl}}
+
+### 29 - Like the post opened in 27 (verified login and current CSRF token required)
+# Rerun 27 with the SAME post ID afterwards: liked_by_me should be true.
+POST {{baseUrl}}/api/posts/{{sharedPost.response.body.$.id}}/likes
+Accept: application/json
+Origin: {{baseUrl}}
+X-XSRF-TOKEN: {{xsrfToken}}
+
+### 30 - Unlike the post opened in 27
+# Rerun 27 with the SAME post ID afterwards: liked_by_me should be false.
+# likes_count may remain above zero when other members still like the post.
+DELETE {{baseUrl}}/api/posts/{{sharedPost.response.body.$.id}}/likes
+Accept: application/json
+Origin: {{baseUrl}}
+X-XSRF-TOKEN: {{xsrfToken}}

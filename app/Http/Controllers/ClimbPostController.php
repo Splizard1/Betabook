@@ -4,10 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Climb;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Http\Request;
 
 class ClimbPostController extends Controller
 {
-    public function index(Climb $climb): LengthAwarePaginator
+    public function index(Request $request, Climb $climb): LengthAwarePaginator
     {
         return $climb->posts()
             ->select(['id', 'user_id', 'climb_id', 'body', 'created_at'])
@@ -17,6 +18,7 @@ class ClimbPostController extends Controller
                 'media',
             ])
             ->withCount(['likes', 'comments'])
+            ->withLikedByMe($request->user('sanctum'))
             ->latest()
             ->latest('id')
             ->paginate(20);

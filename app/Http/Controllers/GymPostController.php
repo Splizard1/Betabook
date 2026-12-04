@@ -6,10 +6,11 @@ use App\Models\Gym;
 use App\Models\Post;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 
 class GymPostController extends Controller
 {
-    public function index(Gym $gym): LengthAwarePaginator
+    public function index(Request $request, Gym $gym): LengthAwarePaginator
     {
         return Post::query()
             ->whereHas('climb', fn (Builder $query) => $query->where('gym_id', $gym->id))
@@ -20,6 +21,7 @@ class GymPostController extends Controller
                 'media',
             ])
             ->withCount(['likes', 'comments'])
+            ->withLikedByMe($request->user('sanctum'))
             ->latest()
             ->latest('id')
             ->paginate(20);

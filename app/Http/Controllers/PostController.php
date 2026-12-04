@@ -32,6 +32,15 @@ class PostController extends Controller
             ->paginate(20);
     }
 
+    public function show(Post $post): JsonResponse
+    {
+        return response()->json($post->load([
+            'user:id,name',
+            'climb:id,gym_id,grade,grade_system,colour,retired_at',
+            'media',
+        ])->loadCount(['likes', 'comments']));
+    }
+
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([

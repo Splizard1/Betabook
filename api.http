@@ -273,3 +273,17 @@ DELETE {{baseUrl}}/api/ascents/{{ascentId}}
 Accept: application/json
 Origin: {{baseUrl}}
 X-XSRF-TOKEN: {{xsrfToken}}
+
+### 27 - Open an individual post (public; 200, or 404 if missing/deleted)
+# Enter an existing post ID from request 01 or 05 when prompted.
+# No login or CSRF token is needed. Returns post details, media and counts.
+# @name sharedPost
+# @prompt postToOpen Enter the ID of the post to open
+GET {{baseUrl}}/api/posts/{{postToOpen}}
+Accept: application/json
+Origin: {{baseUrl}}
+
+### 28 - Read comments for the post opened in 27 (public; paginated)
+GET {{baseUrl}}/api/posts/{{sharedPost.response.body.$.id}}/comments
+Accept: application/json
+Origin: {{baseUrl}}

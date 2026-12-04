@@ -49,16 +49,20 @@ class ProfileController extends Controller
         ]);
 
         $user = $request->user();
-        $mediaPaths = $user->posts()->get(['image_path', 'video_path'])
+        $posts = $user->posts()->get(['id', 'image_path', 'video_path']);
+        $mediaPaths = $posts
             ->flatMap(fn (Post $post): array => [$post->image_path, $post->video_path])
             ->push($user->profile?->profile_picture_path)
             ->filter()
             ->all();
 
-        Auth::logout();
+        Auth::guard('web')->logout();
 
         $user->delete();
         Storage::disk('local')->delete($mediaPaths);
+        foreach ($posts as $post) {
+            Storage::disk('public')->deleteDirectory('posts/'.$post->id);
+        }
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

@@ -7,8 +7,13 @@ use App\Models\User;
 
 class CommentPolicy
 {
+    public function update(User $user, Comment $comment): bool
+    {
+        return (int) $user->id === (int) $comment->user_id;
+    }
+
     public function delete(User $user, Comment $comment): bool
     {
-        return $user->id === $comment->user_id;
+        return (int) $user->id === (int) $comment->user_id;
     }
 }

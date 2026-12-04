@@ -24,6 +24,11 @@ class Climb extends Model
         return $this->hasMany(Ascent::class);
     }
 
+    public function posts(): HasMany
+    {
+        return $this->hasMany(Post::class);
+    }
+
     public function climbers(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'ascents')

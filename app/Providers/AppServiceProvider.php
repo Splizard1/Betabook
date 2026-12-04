@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +20,20 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        ResetPassword::createUrlUsing(function (object $notifiable, string $token): string {
+            if (rtrim(config('app.frontend_url'), '/') === rtrim(config('app.url'), '/')) {
+                return route('password.reset', [
+                    'token' => $token,
+                    'email' => $notifiable->getEmailForPasswordReset(),
+                ]);
+            }
+
+            return rtrim(config('app.frontend_url'), '/').'/password-reset/'.$token.'?'.http_build_query(
+                ['email' => $notifiable->getEmailForPasswordReset()],
+                '',
+                '&',
+                PHP_QUERY_RFC3986,
+            );
+        });
     }
 }

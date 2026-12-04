@@ -22,6 +22,7 @@ class PostFactory extends Factory
 
         return [
             'user_id' => User::factory(),
+            'climb_id' => null,
             'body' => fake()->randomElement([
                 "Finally sent my {$grade} project after working on the last move all week!",
                 "Any footwork tips for the new {$grade} problems? I keep cutting loose on the overhang.",

@@ -42,7 +42,7 @@ class PostController extends Controller
 
     public function show(Request $request, Post $post): View
     {
-        $post->load('user.profile')->loadCount(['likes', 'comments'])->loadExists([
+        $post->load(['user.profile', 'media'])->loadCount(['likes', 'comments'])->loadExists([
             'likes as liked_by_viewer' => fn (Builder $query): Builder => $query->where('user_id', $request->user()->id),
         ]);
         $comments = $post->comments()->with('user.profile')->latest('id')->paginate(20);

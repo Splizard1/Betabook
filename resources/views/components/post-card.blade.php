@@ -14,7 +14,7 @@
             </div>
         </a>
         <div class="flex shrink-0 items-center gap-2">
-            @if ($post->video_path)
+            @if ($post->video_path || $post->media->contains('type', 'video'))
                 <span class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"><x-app-icon name="video" class="size-3.5" />Beta clip</span>
             @endif
             @can('delete', $post)
@@ -40,6 +40,19 @@
             </video>
         </div>
     @endif
+    @foreach ($post->media as $media)
+        @if ($media->type === 'image')
+            <a href="{{ $media->url }}" target="_blank" rel="noopener" class="block bg-gray-100 dark:bg-gray-900">
+                <img src="{{ $media->url }}" alt="Climbing photo shared by {{ $post->user->name }}" class="max-h-[560px] w-full object-contain" loading="lazy">
+            </a>
+        @elseif ($media->type === 'video')
+            <div class="bg-gray-950">
+                <video controls playsinline preload="metadata" src="{{ $media->url }}" class="max-h-[560px] w-full">
+                    <a href="{{ $media->url }}">Open the beta video</a>
+                </video>
+            </div>
+        @endif
+    @endforeach
     <div class="flex items-center gap-5 border-t border-gray-100 px-5 py-3 dark:border-gray-700">
         <form method="POST" action="{{ $post->liked_by_viewer ? route('posts.likes.destroy', $post) : route('posts.likes.store', $post) }}">
             @csrf

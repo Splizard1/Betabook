@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\ClimbPostController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\GymClimbController;
@@ -11,7 +12,6 @@ use App\Http\Controllers\PostLikeController;
 use App\Http\Controllers\UserFollowController;
 use App\Http\Controllers\UserPostController;
 use App\Http\Controllers\UserProfileController;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/feed', [FeedController::class, 'index'])->middleware('auth:sanctum');
@@ -35,9 +35,9 @@ Route::delete('/posts/{post}/comments/{comment}', [PostCommentController::class,
 Route::post('/posts/{post}/likes', [PostLikeController::class, 'store'])->middleware('auth:sanctum');
 Route::delete('/posts/{post}/likes', [PostLikeController::class, 'destroy'])->middleware('auth:sanctum');
 
-Route::get('/user', function (Request $request) {
-    return $request->user()->loadCount(['followers', 'following', 'followedGyms']);
-})->middleware('auth:sanctum');
+Route::get('/user', [AccountController::class, 'show'])->middleware('auth:sanctum');
+Route::patch('/user', [AccountController::class, 'update'])->middleware(['auth:sanctum', 'throttle:6,1']);
+Route::patch('/profile', [UserProfileController::class, 'update'])->middleware('auth:sanctum');
 
 Route::get('/users/{user}/follow', [UserFollowController::class, 'show'])->middleware('auth:sanctum');
 Route::get('/users/{user}', [UserProfileController::class, 'show']);

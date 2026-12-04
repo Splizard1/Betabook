@@ -14,6 +14,7 @@ class PostPolicy
 
     public function delete(User $user, Post $post): bool
     {
-        return (int) $user->id === (int) $post->user_id;
+        return (int) $user->id === (int) $post->user_id
+            || in_array($user->role?->name, ['moderator', 'admin'], true);
     }
 }

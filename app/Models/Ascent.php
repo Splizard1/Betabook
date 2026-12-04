@@ -3,10 +3,12 @@
 namespace App\Models;
 
 use Database\Factories\AscentFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+#[Fillable(['completed_on', 'attempts', 'notes'])]
 class Ascent extends Model
 {
     /** @use HasFactory<AscentFactory> */
@@ -25,7 +27,8 @@ class Ascent extends Model
     protected function casts(): array
     {
         return [
-            'completed_on' => 'date',
+            'climb_id' => 'integer',
+            'completed_on' => 'date:Y-m-d',
             'attempts' => 'integer',
         ];
     }

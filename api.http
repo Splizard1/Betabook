@@ -1,0 +1,275 @@
+# Betabook API - VS Code REST Client (humao.rest-client)
+# Start backend with: .\sail.ps1 up -d
+#
+# CSRF SETUP (needed before POST, PATCH and DELETE):
+# 1. Send "02 - Get CSRF cookie".
+# 2. In its response, find: Set-Cookie: XSRF-TOKEN=VALUE; ...
+#    Copy only VALUE, stopping before the semicolon.
+# 3. URL-decode it in the PowerShell terminal:
+#    [uri]::UnescapeDataString('PASTE_COOKIE_VALUE_HERE')
+# 4. Paste that result into @xsrfToken below.
+# Repeat these steps AFTER register, login or logout, since the token changes.
+# A 419 response means you should refresh the CSRF cookie and @xsrfToken.
+#
+# FIRST WALKTHROUGH:
+# 01 -> 02 (copy token) -> 03 -> 02 again (copy NEW token) -> 04 -> 05.
+# 05 should return 409 before verification. Use 06/07, then rerun 04 and 05.
+# After verification, 05 returns 201; the later requests reuse its post ID.
+#
+# SWITCH ACCOUNTS:
+# Send 22 (logout), refresh 02/token, then 23 (login), then refresh 02/token.
+# Change @loginEmail / @loginPassword before login. Rerun 04 to check identity.
+# Keep the original create responses when switching: do not rerun 05/10/15/16/17.
+# Requests 09/19/20/21/24/25/26 explain the expected ownership/role results.
+# Demo seed defaults, if present and unchanged:
+# legolas@example.com / password = moderator; aragorn@example.com / password = admin.
+
+@baseUrl = http://localhost:8000
+@email = rest-climber@example.com
+@password = ClimbingTest123!
+@loginEmail = {{email}}
+@loginPassword = {{password}}
+@xsrfToken = eyJpdiI6Im5TVlBVQThLSGwyUGdsbEVNa2xtT3c9PSIsInZhbHVlIjoiVTF6M3kzMzFHSG5SUWlGUkQvTVdVSklvN1ZmRmNhaVJCOWJzWDluWnEwRm45RlFta2RON0JEWjRhNVRZRG5YenlrT1JzNk5zaDZra3lZa2pKTDlIZ3krb251ZDVKTDhaR2tydGpENjhIaEhiL0RBb0RKejFLSkNLY1UvdTA2UG0iLCJtYWMiOiIxYmIyYTBmMjAzMzc3OGM2ZGNiOTc5ZDJmNDlkNGU0YmNkOWY5NjgwNWMwY2I0NTRjOGMzNWRhOGJiZTYzZGFjIiwidGFnIjoiIn0=
+@verificationUrl = PASTE_THE_FULL_SIGNED_LINK_FROM_MAILPIT_HERE
+# Set this to a different existing member ID to try following.
+@otherUserId = REPLACE_WITH_ANOTHER_MEMBER_ID
+
+@postId = {{createPost.response.body.$.id}}
+@commentId = {{createComment.response.body.$.id}}
+@gymId = {{createGym.response.body.$.id}}
+@climbId = {{createClimb.response.body.$.id}}
+@ascentId = {{createAscent.response.body.$.id}}
+
+### 01 - Browse posts (200, including when logged out)
+GET {{baseUrl}}/api/posts
+Accept: application/json
+Origin: {{baseUrl}}
+
+### 02 - Get CSRF cookie (204). Copy and decode XSRF-TOKEN as described above.
+GET {{baseUrl}}/sanctum/csrf-cookie
+Accept: application/json
+Origin: {{baseUrl}}
+
+### 03 - Register (204; also logs in and sends a verification email)
+# Use an unused @email. For an existing account, use request 23 instead.
+# Refresh request 02 and @xsrfToken after this succeeds.
+POST {{baseUrl}}/register
+Accept: application/json
+Origin: {{baseUrl}}
+Content-Type: application/json
+X-XSRF-TOKEN: {{xsrfToken}}
+
+{
+    "name": "REST Client Climber",
+    "email": "{{email}}",
+    "password": "{{password}}",
+    "password_confirmation": "{{password}}"
+}
+
+### 04 - Current account (200 when logged in; 401 when logged out)
+# Before verification email_verified_at is null; afterwards it contains a date.
+GET {{baseUrl}}/api/user
+Accept: application/json
+Origin: {{baseUrl}}
+
+### 05 - Create a post (409 before email verification; 201 afterwards)
+# Run again AFTER verification before using any request that references @postId.
+# @name createPost
+POST {{baseUrl}}/api/posts
+Accept: application/json
+Origin: {{baseUrl}}
+Content-Type: application/json
+X-XSRF-TOKEN: {{xsrfToken}}
+
+{
+    "body": "Testing a climbing post from VS Code REST Client."
+}
+
+### 06 - Resend verification email (200; optional if you received registration email)
+POST {{baseUrl}}/email/verification-notification
+Accept: application/json
+Origin: {{baseUrl}}
+X-XSRF-TOKEN: {{xsrfToken}}
+
+### 07 - Verify email (302 on success)
+# Open Mailpit at http://localhost:8025 in your browser.
+# Copy the verification button's FULL link into @verificationUrl above.
+# Send it here while logged in as that member; browser cookies are separate.
+# Keep the signed URL unchanged. The redirect goes to the planned frontend.
+# @no-redirect
+GET {{verificationUrl}}
+Accept: application/json
+Origin: {{baseUrl}}
+
+### 08 - Edit own profile (200; available even before email verification)
+PATCH {{baseUrl}}/api/profile
+Accept: application/json
+Origin: {{baseUrl}}
+Content-Type: application/json
+X-XSRF-TOKEN: {{xsrfToken}}
+
+{
+    "bio": "Learning to climb and building Betabook!"
+}
+
+### 09 - Edit the post from 05 (200 for author; 403 for every other role)
+PATCH {{baseUrl}}/api/posts/{{postId}}
+Accept: application/json
+Origin: {{baseUrl}}
+Content-Type: application/json
+X-XSRF-TOKEN: {{xsrfToken}}
+
+{
+    "body": "Edited my climbing post from VS Code."
+}
+
+### 10 - Comment on the post (201; 409 if unverified)
+# @name createComment
+POST {{baseUrl}}/api/posts/{{postId}}/comments
+Accept: application/json
+Origin: {{baseUrl}}
+Content-Type: application/json
+X-XSRF-TOKEN: {{xsrfToken}}
+
+{
+    "body": "The left foothold made this beta work!"
+}
+
+### 11 - Like the post (201 first time; 409 if unverified)
+POST {{baseUrl}}/api/posts/{{postId}}/likes
+Accept: application/json
+Origin: {{baseUrl}}
+X-XSRF-TOKEN: {{xsrfToken}}
+
+### 12 - Unlike the post (200; 409 if unverified)
+DELETE {{baseUrl}}/api/posts/{{postId}}/likes
+Accept: application/json
+Origin: {{baseUrl}}
+X-XSRF-TOKEN: {{xsrfToken}}
+
+### 13 - Follow another member (201 first time; set @otherUserId first)
+POST {{baseUrl}}/api/users/{{otherUserId}}/follow
+Accept: application/json
+Origin: {{baseUrl}}
+X-XSRF-TOKEN: {{xsrfToken}}
+
+### 14 - Unfollow that member (200)
+DELETE {{baseUrl}}/api/users/{{otherUserId}}/follow
+Accept: application/json
+Origin: {{baseUrl}}
+X-XSRF-TOKEN: {{xsrfToken}}
+
+### 15 - Create a gym (201 for verified member; you become its owner)
+# @name createGym
+POST {{baseUrl}}/api/gyms
+Accept: application/json
+Origin: {{baseUrl}}
+Content-Type: application/json
+X-XSRF-TOKEN: {{xsrfToken}}
+
+{
+    "name": "REST Client Test Gym",
+    "city": "London"
+}
+
+### 16 - Add a climb to that gym (201 for owner/admin; 403 for other verified members)
+# @name createClimb
+POST {{baseUrl}}/api/gyms/{{gymId}}/climbs
+Accept: application/json
+Origin: {{baseUrl}}
+Content-Type: application/json
+X-XSRF-TOKEN: {{xsrfToken}}
+
+{
+    "grade": "V3",
+    "grade_system": "V",
+    "colour": "Blue"
+}
+
+### 17 - Log a completed climb (201; email verification is not required)
+# Send 15/16 first, or replace @climbId with an existing climb ID.
+# @name createAscent
+POST {{baseUrl}}/api/climbs/{{climbId}}/ascents
+Accept: application/json
+Origin: {{baseUrl}}
+Content-Type: application/json
+X-XSRF-TOKEN: {{xsrfToken}}
+
+{
+    "completed_on": "2026-12-01",
+    "attempts": 3,
+    "notes": "Tried the heel hook beta."
+}
+
+### 18 - List only the current member's private climb logs (200)
+GET {{baseUrl}}/api/ascents
+Accept: application/json
+Origin: {{baseUrl}}
+
+### 19 - Read the log from 17 (200 for owner; 403 for anyone else, including staff)
+GET {{baseUrl}}/api/ascents/{{ascentId}}
+Accept: application/json
+Origin: {{baseUrl}}
+
+### 20 - Edit that private log (200 for owner; 403 for anyone else, including staff)
+PATCH {{baseUrl}}/api/ascents/{{ascentId}}
+Accept: application/json
+Origin: {{baseUrl}}
+Content-Type: application/json
+X-XSRF-TOKEN: {{xsrfToken}}
+
+{
+    "attempts": 4,
+    "notes": "A higher heel hook worked better."
+}
+
+### 21 - Edit the gym from 15 (200 for owner/admin; 403 for other verified members)
+PATCH {{baseUrl}}/api/gyms/{{gymId}}
+Accept: application/json
+Origin: {{baseUrl}}
+Content-Type: application/json
+X-XSRF-TOKEN: {{xsrfToken}}
+
+{
+    "city": "Manchester"
+}
+
+### 22 - Log out (204). Then 04 should return 401.
+# Refresh 02/@xsrfToken before logging in again.
+POST {{baseUrl}}/logout
+Accept: application/json
+Origin: {{baseUrl}}
+X-XSRF-TOKEN: {{xsrfToken}}
+
+### 23 - Log in (204). Change @loginEmail/@loginPassword to switch accounts.
+# Refresh 02/@xsrfToken AFTER this succeeds, then rerun 04.
+POST {{baseUrl}}/login
+Accept: application/json
+Origin: {{baseUrl}}
+Content-Type: application/json
+X-XSRF-TOKEN: {{xsrfToken}}
+
+{
+    "email": "{{loginEmail}}",
+    "password": "{{loginPassword}}"
+}
+
+### 24 - Delete comment from 10 (204 for author/moderator/admin; 403 for other members)
+# Run deletion checks LAST. A deleted record returns 404 on later requests.
+DELETE {{baseUrl}}/api/posts/{{postId}}/comments/{{commentId}}
+Accept: application/json
+Origin: {{baseUrl}}
+X-XSRF-TOKEN: {{xsrfToken}}
+
+### 25 - Delete post from 05 (204 for author/moderator/admin; 403 for other members)
+# Also removes its comments, likes and uploaded media.
+DELETE {{baseUrl}}/api/posts/{{postId}}
+Accept: application/json
+Origin: {{baseUrl}}
+X-XSRF-TOKEN: {{xsrfToken}}
+
+### 26 - Delete private log from 17 (204 for owner; 403 for anyone else, including staff)
+DELETE {{baseUrl}}/api/ascents/{{ascentId}}
+Accept: application/json
+Origin: {{baseUrl}}
+X-XSRF-TOKEN: {{xsrfToken}}

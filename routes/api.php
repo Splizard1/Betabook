@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AscentController;
 use App\Http\Controllers\ClimbController;
 use App\Http\Controllers\ClimbPostController;
 use App\Http\Controllers\FeedController;
@@ -18,44 +19,41 @@ use Illuminate\Support\Facades\Route;
 
 Route::apiResource('gyms', GymController::class)->only(['index', 'show']);
 Route::apiResource('climbs', ClimbController::class)->only(['index', 'show']);
-
-Route::middleware(['auth:sanctum', 'verified'])->group(function (): void {
-    Route::post('/gyms', [GymController::class, 'store'])->name('gyms.store');
-    Route::patch('/gyms/{gym}', [GymController::class, 'update'])->name('gyms.update');
-    Route::post('/gyms/{gym}/climbs', [ClimbController::class, 'store'])->name('gyms.climbs.store');
-    Route::patch('/climbs/{climb}', [ClimbController::class, 'update'])->name('climbs.update');
-});
-Route::get('/feed', [FeedController::class, 'index'])->middleware('auth:sanctum');
-
 Route::get('/climbs/{climb}/posts', [ClimbPostController::class, 'index']);
 Route::get('/gyms/{gym}/climbs', [GymClimbController::class, 'index']);
 Route::get('/gyms/{gym}/posts', [GymPostController::class, 'index']);
-
 Route::get('/posts', [PostController::class, 'index']);
-Route::post('/posts', [PostController::class, 'store'])->middleware('auth:sanctum');
-Route::patch('/posts/{post}', [PostController::class, 'update'])->middleware('auth:sanctum');
-Route::delete('/posts/{post}', [PostController::class, 'destroy'])->middleware('auth:sanctum');
 Route::get('/posts/{post}/comments', [PostCommentController::class, 'index']);
-Route::post('/posts/{post}/comments', [PostCommentController::class, 'store'])->middleware('auth:sanctum');
-Route::patch('/posts/{post}/comments/{comment}', [PostCommentController::class, 'update'])
-    ->middleware('auth:sanctum')
-    ->scopeBindings();
-Route::delete('/posts/{post}/comments/{comment}', [PostCommentController::class, 'destroy'])
-    ->middleware('auth:sanctum')
-    ->scopeBindings();
-Route::post('/posts/{post}/likes', [PostLikeController::class, 'store'])->middleware('auth:sanctum');
-Route::delete('/posts/{post}/likes', [PostLikeController::class, 'destroy'])->middleware('auth:sanctum');
-
-Route::get('/user', [AccountController::class, 'show'])->middleware('auth:sanctum');
-Route::patch('/user', [AccountController::class, 'update'])->middleware(['auth:sanctum', 'throttle:6,1']);
-Route::patch('/profile', [UserProfileController::class, 'update'])->middleware('auth:sanctum');
-
-Route::get('/users/{user}/follow', [UserFollowController::class, 'show'])->middleware('auth:sanctum');
 Route::get('/users/{user}', [UserProfileController::class, 'show']);
 Route::get('/users/{user}/posts', [UserPostController::class, 'index']);
-Route::post('/users/{user}/follow', [UserFollowController::class, 'store'])->middleware('auth:sanctum');
-Route::delete('/users/{user}/follow', [UserFollowController::class, 'destroy'])->middleware('auth:sanctum');
 
-Route::get('/gyms/{gym}/follow', [GymFollowController::class, 'show'])->middleware('auth:sanctum');
-Route::post('/gyms/{gym}/follow', [GymFollowController::class, 'store'])->middleware('auth:sanctum');
-Route::delete('/gyms/{gym}/follow', [GymFollowController::class, 'destroy'])->middleware('auth:sanctum');
+Route::middleware('auth:sanctum')->group(function (): void {
+    Route::apiResource('ascents', AscentController::class)->only(['index', 'show', 'update', 'destroy']);
+    Route::post('/climbs/{climb}/ascents', [AscentController::class, 'store'])->name('climbs.ascents.store');
+    Route::get('/feed', [FeedController::class, 'index']);
+    Route::get('/user', [AccountController::class, 'show']);
+    Route::patch('/user', [AccountController::class, 'update'])->middleware('throttle:6,1');
+    Route::patch('/profile', [UserProfileController::class, 'update']);
+    Route::get('/users/{user}/follow', [UserFollowController::class, 'show']);
+    Route::get('/gyms/{gym}/follow', [GymFollowController::class, 'show']);
+
+    Route::middleware('verified')->group(function (): void {
+        Route::post('/gyms', [GymController::class, 'store'])->name('gyms.store');
+        Route::patch('/gyms/{gym}', [GymController::class, 'update'])->name('gyms.update');
+        Route::post('/gyms/{gym}/climbs', [ClimbController::class, 'store'])->name('gyms.climbs.store');
+        Route::patch('/climbs/{climb}', [ClimbController::class, 'update'])->name('climbs.update');
+
+        Route::post('/posts', [PostController::class, 'store']);
+        Route::patch('/posts/{post}', [PostController::class, 'update']);
+        Route::delete('/posts/{post}', [PostController::class, 'destroy']);
+        Route::post('/posts/{post}/comments', [PostCommentController::class, 'store']);
+        Route::patch('/posts/{post}/comments/{comment}', [PostCommentController::class, 'update'])->scopeBindings();
+        Route::delete('/posts/{post}/comments/{comment}', [PostCommentController::class, 'destroy'])->scopeBindings();
+        Route::post('/posts/{post}/likes', [PostLikeController::class, 'store']);
+        Route::delete('/posts/{post}/likes', [PostLikeController::class, 'destroy']);
+        Route::post('/users/{user}/follow', [UserFollowController::class, 'store']);
+        Route::delete('/users/{user}/follow', [UserFollowController::class, 'destroy']);
+        Route::post('/gyms/{gym}/follow', [GymFollowController::class, 'store']);
+        Route::delete('/gyms/{gym}/follow', [GymFollowController::class, 'destroy']);
+    });
+});

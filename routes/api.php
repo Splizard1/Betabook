@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\ClimbController;
 use App\Http\Controllers\ClimbPostController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\GymClimbController;
+use App\Http\Controllers\GymController;
 use App\Http\Controllers\GymFollowController;
 use App\Http\Controllers\GymPostController;
 use App\Http\Controllers\PostCommentController;
@@ -14,6 +16,15 @@ use App\Http\Controllers\UserPostController;
 use App\Http\Controllers\UserProfileController;
 use Illuminate\Support\Facades\Route;
 
+Route::apiResource('gyms', GymController::class)->only(['index', 'show']);
+Route::apiResource('climbs', ClimbController::class)->only(['index', 'show']);
+
+Route::middleware(['auth:sanctum', 'verified'])->group(function (): void {
+    Route::post('/gyms', [GymController::class, 'store'])->name('gyms.store');
+    Route::patch('/gyms/{gym}', [GymController::class, 'update'])->name('gyms.update');
+    Route::post('/gyms/{gym}/climbs', [ClimbController::class, 'store'])->name('gyms.climbs.store');
+    Route::patch('/climbs/{climb}', [ClimbController::class, 'update'])->name('climbs.update');
+});
 Route::get('/feed', [FeedController::class, 'index'])->middleware('auth:sanctum');
 
 Route::get('/climbs/{climb}/posts', [ClimbPostController::class, 'index']);

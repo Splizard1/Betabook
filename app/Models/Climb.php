@@ -3,16 +3,41 @@
 namespace App\Models;
 
 use Database\Factories\ClimbFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+#[Fillable(['grade', 'grade_system', 'colour'])]
 class Climb extends Model
 {
     /** @use HasFactory<ClimbFactory> */
     use HasFactory;
+
+    /**
+     * @param  array{gym_id?: int|string|null, grade?: string|null, grade_system?: string|null, colour?: string|null, status?: string|null}  $filters
+     */
+    #[Scope]
+    protected function filtered(Builder $query, array $filters): void
+    {
+        foreach (['gym_id', 'grade', 'grade_system', 'colour'] as $field) {
+            if (isset($filters[$field])) {
+                $query->where($field, $filters[$field]);
+            }
+        }
+
+        $status = $filters['status'] ?? 'active';
+
+        if ($status === 'active') {
+            $query->whereNull('retired_at');
+        } elseif ($status === 'retired') {
+            $query->whereNotNull('retired_at');
+        }
+    }
 
     public function gym(): BelongsTo
     {

@@ -23,16 +23,7 @@ class PostController extends Controller
     public function index(Request $request): LengthAwarePaginator
     {
         return Post::query()
-            ->select(['id', 'user_id', 'climb_id', 'body', 'created_at'])
-            ->with([
-                'user:id,name',
-                'climb:id,gym_id,grade,grade_system,colour,retired_at',
-                'media',
-            ])
-            ->withCount(['likes', 'comments'])
-            ->withLikedByMe($request->user('sanctum'))
-            ->latest()
-            ->latest('id')
+            ->forPublicFeed($request->user('sanctum'))
             ->paginate(20);
     }
 
@@ -150,7 +141,7 @@ class PostController extends Controller
     private function mediaRules(): array
     {
         return [
-            'photos' => ['sometimes', 'array', 'list', 'max:' . self::MAX_PHOTOS],
+            'photos' => ['sometimes', 'array', 'list', 'max:'.self::MAX_PHOTOS],
             'photos.*' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'video' => ['bail', 'nullable', 'file', 'mimetypes:video/mp4,video/webm', 'max:51200'],
         ];
@@ -201,7 +192,7 @@ class PostController extends Controller
 
         if ($keptMedia->where('type', 'image')->count() + count($validated['photos'] ?? []) > self::MAX_PHOTOS) {
             throw ValidationException::withMessages([
-                'photos' => 'A post can have at most ' . self::MAX_PHOTOS . ' photos.',
+                'photos' => 'A post can have at most '.self::MAX_PHOTOS.' photos.',
             ]);
         }
 
@@ -223,7 +214,7 @@ class PostController extends Controller
     {
         foreach ($uploads as $upload) {
             $file = $upload['file'];
-            $path = $file->store('posts/' . $post->id, 'public');
+            $path = $file->store('posts/'.$post->id, 'public');
 
             if ($path === false) {
                 throw new RuntimeException('Unable to store the uploaded media.');

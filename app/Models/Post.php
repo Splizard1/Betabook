@@ -20,6 +20,21 @@ class Post extends Model
     use HasFactory;
 
     #[Scope]
+    protected function forPublicFeed(Builder $query, ?User $viewer): void
+    {
+        $query->select(['id', 'user_id', 'climb_id', 'body', 'created_at'])
+            ->with([
+                'user:id,name',
+                'climb:id,gym_id,grade,grade_system,colour,retired_at',
+                'media',
+            ])
+            ->withCount(['likes', 'comments'])
+            ->withLikedByMe($viewer)
+            ->latest()
+            ->latest('id');
+    }
+
+    #[Scope]
     protected function withLikedByMe(Builder $query, ?User $viewer): void
     {
         $query->withExists([

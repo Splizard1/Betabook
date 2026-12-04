@@ -319,3 +319,63 @@ X-XSRF-TOKEN: {{xsrfToken}}
 {
     "password": "{{deletionPassword}}"
 }
+
+### 32 - Remove attachments from your post (200 for verified author)
+# Open the post in request 27 to find the attachment IDs in its media array.
+# Include multiple IDs in remove_media_ids to remove them together.
+# @prompt editMediaPostId Enter your post ID
+# @prompt attachmentToRemove Enter the photo or video ID to remove
+PATCH {{baseUrl}}/api/posts/{{editMediaPostId}}
+Accept: application/json
+Origin: {{baseUrl}}
+Content-Type: application/json
+X-XSRF-TOKEN: {{xsrfToken}}
+
+{
+    "remove_media_ids": [{{attachmentToRemove}}]
+}
+
+### 33 - Replace a photo on your post (200 for verified author)
+# Set the path after < to a local JPG. New photos are appended to the retained media.
+# @prompt editMediaPostId Enter your post ID
+# @prompt photoToReplace Enter the photo ID to replace
+POST {{baseUrl}}/api/posts/{{editMediaPostId}}
+Accept: application/json
+Origin: {{baseUrl}}
+Content-Type: multipart/form-data; boundary=BetabookPhoto
+X-XSRF-TOKEN: {{xsrfToken}}
+
+--BetabookPhoto
+Content-Disposition: form-data; name="_method"
+
+PATCH
+--BetabookPhoto
+Content-Disposition: form-data; name="remove_media_ids[]"
+
+{{photoToReplace}}
+--BetabookPhoto
+Content-Disposition: form-data; name="photos[]"; filename="replacement.jpg"
+Content-Type: image/jpeg
+
+< ./replacement.jpg
+--BetabookPhoto--
+
+### 34 - Upload or replace the video on your post (200 for verified author)
+# Set the path after < to a local MP4. A new video replaces the existing video automatically.
+# @prompt editMediaPostId Enter your post ID
+POST {{baseUrl}}/api/posts/{{editMediaPostId}}
+Accept: application/json
+Origin: {{baseUrl}}
+Content-Type: multipart/form-data; boundary=BetabookVideo
+X-XSRF-TOKEN: {{xsrfToken}}
+
+--BetabookVideo
+Content-Disposition: form-data; name="_method"
+
+PATCH
+--BetabookVideo
+Content-Disposition: form-data; name="video"; filename="replacement.mp4"
+Content-Type: video/mp4
+
+< ./replacement.mp4
+--BetabookVideo--

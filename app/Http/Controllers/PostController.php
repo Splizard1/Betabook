@@ -12,11 +12,14 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Throwable;
 
 class PostController extends Controller
 {
+    private const MAX_PHOTOS = 5;
+
     public function index(Request $request): LengthAwarePaginator
     {
         return Post::query()
@@ -47,26 +50,10 @@ class PostController extends Controller
         $validated = $request->validate([
             'body' => ['required', 'string', 'max:5000'],
             'climb_id' => ['nullable', 'integer', 'exists:climbs,id'],
-            'photos' => ['sometimes', 'array', 'list', 'max:5'],
-            'photos.*' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
-            'video' => ['bail', 'nullable', 'file', 'mimetypes:video/mp4,video/webm', 'max:51200'],
+            ...$this->mediaRules(),
         ]);
 
-        $uploads = [];
-
-        foreach ($request->file('photos', []) as $photo) {
-            $uploads[] = ['file' => $photo, 'type' => 'image', 'duration_seconds' => null];
-        }
-
-        if ($request->hasFile('video')) {
-            $video = $request->file('video');
-            $uploads[] = [
-                'file' => $video,
-                'type' => 'video',
-                'duration_seconds' => app(VideoInspector::class)->duration($video),
-            ];
-        }
-
+        $uploads = $this->mediaUploads($validated);
         $storedPaths = [];
 
         try {
@@ -77,26 +64,7 @@ class PostController extends Controller
                 $post->climb_id = $validated['climb_id'] ?? null;
                 $post->save();
 
-                foreach ($uploads as $position => $upload) {
-                    $file = $upload['file'];
-                    $path = $file->store('posts/'.$post->id, 'public');
-
-                    if ($path === false) {
-                        throw new RuntimeException('Unable to store the uploaded media.');
-                    }
-
-                    $storedPaths[] = $path;
-
-                    $media = new PostMedia;
-                    $media->type = $upload['type'];
-                    $media->disk = 'public';
-                    $media->path = $path;
-                    $media->mime_type = $file->getMimeType();
-                    $media->size = $file->getSize();
-                    $media->duration_seconds = $upload['duration_seconds'];
-                    $media->position = $position;
-                    $post->media()->save($media);
-                }
+                $this->storeMedia($post, $uploads, 0, $storedPaths);
 
                 return $post;
             });
@@ -120,17 +88,48 @@ class PostController extends Controller
         Gate::authorize('update', $post);
 
         $validated = $request->validate([
-            'body' => ['required', 'string', 'max:5000'],
+            'body' => ['required_without_all:photos,video,remove_media_ids', 'filled', 'string', 'max:5000'],
             'climb_id' => ['nullable', 'integer', 'exists:climbs,id'],
+            'remove_media_ids' => ['sometimes', 'array', 'list'],
+            'remove_media_ids.*' => ['required', 'integer', 'min:1', 'distinct'],
+            ...$this->mediaRules(),
         ]);
 
-        $post->body = $validated['body'];
+        $uploads = $this->mediaUploads($validated);
+        $storedPaths = [];
 
-        if (array_key_exists('climb_id', $validated)) {
-            $post->climb_id = $validated['climb_id'];
+        try {
+            [$post, $removedMedia] = DB::transaction(function () use ($post, $validated, $uploads, &$storedPaths): array {
+                $post = Post::query()->lockForUpdate()->findOrFail($post->id);
+                $post->body = $validated['body'] ?? $post->body;
+
+                if (array_key_exists('climb_id', $validated)) {
+                    $post->climb_id = $validated['climb_id'];
+                }
+
+                $removedMedia = $this->updateMedia($post, $validated, $uploads, $storedPaths);
+
+                if ($uploads !== [] || $removedMedia !== []) {
+                    $post->updateTimestamps();
+                }
+
+                $post->save();
+
+                return [$post, $removedMedia];
+            });
+        } catch (Throwable $exception) {
+            if ($storedPaths !== []) {
+                Storage::disk('public')->delete($storedPaths);
+            }
+
+            throw $exception;
         }
 
-        $post->save();
+        $post->getConnection()->afterCommit(function () use ($removedMedia): void {
+            foreach ($removedMedia as $media) {
+                Storage::disk($media->disk)->delete($media->path);
+            }
+        });
 
         return response()->json($post->load([
             'user:id,name',
@@ -146,5 +145,101 @@ class PostController extends Controller
         $post->delete();
 
         return response()->noContent();
+    }
+
+    private function mediaRules(): array
+    {
+        return [
+            'photos' => ['sometimes', 'array', 'list', 'max:'.self::MAX_PHOTOS],
+            'photos.*' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'video' => ['bail', 'nullable', 'file', 'mimetypes:video/mp4,video/webm', 'max:51200'],
+        ];
+    }
+
+    private function mediaUploads(array $validated): array
+    {
+        $uploads = [];
+
+        foreach ($validated['photos'] ?? [] as $photo) {
+            $uploads[] = ['file' => $photo, 'type' => 'image', 'duration_seconds' => null];
+        }
+
+        if (isset($validated['video'])) {
+            $video = $validated['video'];
+            $uploads[] = [
+                'file' => $video,
+                'type' => 'video',
+                'duration_seconds' => app(VideoInspector::class)->duration($video),
+            ];
+        }
+
+        return $uploads;
+    }
+
+    private function updateMedia(Post $post, array $validated, array $uploads, array &$storedPaths): array
+    {
+        $removeIds = $validated['remove_media_ids'] ?? [];
+
+        if ($removeIds === [] && $uploads === []) {
+            return [];
+        }
+
+        $currentMedia = $post->media()->get();
+        $removedMedia = $currentMedia->whereIn('id', $removeIds);
+
+        if ($removedMedia->count() !== count($removeIds)) {
+            throw ValidationException::withMessages([
+                'remove_media_ids' => 'Every attachment selected for removal must belong to this post.',
+            ]);
+        }
+
+        if (isset($validated['video'])) {
+            $removedMedia = $removedMedia->merge($currentMedia->where('type', 'video'));
+        }
+
+        $keptMedia = $currentMedia->diff($removedMedia)->values();
+
+        if ($keptMedia->where('type', 'image')->count() + count($validated['photos'] ?? []) > self::MAX_PHOTOS) {
+            throw ValidationException::withMessages([
+                'photos' => 'A post can have at most '.self::MAX_PHOTOS.' photos.',
+            ]);
+        }
+
+        foreach ($removedMedia as $media) {
+            $media->delete();
+        }
+
+        foreach ($keptMedia as $position => $media) {
+            $media->position = $position;
+            $media->save();
+        }
+
+        $this->storeMedia($post, $uploads, $keptMedia->count(), $storedPaths);
+
+        return $removedMedia->all();
+    }
+
+    private function storeMedia(Post $post, array $uploads, int $position, array &$storedPaths): void
+    {
+        foreach ($uploads as $upload) {
+            $file = $upload['file'];
+            $path = $file->store('posts/'.$post->id, 'public');
+
+            if ($path === false) {
+                throw new RuntimeException('Unable to store the uploaded media.');
+            }
+
+            $storedPaths[] = $path;
+
+            $media = new PostMedia;
+            $media->type = $upload['type'];
+            $media->disk = 'public';
+            $media->path = $path;
+            $media->mime_type = $file->getMimeType();
+            $media->size = $file->getSize();
+            $media->duration_seconds = $upload['duration_seconds'];
+            $media->position = $position++;
+            $post->media()->save($media);
+        }
     }
 }

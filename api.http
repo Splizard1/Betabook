@@ -302,3 +302,20 @@ DELETE {{baseUrl}}/api/posts/{{sharedPost.response.body.$.id}}/likes
 Accept: application/json
 Origin: {{baseUrl}}
 X-XSRF-TOKEN: {{xsrfToken}}
+
+### 31 - Permanently delete the currently logged-in account (204)
+# Run 04 first to check which account is logged in. This action is permanent.
+# Removes the account, profile, posts/media, comments, likes, follows and climb logs.
+# Revokes sessions, API tokens and password-reset links. Gyms/climbs remain.
+# Missing or incorrect password returns 422; guests receive 401.
+# After success, rerun 04: it should return 401.
+# @prompt deletionPassword Enter your current password to permanently delete this account
+DELETE {{baseUrl}}/api/user
+Accept: application/json
+Origin: {{baseUrl}}
+Content-Type: application/json
+X-XSRF-TOKEN: {{xsrfToken}}
+
+{
+    "password": "{{deletionPassword}}"
+}

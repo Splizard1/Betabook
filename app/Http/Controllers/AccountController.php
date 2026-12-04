@@ -2,9 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\DeleteAccountRequest;
 use App\Http\Requests\UpdateAccountRequest;
+use App\Services\DeleteAccount;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Auth;
 
 class AccountController extends Controller
 {
@@ -32,5 +36,20 @@ class AccountController extends Controller
         }
 
         return $this->show($request);
+    }
+
+    public function destroy(DeleteAccountRequest $request, DeleteAccount $deleteAccount): Response
+    {
+        $deleteAccount->handle($request->user());
+
+        if ($request->hasSession()) {
+            Auth::guard('web')->logoutCurrentDevice();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
+
+        Auth::guard('sanctum')->forgetUser();
+
+        return response()->noContent();
     }
 }

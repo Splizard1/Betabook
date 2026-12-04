@@ -34,6 +34,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/feed', [FeedController::class, 'index']);
     Route::get('/user', [AccountController::class, 'show']);
     Route::patch('/user', [AccountController::class, 'update'])->middleware('throttle:6,1');
+    Route::delete('/user', [AccountController::class, 'destroy'])->middleware('throttle:6,1');
     Route::patch('/profile', [UserProfileController::class, 'update']);
     Route::get('/users/{user}/follow', [UserFollowController::class, 'show']);
     Route::get('/gyms/{gym}/follow', [GymFollowController::class, 'show']);

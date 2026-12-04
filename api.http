@@ -36,7 +36,7 @@
 
 @postId = {{createPost.response.body.$.id}}
 @commentId = {{createComment.response.body.$.id}}
-@gymId = {{createGym.response.body.$.id}}
+@gymId = {{approveGym.response.body.$.gym_id}}
 @climbId = {{createClimb.response.body.$.id}}
 @ascentId = {{createAscent.response.body.$.id}}
 
@@ -159,8 +159,9 @@ Accept: application/json
 Origin: {{baseUrl}}
 X-XSRF-TOKEN: {{xsrfToken}}
 
-### 15 - Create a gym (201 for verified member; you become its owner)
-# @name createGym
+### 15 - Request a new gym (202 for verified member)
+# Moderators and admins review the proposal before a new gym appears in discovery.
+# @name proposeGym
 POST {{baseUrl}}/api/gyms
 Accept: application/json
 Origin: {{baseUrl}}
@@ -172,7 +173,29 @@ X-XSRF-TOKEN: {{xsrfToken}}
     "city": "London"
 }
 
+### 15a - List gym requests (200 for verified member)
+# Moderators and admins see the pending queue by default; use ?status=approved or ?status=rejected for decisions.
+# Other members see their own requests and transfers addressed to them.
+GET {{baseUrl}}/api/gym-requests
+Accept: application/json
+Origin: {{baseUrl}}
+
+### 15b - Approve the new gym from 15 (200 for moderator/admin)
+# Sign in as a verified moderator or admin and refresh the CSRF token first.
+# This creates the gym and grants ownership to the requester. Switch back to the requester for 16.
+# @name approveGym
+PATCH {{baseUrl}}/api/gym-requests/{{proposeGym.response.body.$.id}}
+Accept: application/json
+Origin: {{baseUrl}}
+Content-Type: application/json
+X-XSRF-TOKEN: {{xsrfToken}}
+
+{
+    "status": "approved"
+}
+
 ### 16 - Add a climb to that gym (201 for owner/admin; 403 for other verified members)
+# Use the gym approved in 15b, or replace @gymId with an existing gym ID you can manage.
 # @name createClimb
 POST {{baseUrl}}/api/gyms/{{gymId}}/climbs
 Accept: application/json
@@ -187,7 +210,7 @@ X-XSRF-TOKEN: {{xsrfToken}}
 }
 
 ### 17 - Log a completed climb (201; email verification is not required)
-# Send 15/16 first, or replace @climbId with an existing climb ID.
+# Send 16 first, or replace @climbId with an existing climb ID.
 # @name createAscent
 POST {{baseUrl}}/api/climbs/{{climbId}}/ascents
 Accept: application/json
@@ -223,7 +246,7 @@ X-XSRF-TOKEN: {{xsrfToken}}
     "notes": "A higher heel hook worked better."
 }
 
-### 21 - Edit the gym from 15 (200 for owner/admin; 403 for other verified members)
+### 21 - Edit the gym approved in 15b (200 for any owner/admin; 403 for other verified members)
 PATCH {{baseUrl}}/api/gyms/{{gymId}}
 Accept: application/json
 Origin: {{baseUrl}}
@@ -379,3 +402,43 @@ Content-Type: video/mp4
 
 < ./replacement.mp4
 --BetabookVideo--
+
+### 35 - Request ownership of an existing gym (202 for verified member)
+# Approval adds you as an owner. Other owners keep their access.
+# @prompt claimGymId Enter an existing gym ID
+POST {{baseUrl}}/api/gyms/{{claimGymId}}/ownership-requests
+Accept: application/json
+Origin: {{baseUrl}}
+Content-Type: application/json
+X-XSRF-TOKEN: {{xsrfToken}}
+
+{
+    "reason": "I manage climbing routes at this gym."
+}
+
+### 36 - Request a transfer of your gym ownership (202 for verified owner)
+# Approval transfers your ownership to the recipient. Other owners keep theirs.
+# @prompt transferGymId Enter a gym ID you own
+# @prompt recipientId Enter the ID of the verified member receiving ownership
+POST {{baseUrl}}/api/gyms/{{transferGymId}}/ownership-transfers
+Accept: application/json
+Origin: {{baseUrl}}
+Content-Type: application/json
+X-XSRF-TOKEN: {{xsrfToken}}
+
+{
+    "recipient_id": {{recipientId}}
+}
+
+### 37 - Review a gym or ownership request (200 for verified moderator/admin)
+# Get the request ID from 15a. Set status to rejected to decline the request.
+# @prompt gymRequestId Enter a pending gym request ID
+PATCH {{baseUrl}}/api/gym-requests/{{gymRequestId}}
+Accept: application/json
+Origin: {{baseUrl}}
+Content-Type: application/json
+X-XSRF-TOKEN: {{xsrfToken}}
+
+{
+    "status": "approved"
+}

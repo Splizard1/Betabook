@@ -37,9 +37,9 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(Post::class);
     }
 
-    public function ownedGyms(): HasMany
+    public function ownedGyms(): BelongsToMany
     {
-        return $this->hasMany(Gym::class, 'owner_id');
+        return $this->belongsToMany(Gym::class, 'gym_owners')->withTimestamps();
     }
 
     public function comments(): HasMany

@@ -9,6 +9,7 @@ use App\Http\Controllers\GymClimbController;
 use App\Http\Controllers\GymController;
 use App\Http\Controllers\GymFollowController;
 use App\Http\Controllers\GymPostController;
+use App\Http\Controllers\GymRequestController;
 use App\Http\Controllers\PostCommentController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\PostLikeController;
@@ -40,8 +41,12 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/gyms/{gym}/follow', [GymFollowController::class, 'show']);
 
     Route::middleware('verified')->group(function (): void {
-        Route::post('/gyms', [GymController::class, 'store'])->name('gyms.store');
+        Route::post('/gyms', [GymRequestController::class, 'store'])->name('gyms.store');
         Route::patch('/gyms/{gym}', [GymController::class, 'update'])->name('gyms.update');
+        Route::post('/gyms/{gym}/ownership-requests', [GymRequestController::class, 'claim']);
+        Route::post('/gyms/{gym}/ownership-transfers', [GymRequestController::class, 'transfer']);
+        Route::get('/gym-requests', [GymRequestController::class, 'index']);
+        Route::patch('/gym-requests/{gymRequest}', [GymRequestController::class, 'update'])->whereNumber('gymRequest');
         Route::post('/gyms/{gym}/climbs', [ClimbController::class, 'store'])->name('gyms.climbs.store');
         Route::patch('/climbs/{climb}', [ClimbController::class, 'update'])->name('climbs.update');
 

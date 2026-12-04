@@ -4,9 +4,9 @@ namespace App\Models;
 
 use Database\Factories\GymFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -16,9 +16,15 @@ class Gym extends Model
     /** @use HasFactory<GymFactory> */
     use HasFactory;
 
-    public function owner(): BelongsTo
+    public function owners(): BelongsToMany
     {
-        return $this->belongsTo(User::class, 'owner_id');
+        return $this->belongsToMany(User::class, 'gym_owners')->withTimestamps()
+            ->orderByPivot('created_at')->orderBy('users.id');
+    }
+
+    public function isOwnedBy(User $user): bool
+    {
+        return $this->owners()->whereKey($user->id)->exists();
     }
 
     public function climbs(): HasMany
@@ -37,10 +43,8 @@ class Gym extends Model
         return $this->hasMany(GymFollow::class);
     }
 
-    protected function casts(): array
+    protected function ownerId(): Attribute
     {
-        return [
-            'owner_id' => 'integer',
-        ];
+        return Attribute::get(fn (): ?int => $this->owners->first()?->id);
     }
 }

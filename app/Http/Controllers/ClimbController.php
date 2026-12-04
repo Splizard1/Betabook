@@ -9,6 +9,8 @@ use App\Models\Climb;
 use App\Models\Gym;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 class ClimbController extends Controller
 {
@@ -28,20 +30,34 @@ class ClimbController extends Controller
 
     public function store(StoreClimbRequest $request, Gym $gym): JsonResponse
     {
-        $climb = $gym->climbs()->create($request->safe()->only(['grade', 'grade_system', 'colour']));
+        $climb = DB::transaction(function () use ($request, $gym): Climb {
+            $gym = Gym::query()->lockForUpdate()->findOrFail($gym->id);
+            Gate::authorize('create', [Climb::class, $gym]);
+
+            return $gym->climbs()->create($request->safe()->only(['grade', 'grade_system', 'colour']));
+        }, 3);
 
         return $this->show($climb->refresh())->setStatusCode(201);
     }
 
     public function update(UpdateClimbRequest $request, Climb $climb): JsonResponse
     {
-        $climb->fill($request->safe()->only(['grade', 'grade_system', 'colour']));
+        $climb = DB::transaction(function () use ($request, $climb): Climb {
+            $gym = Gym::query()->lockForUpdate()->findOrFail($climb->gym_id);
+            $climb = $gym->climbs()->lockForUpdate()->findOrFail($climb->id);
+            $climb->setRelation('gym', $gym);
+            Gate::authorize('update', $climb);
 
-        if ($request->has('retired')) {
-            $climb->retired_at = $request->boolean('retired') ? ($climb->retired_at ?? now()) : null;
-        }
+            $climb->fill($request->safe()->only(['grade', 'grade_system', 'colour']));
 
-        $climb->save();
+            if ($request->has('retired')) {
+                $climb->retired_at = $request->boolean('retired') ? ($climb->retired_at ?? now()) : null;
+            }
+
+            $climb->save();
+
+            return $climb;
+        }, 3);
 
         return $this->show($climb);
     }

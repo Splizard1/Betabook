@@ -14,6 +14,11 @@ class GymPolicy
 
     public function update(User $user, Gym $gym): bool
     {
-        return $user->role?->name === 'admin' || (int) $gym->owner_id === (int) $user->id;
+        return $user->role?->name === 'admin' || $gym->isOwnedBy($user);
+    }
+
+    public function transfer(User $user, Gym $gym): bool
+    {
+        return $gym->isOwnedBy($user);
     }
 }

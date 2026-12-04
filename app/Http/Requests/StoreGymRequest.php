@@ -14,17 +14,13 @@ class StoreGymRequest extends FormRequest
 
     public function rules(): array
     {
-        $rules = [
+        return [
             'name' => ['required', 'string', 'max:255'],
             'city' => ['required', 'string', 'max:255'],
             'address' => ['nullable', 'string', 'max:255'],
             'website' => ['nullable', 'url:http,https', 'max:255'],
+            'reason' => ['nullable', 'string', 'max:2000'],
+            'owner_id' => ['missing'],
         ];
-
-        if ($this->user()->role?->name === 'admin') {
-            $rules['owner_id'] = ['sometimes', 'nullable', 'integer', 'exists:users,id'];
-        }
-
-        return $rules;
     }
 }

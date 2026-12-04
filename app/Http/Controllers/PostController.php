@@ -150,7 +150,7 @@ class PostController extends Controller
     private function mediaRules(): array
     {
         return [
-            'photos' => ['sometimes', 'array', 'list', 'max:'.self::MAX_PHOTOS],
+            'photos' => ['sometimes', 'array', 'list', 'max:' . self::MAX_PHOTOS],
             'photos.*' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'video' => ['bail', 'nullable', 'file', 'mimetypes:video/mp4,video/webm', 'max:51200'],
         ];
@@ -201,7 +201,7 @@ class PostController extends Controller
 
         if ($keptMedia->where('type', 'image')->count() + count($validated['photos'] ?? []) > self::MAX_PHOTOS) {
             throw ValidationException::withMessages([
-                'photos' => 'A post can have at most '.self::MAX_PHOTOS.' photos.',
+                'photos' => 'A post can have at most ' . self::MAX_PHOTOS . ' photos.',
             ]);
         }
 
@@ -223,7 +223,7 @@ class PostController extends Controller
     {
         foreach ($uploads as $upload) {
             $file = $upload['file'];
-            $path = $file->store('posts/'.$post->id, 'public');
+            $path = $file->store('posts/' . $post->id, 'public');
 
             if ($path === false) {
                 throw new RuntimeException('Unable to store the uploaded media.');

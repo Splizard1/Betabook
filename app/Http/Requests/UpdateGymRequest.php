@@ -13,17 +13,12 @@ class UpdateGymRequest extends FormRequest
 
     public function rules(): array
     {
-        $rules = [
+        return [
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'city' => ['sometimes', 'required', 'string', 'max:255'],
             'address' => ['sometimes', 'nullable', 'string', 'max:255'],
             'website' => ['sometimes', 'nullable', 'url:http,https', 'max:255'],
+            'owner_id' => ['missing'],
         ];
-
-        if ($this->user()->role?->name === 'admin') {
-            $rules['owner_id'] = ['sometimes', 'nullable', 'integer', 'exists:users,id'];
-        }
-
-        return $rules;
     }
 }

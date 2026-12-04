@@ -2,13 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\StoreGymRequest;
 use App\Http\Requests\UpdateGymRequest;
 use App\Models\Gym;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 class GymController extends Controller
 {
@@ -19,7 +20,7 @@ class GymController extends Controller
             'city' => ['nullable', 'string', 'max:255'],
             'owner_id' => ['nullable', 'integer', 'min:1'],
         ]);
-        $query = Gym::query()->withCount([
+        $query = Gym::query()->with('owners:id,name')->withCount([
             'climbs',
             'followers',
             'climbs as active_climbs_count' => fn (Builder $climbs): Builder => $climbs->whereNull('retired_at'),
@@ -37,42 +38,41 @@ class GymController extends Controller
         }
 
         if (isset($filters['owner_id'])) {
-            $query->where('owner_id', $filters['owner_id']);
+            $query->whereHas('owners', fn (Builder $owners) => $owners->whereKey((int) $filters['owner_id']));
         }
 
-        return $query->orderBy('name')->orderBy('id')->paginate(20)->withQueryString();
+        return $query->orderBy('name')->orderBy('id')->paginate(20)->withQueryString()
+            ->through(fn (Gym $gym): Gym => $this->withOwnership($gym));
     }
 
     public function show(Gym $gym): JsonResponse
     {
-        return response()->json($gym->loadCount([
+        $gym->load('owners:id,name')->loadCount([
             'climbs',
             'followers',
             'climbs as active_climbs_count' => fn (Builder $climbs): Builder => $climbs->whereNull('retired_at'),
-        ]));
-    }
+        ]);
 
-    public function store(StoreGymRequest $request): JsonResponse
-    {
-        $data = $request->validated();
-        $gym = new Gym($request->safe()->only(['name', 'city', 'address', 'website']));
-        $gym->owner_id = array_key_exists('owner_id', $data) ? $data['owner_id'] : $request->user()->id;
-        $gym->save();
-
-        return $this->show($gym->refresh())->setStatusCode(201);
+        return response()->json($this->withOwnership($gym));
     }
 
     public function update(UpdateGymRequest $request, Gym $gym): JsonResponse
     {
-        $data = $request->validated();
-        $gym->fill($request->safe()->only(['name', 'city', 'address', 'website']));
+        $gym = DB::transaction(function () use ($request, $gym): Gym {
+            $gym = Gym::query()->lockForUpdate()->findOrFail($gym->id);
+            Gate::authorize('update', $gym);
+            $gym->update($request->validated());
 
-        if (array_key_exists('owner_id', $data)) {
-            $gym->owner_id = $data['owner_id'];
-        }
-
-        $gym->save();
+            return $gym;
+        }, 3);
 
         return $this->show($gym);
+    }
+
+    private function withOwnership(Gym $gym): Gym
+    {
+        $gym->owners->makeHidden('pivot');
+
+        return $gym->append('owner_id');
     }
 }

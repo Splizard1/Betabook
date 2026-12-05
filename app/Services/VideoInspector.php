@@ -2,14 +2,14 @@
 
 namespace App\Services;
 
-use Illuminate\Http\UploadedFile;
 use Illuminate\Process\Exceptions\ProcessTimedOutException;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Validation\ValidationException;
 
 class VideoInspector
 {
-    public function duration(UploadedFile $video): float
+    /** @return array{duration: float, is_hdr: bool} */
+    public function inspect(string $path): array
     {
         try {
             $result = Process::timeout(10)->run([
@@ -17,9 +17,9 @@ class VideoInspector
                 '-v', 'error',
                 '-protocol_whitelist', 'file,pipe',
                 '-select_streams', 'v:0',
-                '-show_entries', 'format=duration:stream=codec_type,duration:stream_disposition=attached_pic',
+                '-show_entries', 'format=duration:stream=codec_type,duration,color_transfer:stream_disposition=attached_pic',
                 '-of', 'json',
-                $video->getPathname(),
+                $path,
             ]);
         } catch (ProcessTimedOutException) {
             throw ValidationException::withMessages([
@@ -57,6 +57,9 @@ class VideoInspector
             ]);
         }
 
-        return $duration;
+        return [
+            'duration' => $duration,
+            'is_hdr' => in_array($stream['color_transfer'] ?? null, ['arib-std-b67', 'smpte2084'], true),
+        ];
     }
 }

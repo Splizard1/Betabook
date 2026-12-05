@@ -1,7 +1,7 @@
 <script>
 import { reactive } from "vue";
 
-// Inertia restores older feed props when going back from the post dialog.
+// Inertia restores older feed when going back from the post dialog.
 const changedLikes = reactive(new Map());
 const pendingLikes = reactive(new Set());
 const likeErrors = reactive(new Map());
@@ -10,7 +10,14 @@ const pendingComments = reactive(new Map());
 </script>
 
 <script setup>
-import { Head, Link, http, router, usePage, useRemember } from "@inertiajs/vue3";
+import {
+    Head,
+    Link,
+    http,
+    router,
+    usePage,
+    useRemember,
+} from "@inertiajs/vue3";
 import { computed, nextTick, onUnmounted, ref } from "vue";
 import climbingWall from "../../images/climbing-wall.jpg";
 import AppHeader from "../components/AppHeader.vue";
@@ -26,19 +33,26 @@ const props = defineProps({
 
 const page = usePage();
 const user = computed(() => page.props.auth?.user);
-const dialogPost = computed(() => props.activePost && withCurrentActivity(props.activePost));
+const dialogPost = computed(
+    () => props.activePost && withCurrentActivity(props.activePost),
+);
 const composerOpen = ref(false);
 const composerTrigger = ref(null);
 const publicationMessage = ref("");
 // Keep saved posts in feed history if someone opens one before the refresh finishes.
 const newlyPublished = useRemember([], "PublicFeed:recentlyPublished");
 
-// Show saved posts on page one while Laravel refreshes the paginator.
-const addedPosts = computed(() => props.posts.current_page === 1
-    ? newlyPublished.value.filter((post) => !props.posts.data.some((entry) => entry.id === post.id))
-    : []);
-const feedPosts = computed(() => [...addedPosts.value, ...props.posts.data].slice(0, props.posts.per_page));
-const totalPosts = computed(() => props.posts.total + addedPosts.value.length);
+// Show saved posts on page one while Laravel refreshes more data.
+const addedPosts = computed(() =>
+    props.posts.current_page === 1
+        ? newlyPublished.value.filter(
+              (post) => !props.posts.data.some((entry) => entry.id === post.id),
+          )
+        : [],
+);
+const feedPosts = computed(() =>
+    [...addedPosts.value, ...props.posts.data].slice(0, props.posts.per_page),
+);
 
 const stopRefreshingLikes = router.on("success", ({ detail }) => {
     const current = detail.page.props;
@@ -46,7 +60,9 @@ const stopRefreshingLikes = router.on("success", ({ detail }) => {
 
     if (detail.page.component !== "PublicFeed") return;
 
-    for (const post of [...current.posts.data, current.activePost].filter(Boolean)) {
+    for (const post of [...current.posts.data, current.activePost].filter(
+        Boolean,
+    )) {
         const key = `${viewerId}:${post.id}`;
         if (changedLikes.has(key) && !pendingLikes.has(key)) {
             changedLikes.set(key, {
@@ -80,13 +96,16 @@ function postPublished(post) {
 
     const publishedIds = new Set(newlyPublished.value.map((entry) => entry.id));
     const showRefreshError = () => {
-        publicationMessage.value = "Post published. Refresh the feed to update the list.";
+        publicationMessage.value =
+            "Post published. Refresh the feed to update the list.";
         return false;
     };
     const refresh = {
         only: ["posts"],
         onSuccess: () => {
-            newlyPublished.value = newlyPublished.value.filter((entry) => !publishedIds.has(entry.id));
+            newlyPublished.value = newlyPublished.value.filter(
+                (entry) => !publishedIds.has(entry.id),
+            );
         },
         onHttpException: showRefreshError,
         onNetworkError: showRefreshError,
@@ -95,7 +114,11 @@ function postPublished(post) {
     if (props.posts.current_page === 1) {
         router.reload(refresh);
     } else {
-        router.visit("/#recent-posts", { ...refresh, async: true, preserveState: true });
+        router.visit("/#recent-posts", {
+            ...refresh,
+            async: true,
+            preserveState: true,
+        });
     }
 }
 
@@ -114,12 +137,23 @@ function withCurrentActivity(post) {
 }
 
 function openPost(event, post) {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+    )
+        return;
 
     event.preventDefault();
     router.push({
         url: `/posts/${post.id}`,
-        props: (current) => ({ ...current, activePost: post, postOpenedFromFeed: true }),
+        props: (current) => ({
+            ...current,
+            activePost: post,
+            postOpenedFromFeed: true,
+        }),
         preserveState: true,
         preserveScroll: true,
         preserveFlash: true,
@@ -130,8 +164,13 @@ function closePost() {
     if (props.postOpenedFromFeed) {
         const postHref = `/posts/${props.activePost.id}`;
         router.once("navigate", ({ detail }) => {
-            if (detail.page.component === "PublicFeed" && !detail.page.props.activePost) {
-                document.querySelector(`.post-list a[href="${postHref}"]`)?.focus({ preventScroll: true });
+            if (
+                detail.page.component === "PublicFeed" &&
+                !detail.page.props.activePost
+            ) {
+                document
+                    .querySelector(`.post-list a[href="${postHref}"]`)
+                    ?.focus({ preventScroll: true });
             }
         });
         window.history.back();
@@ -139,7 +178,10 @@ function closePost() {
     }
 
     router.replace({
-        url: props.posts.current_page > 1 ? `/?page=${props.posts.current_page}` : "/",
+        url:
+            props.posts.current_page > 1
+                ? `/?page=${props.posts.current_page}`
+                : "/",
         props: (current) => ({ ...current, activePost: null }),
         preserveState: true,
         preserveScroll: true,
@@ -180,9 +222,12 @@ async function toggleLike(post) {
             changedLikes.delete(key);
         }
 
-        likeErrors.set(key, error.response?.status === 401
-            ? "Your session has expired. Sign in again to like this post."
-            : "Could not update this like. Please try again.");
+        likeErrors.set(
+            key,
+            error.response?.status === 401
+                ? "Your session has expired. Sign in again to like this post."
+                : "Could not update this like. Please try again.",
+        );
     } finally {
         pendingLikes.delete(key);
     }
@@ -195,22 +240,30 @@ function updateCommentCount(postId, count) {
 async function changeComment(postId, method, { id, body }) {
     if (pendingComments.has(postId)) return;
 
-    const previousCount = commentUpdates.get(postId)?.count ?? props.activePost.comments_count;
+    const previousCount =
+        commentUpdates.get(postId)?.count ?? props.activePost.comments_count;
     pendingComments.set(postId, method);
 
     try {
         const response = await http.getClient().request({
             method,
-            url: id == null ? `/api/posts/${postId}/comments` : `/api/posts/${postId}/comments/${id}`,
+            url:
+                id == null
+                    ? `/api/posts/${postId}/comments`
+                    : `/api/posts/${postId}/comments/${id}`,
             data: body === undefined ? undefined : { body },
             headers: { Accept: "application/json" },
         });
         const comment = method === "delete" ? null : JSON.parse(response.data);
         const change = { method, id: id ?? comment.id, comment };
         const count = response.headers["x-comments-count"];
-        const countChange = method === "post" ? 1 : method === "delete" ? -1 : 0;
+        const countChange =
+            method === "post" ? 1 : method === "delete" ? -1 : 0;
         commentUpdates.set(postId, {
-            count: count === undefined ? Math.max(0, previousCount + countChange) : Number(count),
+            count:
+                count === undefined
+                    ? Math.max(0, previousCount + countChange)
+                    : Number(count),
             change,
         });
         return change;
@@ -267,7 +320,6 @@ async function changeComment(postId, method, { id, body }) {
             <div class="feed-heading">
                 <h2 id="recent-posts-heading">Recent posts</h2>
                 <div class="feed-tools">
-                    <span class="muted">{{ totalPosts }} {{ totalPosts === 1 ? "post" : "posts" }}</span>
                     <button
                         v-if="user?.emailVerified"
                         v-show="!composerOpen"
@@ -276,8 +328,12 @@ async function changeComment(postId, method, { id, body }) {
                         class="new-post-button"
                         aria-controls="new-post-composer"
                         @click="openComposer"
-                    >New post</button>
-                    <Link v-else-if="!user" href="/login" class="post-sign-in">Sign in to post</Link>
+                    >
+                        New post
+                    </button>
+                    <Link v-else-if="!user" href="/login" class="post-sign-in"
+                        >Sign in to post</Link
+                    >
                 </div>
             </div>
 
@@ -287,7 +343,13 @@ async function changeComment(postId, method, { id, body }) {
                 @cancel="closeComposer"
                 @published="postPublished"
             />
-            <p v-if="publicationMessage" class="publication-message" role="status">{{ publicationMessage }}</p>
+            <p
+                v-if="publicationMessage"
+                class="publication-message"
+                role="status"
+            >
+                {{ publicationMessage }}
+            </p>
 
             <div v-if="feedPosts.length" class="post-list">
                 <PostCard
@@ -350,7 +412,9 @@ async function changeComment(postId, method, { id, body }) {
         :like-error="likeErrors.get(likeKey(dialogPost.id))"
         :pending-comment-method="pendingComments.get(dialogPost.id)"
         :comment-change="commentUpdates.get(dialogPost.id)?.change"
-        :change-comment="(method, data) => changeComment(dialogPost.id, method, data)"
+        :change-comment="
+            (method, data) => changeComment(dialogPost.id, method, data)
+        "
         @close="closePost"
         @toggle-like="toggleLike(dialogPost)"
         @comment-count="updateCommentCount(dialogPost.id, $event)"
@@ -480,7 +544,11 @@ async function changeComment(postId, method, { id, body }) {
 }
 
 .new-post-button:hover {
-    background: color-mix(in srgb, var(--route-tape) 90%, var(--route-tape-ink));
+    background: color-mix(
+        in srgb,
+        var(--route-tape) 90%,
+        var(--route-tape-ink)
+    );
 }
 
 .post-sign-in {

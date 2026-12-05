@@ -14,7 +14,7 @@ class PublicFeedController extends Controller
         $viewer = $request->user();
         Inertia::encryptHistory($viewer !== null);
 
-        $posts = Post::query()->forPublicFeed($viewer)->with('climb.gym:id,name');
+        $posts = Post::query()->forPublicFeed($viewer)->with('climb.gym:id,name,city');
         $activePost = $post === null ? null : (clone $posts)->findOrFail($post);
 
         return Inertia::render('PublicFeed', [

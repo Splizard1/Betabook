@@ -1,0 +1,217 @@
+<script setup>
+import { useHttp } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+
+defineProps({ disabled: Boolean });
+const climbId = defineModel({ type: Number, default: null });
+
+const gymRequest = useHttp();
+const climbRequest = useHttp();
+const gymResults = ref(null);
+const climbResults = ref(null);
+const gymError = ref('');
+const climbError = ref('');
+const search = ref('');
+const submittedSearch = ref('');
+const gym = ref(null);
+const gyms = computed(() => gymResults.value?.data ?? []);
+const climbs = computed(() => climbResults.value?.data ?? []);
+const gymLabel = (gym) => [gym.name, gym.city].filter(Boolean).join(' · ');
+
+function climbLabel(climb) {
+    const label = [climb.colour, [climb.grade, climb.grade_system].filter(Boolean).join(' ')];
+    if (climb.retired_at) label.push('Retired');
+
+    return `${label.filter(Boolean).join(' · ')} (#${climb.id})`;
+}
+
+async function loadGyms(page = 1) {
+    if (gymRequest.processing) return;
+
+    gymError.value = '';
+    const query = new URLSearchParams({ q: submittedSearch.value, page });
+
+    try {
+        const result = await gymRequest.get(`/api/gyms?${query}`);
+        if (!result) throw new Error();
+
+        gymResults.value = {
+            ...result,
+            data: page === 1 ? result.data : [...gyms.value, ...result.data],
+        };
+    } catch {
+        gymError.value = 'Could not load gyms. Try searching again.';
+    }
+}
+
+function searchGyms() {
+    submittedSearch.value = search.value.trim();
+    gymResults.value = null;
+    loadGyms();
+}
+
+async function loadClimbs(page = 1) {
+    if (!gym.value || climbRequest.processing) return;
+
+    climbError.value = '';
+    const gymId = gym.value.id;
+
+    try {
+        const result = await climbRequest.get(`/api/gyms/${gymId}/climbs?status=all&page=${page}`);
+        if (!result) throw new Error();
+
+        climbResults.value = {
+            ...result,
+            data: page === 1 ? result.data : [...climbs.value, ...result.data],
+        };
+    } catch {
+        climbError.value = 'Could not load climbs.';
+    }
+}
+
+function selectGym(event) {
+    gym.value = gyms.value.find((option) => option.id === Number(event.target.value)) ?? null;
+    climbId.value = null;
+    climbResults.value = null;
+    climbError.value = '';
+    loadClimbs();
+}
+</script>
+
+<template>
+    <details class="climb-picker" @toggle="$event.target.open && !gymResults && !gymError && loadGyms()">
+        <summary>
+            {{ climbId && gym ? `Linked climb at ${gymLabel(gym)}` : 'Link a climb' }}
+        </summary>
+        <div class="climb-fields">
+            <p>Link a climb to show the gym and city on your post.</p>
+
+            <label for="post-gym-search">Find a gym</label>
+            <div class="search-row">
+                <input
+                    id="post-gym-search"
+                    v-model="search"
+                    type="search"
+                    placeholder="Gym name or city"
+                    maxlength="255"
+                    :disabled="disabled || gymRequest.processing"
+                    @keydown.enter.prevent="searchGyms"
+                />
+                <button type="button" :disabled="disabled || gymRequest.processing" @click="searchGyms">Search</button>
+            </div>
+
+            <label for="post-gym">Gym</label>
+            <select
+                id="post-gym"
+                :value="gym?.id ?? ''"
+                :disabled="disabled || gymRequest.processing || climbRequest.processing"
+                @change="selectGym"
+            >
+                <option value="">Choose a gym</option>
+                <option v-if="gym && !gyms.some((option) => option.id === gym.id)" :value="gym.id">
+                    {{ gymLabel(gym) }}
+                </option>
+                <option v-for="option in gyms" :key="option.id" :value="option.id">{{ gymLabel(option) }}</option>
+            </select>
+            <p v-if="gymRequest.processing" role="status">Loading gyms…</p>
+            <p v-else-if="gymError" class="picker-error" role="alert">{{ gymError }}</p>
+            <p v-else-if="gymResults && !gyms.length" role="status">No matching gyms found.</p>
+            <button
+                v-if="gymResults?.current_page < gymResults?.last_page"
+                type="button"
+                :disabled="disabled || gymRequest.processing"
+                @click="loadGyms(gymResults.current_page + 1)"
+            >Load more gyms</button>
+
+            <template v-if="gym">
+                <label for="post-climb">Climb</label>
+                <select id="post-climb" v-model="climbId" :disabled="disabled || climbRequest.processing">
+                    <option :value="null">Choose a climb</option>
+                    <option v-for="climb in climbs" :key="climb.id" :value="climb.id">{{ climbLabel(climb) }}</option>
+                </select>
+                <p v-if="climbRequest.processing" role="status">Loading climbs…</p>
+                <p v-else-if="climbError" class="picker-error" role="alert">{{ climbError }}</p>
+                <p v-else-if="climbResults && !climbs.length" role="status">No climbs listed for this gym.</p>
+                <button
+                    v-if="climbError || climbResults?.current_page < climbResults?.last_page"
+                    type="button"
+                    :disabled="disabled || climbRequest.processing"
+                    @click="loadClimbs((climbResults?.current_page ?? 0) + 1)"
+                >{{ climbError ? 'Try again' : 'Load more climbs' }}</button>
+            </template>
+        </div>
+    </details>
+</template>
+
+<style scoped>
+.climb-picker {
+    border-block: 1px solid var(--rule);
+}
+
+.climb-picker summary {
+    align-content: center;
+    min-height: 44px;
+    padding-block: 8px;
+    color: var(--route-ink);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.climb-picker :is(summary, select):focus-visible {
+    outline: 2px solid var(--route-ink);
+    outline-offset: 2px;
+}
+
+.climb-fields {
+    display: grid;
+    gap: 8px;
+    padding-bottom: 12px;
+    font-size: 14px;
+}
+
+.climb-fields p {
+    color: var(--pencil);
+}
+
+.climb-fields .picker-error {
+    color: var(--error-ink);
+}
+
+.climb-fields label {
+    font-weight: 600;
+}
+
+.search-row {
+    display: flex;
+    gap: 8px;
+}
+
+.climb-fields :is(input, select, button) {
+    min-height: 44px;
+    min-width: 0;
+    padding-inline: 10px;
+    border: 1px solid var(--control-border);
+    border-radius: 6px;
+}
+
+.climb-fields :is(input, select) {
+    width: 100%;
+    background: var(--control-fill);
+}
+
+.climb-fields button {
+    justify-self: start;
+    color: var(--route-ink);
+    font-weight: 600;
+}
+
+.climb-fields button:hover:enabled {
+    background: var(--plywood);
+    cursor: pointer;
+}
+
+.climb-fields :is(input, select, button):disabled {
+    opacity: 0.65;
+}
+</style>

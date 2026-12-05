@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Post;
 use App\Models\PostMedia;
 use App\Services\VideoInspector;
+use App\Services\VideoPlayback;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -70,6 +71,7 @@ class PostController extends Controller
         return response()->json($post->load([
             'user:id,name',
             'climb:id,gym_id,grade,grade_system,colour,retired_at',
+            'climb.gym:id,name,city',
             'media',
         ])->loadCount(['likes', 'comments'])->loadLikedByMe($request->user('sanctum')), 201);
     }
@@ -118,7 +120,10 @@ class PostController extends Controller
 
         $post->getConnection()->afterCommit(function () use ($removedMedia): void {
             foreach ($removedMedia as $media) {
-                Storage::disk($media->disk)->delete($media->path);
+                $paths = $media->type === 'video'
+                    ? [$media->path, $media->playbackPath()]
+                    : [$media->path];
+                Storage::disk($media->disk)->delete($paths);
             }
         });
 
@@ -141,7 +146,7 @@ class PostController extends Controller
     private function mediaRules(): array
     {
         return [
-            'photos' => ['sometimes', 'array', 'list', 'max:'.self::MAX_PHOTOS],
+            'photos' => ['sometimes', 'array', 'list', 'max:' . self::MAX_PHOTOS],
             'photos.*' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'video' => ['bail', 'nullable', 'file', 'mimetypes:video/mp4,video/webm', 'max:51200'],
         ];
@@ -157,10 +162,16 @@ class PostController extends Controller
 
         if (isset($validated['video'])) {
             $video = $validated['video'];
+            $source = $video->getPathname();
+            $details = app(VideoInspector::class)->inspect($source);
+
+            // Prepare HDR playback before opening the database transaction. 
+            //(wierd glitch causing HDr to be overexposed)
             $uploads[] = [
                 'file' => $video,
                 'type' => 'video',
-                'duration_seconds' => app(VideoInspector::class)->duration($video),
+                'duration_seconds' => $details['duration'],
+                'playback' => $details['is_hdr'] ? app(VideoPlayback::class)->makeSdr($source) : null,
             ];
         }
 
@@ -192,7 +203,7 @@ class PostController extends Controller
 
         if ($keptMedia->where('type', 'image')->count() + count($validated['photos'] ?? []) > self::MAX_PHOTOS) {
             throw ValidationException::withMessages([
-                'photos' => 'A post can have at most '.self::MAX_PHOTOS.' photos.',
+                'photos' => 'A post can have at most ' . self::MAX_PHOTOS . ' photos.',
             ]);
         }
 
@@ -214,7 +225,7 @@ class PostController extends Controller
     {
         foreach ($uploads as $upload) {
             $file = $upload['file'];
-            $path = $file->store('posts/'.$post->id, 'public');
+            $path = $file->store('posts/' . $post->id, 'public');
 
             if ($path === false) {
                 throw new RuntimeException('Unable to store the uploaded media.');
@@ -230,6 +241,15 @@ class PostController extends Controller
             $media->size = $file->getSize();
             $media->duration_seconds = $upload['duration_seconds'];
             $media->position = $position++;
+
+            if (isset($upload['playback'])) {
+                $playbackPath = $media->playbackPath();
+                $storedPaths[] = $playbackPath;
+                if (!Storage::disk('public')->put($playbackPath, $upload['playback'], 'public')) {
+                    throw new RuntimeException('Unable to store the video playback copy.');
+                }
+            }
+
             $post->media()->save($media);
         }
     }

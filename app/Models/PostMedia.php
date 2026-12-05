@@ -13,7 +13,7 @@ class PostMedia extends Model
 
     protected $hidden = ['disk', 'path'];
 
-    protected $appends = ['url'];
+    protected $appends = ['url', 'playback_url'];
 
     public function post(): BelongsTo
     {
@@ -23,6 +23,25 @@ class PostMedia extends Model
     protected function url(): Attribute
     {
         return Attribute::get(fn (): string => Storage::disk($this->disk)->url($this->path));
+    }
+
+    public function playbackPath(): string
+    {
+        return $this->path.'.sdr.mp4';
+    }
+
+    protected function playbackUrl(): Attribute
+    {
+        return Attribute::get(function (): ?string {
+            if ($this->type !== 'video') {
+                return null;
+            }
+
+            $disk = Storage::disk($this->disk);
+            $path = $this->playbackPath();
+
+            return $disk->exists($path) ? $disk->url($path) : null;
+        });
     }
 
     protected function casts(): array

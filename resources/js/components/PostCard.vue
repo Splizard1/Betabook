@@ -26,6 +26,10 @@ const user = computed(() => page.props.auth?.user);
 const likePrompt = computed(() => user.value ? 'Verify your email to like this post' : 'Sign in to like this post');
 const likeCount = computed(() => `${props.post.likes_count} ${props.post.likes_count === 1 ? 'like' : 'likes'}`);
 const heart = computed(() => props.post.liked_by_me ? '♥︎' : '♡');
+const climbDetails = computed(() => {
+    const climb = props.post.climb;
+    return [climb?.colour, climb?.gym?.name, climb?.gym?.city].filter(Boolean).join(' · ');
+});
 </script>
 
 <template>
@@ -51,9 +55,7 @@ const heart = computed(() => props.post.liked_by_me ? '♥︎' : '♡');
         <div class="post-content">
             <p v-if="post.climb" class="climb">
                 <span class="grade" :title="post.climb.grade_system">{{ post.climb.grade }}</span>
-                <span v-if="post.climb.colour || post.climb.gym?.name">
-                    {{ [post.climb.colour, post.climb.gym?.name].filter(Boolean).join(' · ') }}
-                </span>
+                <span v-if="climbDetails">{{ climbDetails }}</span>
                 <span v-if="post.climb.retired_at">Retired</span>
             </p>
 
@@ -80,7 +82,7 @@ const heart = computed(() => props.post.liked_by_me ? '♥︎' : '♡');
                     </a>
                     <video
                         v-else
-                        :src="attachment.url"
+                        :src="attachment.playback_url ?? attachment.url"
                         :aria-label="`Video from ${author}'s post`"
                         class="attachment post-video"
                         controls

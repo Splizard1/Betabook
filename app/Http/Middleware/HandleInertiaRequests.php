@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Comment;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -13,11 +14,13 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'auth' => function () use ($request): array {
                 $user = $request->user();
+                $emailVerified = $user?->hasVerifiedEmail();
 
                 return ['user' => $user ? [
                     'id' => $user->id,
                     'name' => $user->name,
-                    'emailVerified' => $user->hasVerifiedEmail(),
+                    'emailVerified' => $emailVerified,
+                    'canDeleteAnyComment' => $emailVerified && $user->can('deleteAny', Comment::class),
                 ] : null];
             },
         ];

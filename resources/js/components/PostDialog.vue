@@ -123,8 +123,12 @@ async function postComment() {
     }
 }
 
-function canManage(comment) {
+function canEdit(comment) {
     return user.value?.emailVerified && String(user.value.id) === String(comment.user_id);
+}
+
+function canDelete(comment) {
+    return canEdit(comment) || user.value?.canDeleteAnyComment;
 }
 
 async function beginAction(mode, comment) {
@@ -175,7 +179,7 @@ async function deleteComment() {
         const target = adjacent ? `#comment-${adjacent.id}` : '#comment-draft';
         dialog.value?.querySelector(target)?.focus({ preventScroll: true });
     } catch (error) {
-        actionError.value = commentWriteError(error, 'Could not delete your comment. Please try again.');
+        actionError.value = commentWriteError(error, 'Could not delete this comment. Please try again.');
     }
 }
 
@@ -238,8 +242,8 @@ onBeforeUnmount(() => {
                     <li v-for="comment in orderedComments" :id="`comment-${comment.id}`" :key="comment.id" tabindex="-1">
                         <div class="comment-header">
                             <p class="comment-author">{{ comment.user?.name || 'Climber' }}</p>
-                            <div v-if="canManage(comment) && action?.id !== comment.id" class="comment-tools">
-                                <button type="button" class="comment-action" data-action="edit" :disabled="!!action || commentPending" @click="beginAction('edit', comment)">Edit</button>
+                            <div v-if="canDelete(comment) && action?.id !== comment.id" class="comment-tools">
+                                <button v-if="canEdit(comment)" type="button" class="comment-action" data-action="edit" :disabled="!!action || commentPending" @click="beginAction('edit', comment)">Edit</button>
                                 <button type="button" class="comment-action" data-action="delete" :disabled="!!action || commentPending" @click="beginAction('delete', comment)">Delete</button>
                             </div>
                         </div>

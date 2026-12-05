@@ -15,6 +15,11 @@ class CommentPolicy
     public function delete(User $user, Comment $comment): bool
     {
         return (int) $user->id === (int) $comment->user_id
-            || in_array($user->role?->name, ['moderator', 'admin'], true);
+            || $this->deleteAny($user);
+    }
+
+    public function deleteAny(User $user): bool
+    {
+        return in_array($user->role?->name, ['moderator', 'admin'], true);
     }
 }

@@ -9,13 +9,17 @@ use Inertia\Response;
 
 class PublicFeedController extends Controller
 {
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request, ?string $post = null): Response
     {
+        $viewer = $request->user();
+        Inertia::encryptHistory($viewer !== null);
+
+        $posts = Post::query()->forPublicFeed($viewer)->with('climb.gym:id,name');
+        $activePost = $post === null ? null : (clone $posts)->findOrFail($post);
+
         return Inertia::render('PublicFeed', [
-            'posts' => fn () => Post::query()
-                ->forPublicFeed($request->user())
-                ->with('climb.gym:id,name')
-                ->paginate(10),
+            'posts' => fn () => $posts->paginate(10)->withPath(route('home', absolute: false)),
+            'activePost' => $activePost,
         ]);
     }
 }

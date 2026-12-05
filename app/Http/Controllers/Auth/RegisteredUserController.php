@@ -5,21 +5,29 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 
 class RegisteredUserController extends Controller
 {
+    public function create(): InertiaResponse
+    {
+        return Inertia::render('Register');
+    }
+
     /**
      * Handle an incoming registration request.
      *
      * @throws ValidationException
      */
-    public function store(Request $request): Response
+    public function store(Request $request): Response|RedirectResponse
     {
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -38,6 +46,10 @@ class RegisteredUserController extends Controller
         Auth::login($user);
 
         $request->session()->regenerate();
+
+        if ($request->inertia()) {
+            return to_route('verification.notice');
+        }
 
         return response()->noContent();
     }

@@ -1,24 +1,111 @@
-<script setup>
-import { Head, Link } from '@inertiajs/vue3';
-import { ref } from 'vue';
-import climbingWall from '../../images/climbing-wall.jpg';
-import PostCard from '../components/PostCard.vue';
+<script>
+import { reactive } from "vue";
 
-defineProps({
+// Inertia restores older feed props when going back from the post dialog.
+const changedLikes = reactive(new Map());
+</script>
+
+<script setup>
+import { Head, Link, router, useHttp, usePage } from "@inertiajs/vue3";
+import { computed, onUnmounted, ref } from "vue";
+import climbingWall from "../../images/climbing-wall.jpg";
+import AppHeader from "../components/AppHeader.vue";
+import PostCard from "../components/PostCard.vue";
+import PostDialog from "../components/PostDialog.vue";
+
+const props = defineProps({
     posts: { type: Object, required: true },
+    activePost: { type: Object, default: null },
+    postOpenedFromFeed: { type: Boolean, default: false },
 });
 
-const darkMode = ref(document.documentElement.dataset.theme === 'dark');
+const page = usePage();
+const user = computed(() => page.props.auth?.user);
+const dialogPost = computed(() => props.activePost && withCurrentLikes(props.activePost));
+const likeRequest = useHttp();
+const likeFailure = ref(null);
 
-function toggleTheme() {
-    darkMode.value = !darkMode.value;
-    const theme = darkMode.value ? 'dark' : 'light';
-    document.documentElement.dataset.theme = theme;
+const stopRefreshingLikes = router.on("success", ({ detail }) => {
+    const current = detail.page.props;
+    const viewerId = current.auth?.user?.id;
+
+    if (detail.page.component !== "PublicFeed" || viewerId == null) return;
+
+    for (const post of [...current.posts.data, current.activePost].filter(Boolean)) {
+        const key = `${viewerId}:${post.id}`;
+        if (changedLikes.has(key)) {
+            changedLikes.set(key, {
+                liked_by_me: post.liked_by_me,
+                likes_count: post.likes_count,
+            });
+        }
+    }
+});
+
+onUnmounted(stopRefreshingLikes);
+
+function withCurrentLikes(post) {
+    const update = changedLikes.get(`${user.value?.id}:${post.id}`);
+    return update ? { ...post, ...update } : post;
+}
+
+function openPost(event, post) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+    event.preventDefault();
+    likeFailure.value = null;
+    router.push({
+        url: `/posts/${post.id}`,
+        props: (current) => ({ ...current, activePost: post, postOpenedFromFeed: true }),
+        preserveState: true,
+        preserveScroll: true,
+        preserveFlash: true,
+    });
+}
+
+function closePost() {
+    if (props.postOpenedFromFeed) {
+        const postHref = `/posts/${props.activePost.id}`;
+        router.once("navigate", ({ detail }) => {
+            if (detail.page.component === "PublicFeed" && !detail.page.props.activePost) {
+                document.querySelector(`.post-list a[href="${postHref}"]`)?.focus({ preventScroll: true });
+            }
+        });
+        window.history.back();
+        return;
+    }
+
+    router.replace({
+        url: props.posts.current_page > 1 ? `/?page=${props.posts.current_page}` : "/",
+        props: (current) => ({ ...current, activePost: null }),
+        preserveState: true,
+        preserveScroll: true,
+        preserveFlash: true,
+    });
+}
+
+async function toggleLike() {
+    const post = dialogPost.value;
+    const viewerId = user.value?.id;
+
+    if (!post || !user.value?.emailVerified || likeRequest.processing) return;
+
+    likeFailure.value = null;
+    const method = post.liked_by_me ? "delete" : "post";
 
     try {
-        localStorage.setItem('betabook-theme', theme);
-    } catch {
-        // The selected theme still applies for this visit.
+        const result = await likeRequest[method](`/api/posts/${post.id}/likes`);
+        changedLikes.set(`${viewerId}:${post.id}`, {
+            liked_by_me: result.liked,
+            likes_count: result.likes_count,
+        });
+    } catch (error) {
+        likeFailure.value = {
+            postId: post.id,
+            message: error.response?.status === 401
+                ? "Your session has expired. Sign in again to like this post."
+                : "Could not update this like. Please try again.",
+        };
     }
 }
 </script>
@@ -26,168 +113,118 @@ function toggleTheme() {
 <template>
     <Head title="Community feed" />
 
-    <header class="site-header">
-        <div class="page-width site-header-inner">
-            <Link href="/" class="wordmark">
-                <span class="brand-mark" aria-hidden="true"></span>
-                Betabook
-            </Link>
-            <div class="header-actions">
-                <nav aria-label="Main navigation">
-                    <Link href="/" class="current-page" aria-current="page">Feed</Link>
-                </nav>
-                <button type="button" class="theme-toggle" :aria-pressed="darkMode" @click="toggleTheme">
-                    <span class="theme-toggle-track" aria-hidden="true"></span>
-                    Dark mode
-                </button>
-            </div>
-        </div>
-    </header>
+    <AppHeader />
 
     <main class="page-width feed-page">
         <div class="masthead">
             <div class="masthead-copy">
                 <h1>Community feed</h1>
-                <p>Beta, sends and session updates from your climbing community.</p>
+                <p>
+                    Beta, sends and session updates from your climbing
+                    community.
+                </p>
             </div>
-            <img :src="climbingWall" alt="" width="1080" height="720" class="masthead-image" />
+            <img
+                :src="climbingWall"
+                alt=""
+                width="1080"
+                height="720"
+                class="masthead-image"
+            />
         </div>
 
-        <section id="recent-posts" class="feed" aria-labelledby="recent-posts-heading">
+        <p
+            v-if="page.flash?.verificationStatus === 'email-verified'"
+            class="verification-note"
+            role="status"
+        >
+            Email verified! You can now post, like and follow. Enjoy and welcome
+            to Betabook.
+        </p>
+        <aside
+            v-else-if="page.props.auth?.user?.emailVerified === false"
+            class="verification-note"
+        >
+            <p>Verify your email to post, like and follow.</p>
+            <Link href="/verify-email">Verify email</Link>
+        </aside>
+
+        <section
+            id="recent-posts"
+            class="feed"
+            aria-labelledby="recent-posts-heading"
+        >
             <div class="feed-heading">
                 <h2 id="recent-posts-heading">Recent posts</h2>
-                <span class="muted">{{ posts.total }} {{ posts.total === 1 ? 'post' : 'posts' }}</span>
+                <span class="muted"
+                    >{{ posts.total }}
+                    {{ posts.total === 1 ? "post" : "posts" }}</span
+                >
             </div>
 
             <div v-if="posts.data.length" class="post-list">
-                <PostCard v-for="post in posts.data" :key="post.id" :post="post" />
+                <PostCard
+                    v-for="post in posts.data"
+                    :key="post.id"
+                    :post="withCurrentLikes(post)"
+                    @open="openPost($event, post)"
+                />
             </div>
 
             <div v-else class="empty-feed">
-                <p>{{ posts.total ? 'No posts on this page.' : 'No public posts yet.' }}</p>
-                <Link v-if="posts.current_page > 1" href="/#recent-posts">Back to recent posts</Link>
+                <p>
+                    {{
+                        posts.total
+                            ? "No posts on this page."
+                            : "No public posts yet."
+                    }}
+                </p>
+                <Link v-if="posts.current_page > 1" href="/#recent-posts"
+                    >Back to recent posts</Link
+                >
             </div>
 
-            <nav v-if="posts.last_page > 1 && posts.data.length" class="pagination" aria-label="Feed pages">
-                <Link v-if="posts.prev_page_url" :href="`${posts.prev_page_url}#recent-posts`">Newer posts</Link>
-                <span v-else class="muted" aria-disabled="true">Newer posts</span>
-                <span class="muted">{{ posts.current_page }} of {{ posts.last_page }}</span>
-                <Link v-if="posts.next_page_url" :href="`${posts.next_page_url}#recent-posts`">Older posts</Link>
-                <span v-else class="muted" aria-disabled="true">Older posts</span>
+            <nav
+                v-if="posts.last_page > 1 && posts.data.length"
+                class="pagination"
+                aria-label="Feed pages"
+            >
+                <Link
+                    v-if="posts.prev_page_url"
+                    :href="`${posts.prev_page_url}#recent-posts`"
+                    >Newer posts</Link
+                >
+                <span v-else class="muted" aria-disabled="true"
+                    >Newer posts</span
+                >
+                <span class="muted"
+                    >{{ posts.current_page }} of {{ posts.last_page }}</span
+                >
+                <Link
+                    v-if="posts.next_page_url"
+                    :href="`${posts.next_page_url}#recent-posts`"
+                    >Older posts</Link
+                >
+                <span v-else class="muted" aria-disabled="true"
+                    >Older posts</span
+                >
             </nav>
         </section>
     </main>
+
+    <PostDialog
+        v-if="dialogPost"
+        :key="dialogPost.id"
+        :post="dialogPost"
+        :user="user"
+        :like-pending="likeRequest.processing"
+        :like-error="likeFailure?.postId === dialogPost.id ? likeFailure.message : ''"
+        @close="closePost"
+        @toggle-like="toggleLike"
+    />
 </template>
 
 <style scoped>
-.page-width {
-    width: min(100% - 48px, 1000px);
-    margin-inline: auto;
-}
-
-.site-header {
-    border-bottom: 1px solid var(--rule);
-}
-
-.site-header-inner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 64px;
-}
-
-.header-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.wordmark,
-.current-page,
-.theme-toggle {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    border-radius: 4px;
-    font-weight: 600;
-}
-
-.wordmark {
-    gap: 8px;
-    font-size: 22px;
-    letter-spacing: -0.055em;
-}
-
-.brand-mark {
-    width: 24px;
-    height: 24px;
-    border-radius: 5px;
-    background: var(--brand-mark-fill);
-    display: grid;
-    place-items: center;
-}
-
-.brand-mark::after {
-    content: '';
-    width: 12px;
-    height: 6px;
-    border-radius: 2px;
-    background: var(--brand-mark-stripe);
-    transform: rotate(-34deg);
-}
-
-.current-page {
-    padding-inline: 12px;
-    text-decoration: underline;
-    text-decoration-color: var(--route-ink);
-    text-underline-offset: 6px;
-    font-size: 14px;
-}
-
-.theme-toggle {
-    gap: 8px;
-    color: var(--weathered-ink);
-    font-size: 14px;
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-.theme-toggle:focus-visible {
-    outline: 2px solid var(--route-ink);
-    outline-offset: 4px;
-}
-
-.theme-toggle-track {
-    display: flex;
-    align-items: center;
-    width: 28px;
-    height: 16px;
-    padding-inline: 2px;
-    border: 1px solid var(--pencil);
-    border-radius: 999px;
-}
-
-.theme-toggle-track::after {
-    content: '';
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: var(--pencil);
-}
-
-.theme-toggle[aria-pressed='true'] .theme-toggle-track {
-    justify-content: flex-end;
-    border-color: var(--route-tape);
-    background: var(--route-tape);
-}
-
-.theme-toggle[aria-pressed='true'] .theme-toggle-track::after {
-    background: var(--route-tape-ink);
-}
-
-.wordmark:hover,
-.current-page:hover,
-.theme-toggle:hover,
 .pagination a:hover,
 .empty-feed a:hover {
     color: var(--route-ink);
@@ -238,6 +275,31 @@ function toggleTheme() {
     object-fit: cover;
     object-position: center 54%;
     filter: var(--wall-photo-filter);
+}
+
+.verification-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: 16px;
+    margin-top: 16px;
+    padding: 8px 16px;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: var(--paper);
+    color: var(--weathered-ink);
+    font-size: 14px;
+}
+
+.verification-note a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--route-ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
 }
 
 .feed {
@@ -315,10 +377,6 @@ function toggleTheme() {
 }
 
 @media (max-width: 639px) {
-    .page-width {
-        width: calc(100% - 32px);
-    }
-
     .feed-page {
         padding-top: 24px;
     }

@@ -20,8 +20,17 @@ return Application::configure(basePath: dirname(__DIR__))
             'verified' => EnsureEmailIsVerified::class,
         ]);
 
-        $middleware->redirectGuestsTo(fn () => rtrim(config('app.frontend_url'), '/').'/login');
-        $middleware->redirectUsersTo(fn () => rtrim(config('app.frontend_url'), '/').'/dashboard');
+        $middleware->redirectGuestsTo(function (Request $request) {
+            if ($request->inertia() || $request->routeIs('verification.notice') ||
+                ($request->routeIs('verification.verify') && $request->query('source') === 'web')) {
+                return route('login.create');
+            }
+
+            return rtrim(config('app.frontend_url'), '/').'/login';
+        });
+        $middleware->redirectUsersTo(fn (Request $request) => $request->routeIs('login.create', 'register.create') || $request->inertia()
+            ? route('home')
+            : rtrim(config('app.frontend_url'), '/').'/dashboard');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

@@ -3,7 +3,10 @@ import { computed, ref } from 'vue';
 
 const props = defineProps({
     post: { type: Object, required: true },
+    detail: { type: Boolean, default: false },
 });
+
+defineEmits(['open']);
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
     day: 'numeric',
@@ -18,7 +21,7 @@ const failedAttachments = ref(new Set());
 </script>
 
 <template>
-    <article class="post">
+    <article class="post" :class="{ 'post-detail': detail }">
         <header class="post-author">
             <span class="avatar" aria-hidden="true">{{ initials }}</span>
             <div>
@@ -79,6 +82,13 @@ const failedAttachments = ref(new Set());
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>{{ post.comments_count }} {{ post.comments_count === 1 ? 'comment' : 'comments' }}</span>
+                <a
+                    v-if="!detail"
+                    :href="`/posts/${post.id}`"
+                    :aria-label="`View post by ${author}`"
+                    class="post-link"
+                    @click="$emit('open', $event)"
+                >View post</a>
             </footer>
         </div>
     </article>
@@ -98,6 +108,11 @@ const failedAttachments = ref(new Set());
     align-items: center;
     gap: 12px;
     min-width: 0;
+}
+
+.post-detail {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
 }
 
 .avatar {
@@ -160,6 +175,21 @@ const failedAttachments = ref(new Set());
 .liked {
     color: var(--route-ink);
     font-weight: 600;
+}
+
+.post-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-inline-start: auto;
+    color: var(--route-ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.post-link:hover {
+    color: var(--graphite);
 }
 
 .attachments {

@@ -1,22 +1,23 @@
 <script setup>
-import { Head, Link, useHttp } from '@inertiajs/vue3';
+import { Head, Link, useHttp, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import AppHeader from '../components/AppHeader.vue';
+import ProfileIdentity from '../components/ProfileIdentity.vue';
 
 const props = defineProps({
     memberId: { type: String, required: true },
 });
 
 const request = useHttp();
+const page = usePage();
 const profile = ref(null);
 const failure = ref(null);
-const avatarFailed = ref(false);
 const retry = ref(0);
 const countFormat = new Intl.NumberFormat('en-GB');
 const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' });
 
-const initials = computed(() => (profile.value?.name ?? '').trim().split(/\s+/u).slice(0, 2)
-    .map((word) => Array.from(word)[0] ?? '').join('').toUpperCase());
+const isOwnProfile = computed(() => profile.value && page.props.auth?.user
+    && String(profile.value.id) === String(page.props.auth.user.id));
 
 watch([() => props.memberId, retry], async ([memberId], _, onCleanup) => {
     let active = true;
@@ -27,7 +28,6 @@ watch([() => props.memberId, retry], async ([memberId], _, onCleanup) => {
 
     profile.value = null;
     failure.value = null;
-    avatarFailed.value = false;
 
     try {
         const member = await request.get(`/api/users/${memberId}`);
@@ -44,18 +44,13 @@ watch([() => props.memberId, retry], async ([memberId], _, onCleanup) => {
 
     <main class="page-width profile-page">
         <article v-if="profile" class="profile-card" aria-labelledby="member-name">
-            <header class="profile-identity">
-                <div class="profile-avatar" aria-hidden="true">
-                    <img
-                        v-if="profile.profile_picture_url && !avatarFailed"
-                        :src="profile.profile_picture_url"
-                        alt=""
-                        @error="avatarFailed = true"
-                    />
-                    <span v-else>{{ initials }}</span>
-                </div>
-                <h1 id="member-name">{{ profile.name }}</h1>
-            </header>
+            <ProfileIdentity
+                :key="profile.id"
+                :name="profile.name"
+                :photo-url="profile.profile_picture_url"
+                :editable="Boolean(isOwnProfile)"
+                @photo-saved="profile.profile_picture_url = $event"
+            />
 
             <p v-if="profile.bio" class="profile-bio">{{ profile.bio }}</p>
 
@@ -116,37 +111,12 @@ watch([() => props.memberId, retry], async ([memberId], _, onCleanup) => {
     background: var(--paper);
 }
 
-.profile-identity {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-}
-
-.profile-card h1 {
+.profile-state h1 {
     font-size: clamp(1.5rem, 4vw, 2.375rem);
     font-weight: 600;
     letter-spacing: -0.045em;
     line-height: 1.1;
     overflow-wrap: anywhere;
-}
-
-.profile-avatar {
-    display: grid;
-    flex: 0 0 clamp(64px, 12vw, 88px);
-    aspect-ratio: 1;
-    place-items: center;
-    overflow: hidden;
-    border-radius: 12px;
-    background: var(--plywood);
-    color: var(--weathered-ink);
-    font-size: 24px;
-    font-weight: 600;
-}
-
-.profile-avatar img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
 }
 
 .profile-bio {

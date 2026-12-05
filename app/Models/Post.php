@@ -31,7 +31,7 @@ class Post extends Model
     #[Scope]
     protected function forPublicFeed(Builder $query, ?User $viewer): void
     {
-        $query->select(['id', 'user_id', 'gym_id', 'climb_id', 'body', 'created_at'])
+        $query->select(['id', 'user_id', 'gym_id', 'climb_id', 'body', 'created_at', 'updated_at'])
             ->with(self::PUBLIC_RELATIONS)
             ->withCount(['likes', 'comments'])
             ->withLikedByMe($viewer)

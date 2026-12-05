@@ -1,8 +1,13 @@
 <script setup>
 import { useHttp } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, useId } from 'vue';
 
-defineProps({ disabled: Boolean });
+const props = defineProps({
+    disabled: Boolean,
+    initialGym: { type: Object, default: null },
+    initialClimb: { type: Object, default: null },
+});
+const id = useId();
 const climbId = defineModel({ type: Number, default: null });
 const gymId = defineModel('gymId', { type: Number, default: null });
 
@@ -14,9 +19,13 @@ const gymError = ref('');
 const climbError = ref('');
 const search = ref('');
 const submittedSearch = ref('');
-const gym = ref(null);
+const gym = ref(props.initialGym);
 const gyms = computed(() => gymResults.value?.data ?? []);
 const climbs = computed(() => climbResults.value?.data ?? []);
+const pinnedClimb = computed(() => {
+    const climb = props.initialClimb;
+    return climb && climb.gym_id === gym.value?.id && !climbs.value.some((option) => option.id === climb.id) ? climb : null;
+});
 const gymLabel = (gym) => [gym.name, gym.city].filter(Boolean).join(' · ');
 
 function climbLabel(climb) {
@@ -78,18 +87,30 @@ function selectGym(event) {
     climbError.value = '';
     loadClimbs();
 }
+
+function openPicker(event) {
+    if (!event.target.open) return;
+
+    if (!gymResults.value && !gymError.value) loadGyms();
+    if (gym.value && !climbResults.value && !climbError.value) loadClimbs();
+}
+
+onBeforeUnmount(() => {
+    gymRequest.cancel();
+    climbRequest.cancel();
+});
 </script>
 
 <template>
-    <details class="climb-picker" @toggle="$event.target.open && !gymResults && !gymError && loadGyms()">
+    <details class="climb-picker" @toggle="openPicker">
         <summary>
             {{ gym ? gymLabel(gym) : 'Tag a gym' }}
         </summary>
         <div class="climb-fields">
-            <label for="post-gym-search">Find a gym</label>
+            <label :for="`${id}-gym-search`">Find a gym</label>
             <div class="search-row">
                 <input
-                    id="post-gym-search"
+                    :id="`${id}-gym-search`"
                     v-model="search"
                     type="search"
                     placeholder="Gym name or city"
@@ -100,14 +121,14 @@ function selectGym(event) {
                 <button type="button" :disabled="disabled || gymRequest.processing" @click="searchGyms">Search</button>
             </div>
 
-            <label for="post-gym">Gym</label>
+            <label :for="`${id}-gym`">Gym</label>
             <select
-                id="post-gym"
+                :id="`${id}-gym`"
                 :value="gym?.id ?? ''"
                 :disabled="disabled || gymRequest.processing || climbRequest.processing"
                 @change="selectGym"
             >
-                <option value="">Choose a gym</option>
+                <option value="">{{ gym ? 'No gym' : 'Choose a gym' }}</option>
                 <option v-if="gym && !gyms.some((option) => option.id === gym.id)" :value="gym.id">
                     {{ gymLabel(gym) }}
                 </option>
@@ -124,9 +145,10 @@ function selectGym(event) {
             >Load more gyms</button>
 
             <template v-if="gym">
-                <label for="post-climb">Climb (optional)</label>
-                <select id="post-climb" v-model="climbId" :disabled="disabled || climbRequest.processing">
-                    <option :value="null">Choose a climb</option>
+                <label :for="`${id}-climb`">Climb (optional)</label>
+                <select :id="`${id}-climb`" v-model="climbId" :disabled="disabled || climbRequest.processing">
+                    <option :value="null">{{ climbId ? 'No climb' : 'Choose a climb' }}</option>
+                    <option v-if="pinnedClimb" :value="pinnedClimb.id">{{ climbLabel(pinnedClimb) }}</option>
                     <option v-for="climb in climbs" :key="climb.id" :value="climb.id">{{ climbLabel(climb) }}</option>
                 </select>
                 <p v-if="climbRequest.processing" role="status">Loading climbs…</p>

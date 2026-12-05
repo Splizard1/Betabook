@@ -5,24 +5,41 @@ import PostLocationPicker from './PostLocationPicker.vue';
 
 const props = defineProps({
     open: { type: Boolean, required: true },
+    post: { type: Object, default: null },
 });
-const emit = defineEmits(['cancel', 'published']);
-const form = useHttp({ body: '' });
+const emit = defineEmits(['cancel', 'saved', 'processing']);
+const originalPost = props.post;
+const editing = originalPost !== null;
+const formId = editing ? 'edit-post-composer' : 'new-post-composer';
+const initialClimb = originalPost?.climb ?? null;
+const initialGym = originalPost?.gym ?? initialClimb?.gym ?? null;
+const form = useHttp({ body: originalPost?.body ?? '' });
 const field = ref(null);
 const submitError = ref('');
 const mediaError = ref('');
 const photos = ref([]);
 const video = ref(null);
-const gymId = ref(null);
-const climbId = ref(null);
+const gymId = ref(initialGym?.id ?? null);
+const climbId = ref(initialClimb?.id ?? null);
 const pickerVersion = ref(0);
+const removedMedia = ref(new Set());
+const keptMedia = computed(() => (originalPost?.media ?? []).filter((media) => !removedMedia.value.has(media.id)));
+const photoPreviews = computed(() => [...keptMedia.value.filter((media) => media.type === 'image'), ...photos.value]);
+const savedVideo = computed(() => keptMedia.value.find((media) => media.type === 'video'));
+const videoPreview = computed(() => video.value ?? savedVideo.value);
+const bodyChanged = computed(() => form.body.trim() !== (originalPost?.body ?? '').trim());
+const locationChanged = computed(() => gymId.value !== (initialGym?.id ?? null) || climbId.value !== (initialClimb?.id ?? null));
+const hasUploads = computed(() => photos.value.length > 0 || Boolean(video.value));
+const canSave = computed(() => form.body.trim() && (
+    !editing || bodyChanged.value || locationChanged.value || hasUploads.value || removedMedia.value.size > 0
+));
 const errorMessage = computed(() => Object.values(form.errors)[0] || submitError.value || mediaError.value);
-const publishLabel = computed(() => {
-    if (!form.processing) return 'Publish post';
-    if (form.progress && form.progress.percentage < 100 && (photos.value.length || video.value)) {
+const saveLabel = computed(() => {
+    if (!form.processing) return editing ? 'Save changes' : 'Publish post';
+    if (form.progress && form.progress.percentage < 100 && hasUploads.value) {
         return `Uploading ${form.progress.percentage}%…`;
     }
-    return 'Publishing…';
+    return editing ? 'Saving…' : 'Publishing…';
 });
 const megabyte = 1024 * 1024;
 const maxPhotos = 5;
@@ -33,14 +50,16 @@ watch(() => props.open, async (open) => {
     // The textarea needs to be visible before it can receive focus.
     await nextTick();
     field.value?.focus();
-});
+}, { immediate: true });
+
+watch(() => form.processing, (processing) => emit('processing', processing), { flush: 'sync' });
 
 function addPhotos(event) {
     const files = Array.from(event.target.files);
     event.target.value = '';
     clearPhotoErrors();
 
-    if (photos.value.length + files.length > maxPhotos) {
+    if (photoPreviews.value.length + files.length > maxPhotos) {
         mediaError.value = 'You can attach up to 5 photos per post.';
         return;
     }
@@ -53,15 +72,21 @@ function addPhotos(event) {
     photos.value.push(...files.map((file) => ({ file, url: URL.createObjectURL(file) })));
 }
 
-function removePhoto(index) {
-    const [photo] = photos.value.splice(index, 1);
-    URL.revokeObjectURL(photo.url);
+function removePhoto(photo) {
+    if (photo.file) {
+        photos.value = photos.value.filter((draft) => draft.url !== photo.url);
+        URL.revokeObjectURL(photo.url);
+    } else {
+        removedMedia.value.add(photo.id);
+    }
     clearPhotoErrors();
 }
 
 function clearPhotoErrors() {
     mediaError.value = '';
-    form.clearErrors('photos', ...Object.keys(form.errors).filter((field) => field.startsWith('photos.')));
+    form.clearErrors('photos', 'remove_media_ids', ...Object.keys(form.errors).filter((field) => (
+        field.startsWith('photos.') || field.startsWith('remove_media_ids.')
+    )));
 }
 
 function addVideo(event) {
@@ -76,138 +101,162 @@ function addVideo(event) {
         return;
     }
 
-    removeVideo();
+    clearDraftVideo();
     video.value = { file, url: URL.createObjectURL(file) };
 }
 
 function removeVideo() {
+    if (video.value) {
+        clearDraftVideo();
+    } else {
+        removedMedia.value.add(savedVideo.value.id);
+    }
+    mediaError.value = '';
+    form.clearErrors('video', 'remove_media_ids');
+}
+
+function clearDraftVideo() {
     if (video.value) URL.revokeObjectURL(video.value.url);
     video.value = null;
-    mediaError.value = '';
-    form.clearErrors('video');
 }
 
 function clearMedia() {
     // Preview URLs are temporary and only needed while a file is attached.
     photos.value.forEach((photo) => URL.revokeObjectURL(photo.url));
     photos.value = [];
-    removeVideo();
+    clearDraftVideo();
 }
 
 onBeforeUnmount(clearMedia);
 
-async function publish() {
-    if (!form.body.trim() || form.processing) return;
+async function save() {
+    if (!canSave.value || form.processing) return;
 
     submitError.value = '';
     mediaError.value = '';
     form.clearErrors();
 
     try {
-        const post = await form.transform(({ body }) => ({
-            body: body.trim(),
-            ...(gymId.value && { gym_id: gymId.value }),
-            ...(climbId.value && { climb_id: climbId.value }),
-            ...(photos.value.length && { photos: photos.value.map((photo) => photo.file) }),
-            ...(video.value && { video: video.value.file }),
-        })).post('/api/posts');
+        form.transform(({ body }) => {
+            const payload = {};
+            if (!editing || bodyChanged.value) payload.body = body.trim();
+            if (locationChanged.value) {
+                // Explicit nulls clear tags. Omitted tags retain their saved values.
+                payload.gym_id = gymId.value;
+                payload.climb_id = climbId.value;
+            }
+            if (photos.value.length) payload.photos = photos.value.map((photo) => photo.file);
+            if (video.value) payload.video = video.value.file;
+            if (removedMedia.value.size) payload.remove_media_ids = [...removedMedia.value];
+            return payload;
+        });
+        const post = editing
+            ? await form.patch(`/api/posts/${originalPost.id}`)
+            : await form.post('/api/posts');
         if (!post) return;
 
-        form.body = '';
-        form.defaults();
-        clearMedia();
-        gymId.value = null;
-        climbId.value = null;
-        pickerVersion.value++;
-        emit('published', post);
+        if (!editing) {
+            form.body = '';
+            form.defaults();
+            clearMedia();
+            gymId.value = null;
+            climbId.value = null;
+            pickerVersion.value++;
+        }
+        emit('saved', post);
     } catch (error) {
         const messages = {
-            401: 'Your session has expired. Sign in again to publish your post.',
-            409: 'Verify your email to publish a post.',
+            401: 'Your session has expired. Sign in again to save your post.',
+            403: 'You don’t have permission to edit this post.',
+            404: 'This post is no longer available.',
+            409: 'Verify your email to save your post.',
             413: 'These attachments are too large to upload together. Try removing a file.',
             419: 'Your session has expired. Refresh the page and try again.',
         };
-        submitError.value = messages[error.response?.status] ?? 'Could not publish your post. Please try again.';
+        const fallback = editing ? 'Could not save your changes.' : 'Could not publish your post.';
+        submitError.value = messages[error.response?.status] ?? `${fallback} Please try again.`;
     }
 }
 </script>
 
 <template>
-    <form v-show="open" id="new-post-composer" class="composer" @submit.prevent="publish">
-        <label for="post-draft" class="composer-label">Write a post</label>
+    <form v-show="open" :id="formId" class="composer" @submit.prevent="save">
+        <label :for="`${formId}-body`" class="composer-label">{{ editing ? 'Post text' : 'Write a post' }}</label>
         <textarea
-            id="post-draft"
+            :id="`${formId}-body`"
             ref="field"
             v-model="form.body"
             rows="4"
             maxlength="5000"
             :readonly="form.processing"
             :aria-invalid="Boolean(form.errors.body)"
-            :aria-describedby="form.errors.body ? 'post-submit-error' : undefined"
+            :aria-describedby="form.errors.body ? `${formId}-error` : undefined"
             required
         ></textarea>
 
         <div class="media-options">
             <input
-                id="post-photos"
+                :id="`${formId}-photos`"
                 class="sr-only"
                 type="file"
                 accept=".jpg,.jpeg,.png,.webp"
                 multiple
-                :disabled="form.processing || photos.length >= maxPhotos"
-                aria-describedby="post-media-help"
+                :disabled="form.processing || photoPreviews.length >= maxPhotos"
+                :aria-describedby="`${formId}-media-help`"
                 @change="addPhotos"
             />
-            <label for="post-photos" class="media-control">Add photos{{ photos.length ? ` (${photos.length}/5)` : '' }}</label>
+            <label :for="`${formId}-photos`" class="media-control">Add photos{{ photoPreviews.length ? ` (${photoPreviews.length}/${maxPhotos})` : '' }}</label>
             <input
-                id="post-video"
+                :id="`${formId}-video`"
                 class="sr-only"
                 type="file"
                 accept=".mp4,.webm"
                 :disabled="form.processing"
-                aria-describedby="post-media-help"
+                :aria-describedby="`${formId}-media-help`"
                 @change="addVideo"
             />
-            <label for="post-video" class="media-control">{{ video ? 'Replace video' : 'Add video' }}</label>
+            <label :for="`${formId}-video`" class="media-control">{{ videoPreview ? 'Replace video' : 'Add video' }}</label>
         </div>
-        <p id="post-media-help" class="media-hint">
+        <p :id="`${formId}-media-help`" class="media-hint">
             Up to 5 photos (5 MB each) and 1 MP4 or WebM video (50 MB, 60 seconds).
         </p>
 
-        <ul v-if="photos.length" class="photo-previews" aria-label="Attached photos">
-            <li v-for="(photo, index) in photos" :key="photo.url" class="photo-preview">
-                <img :src="photo.url" :alt="photo.file.name" />
+        <ul v-if="photoPreviews.length" class="photo-previews" aria-label="Attached photos">
+            <li v-for="(photo, index) in photoPreviews" :key="photo.id ?? photo.url" class="photo-preview">
+                <img :src="photo.url" :alt="photo.file?.name ?? `Attached photo ${index + 1}`" />
                 <button
                     type="button"
                     class="remove-photo"
-                    :aria-label="`Remove photo ${index + 1}: ${photo.file.name}`"
+                    :aria-label="`Remove photo ${index + 1}`"
                     :disabled="form.processing"
-                    @click="removePhoto(index)"
+                    @click="removePhoto(photo)"
                 >×</button>
             </li>
         </ul>
-        <div v-if="video" class="video-preview">
-            <video :src="video.url" :aria-label="video.file.name" controls playsinline preload="metadata"></video>
-            <button type="button" :disabled="form.processing" @click="removeVideo">Remove video</button>
+        <div v-if="videoPreview" class="video-preview">
+            <video :src="videoPreview.playback_url ?? videoPreview.url" :aria-label="videoPreview.file?.name ?? 'Attached video'" controls playsinline preload="metadata"></video>
+            <button type="button" :disabled="form.processing" @click="removeVideo">{{ video && savedVideo ? 'Remove replacement' : 'Remove video' }}</button>
         </div>
 
         <PostLocationPicker
             :key="pickerVersion"
             v-model="climbId"
             v-model:gym-id="gymId"
+            :initial-gym="initialGym"
+            :initial-climb="initialClimb"
             :disabled="form.processing"
             @update:model-value="form.clearErrors('climb_id')"
             @update:gym-id="form.clearErrors('gym_id')"
         />
 
-        <p v-if="errorMessage" id="post-submit-error" class="composer-error" role="alert">
+        <p v-if="errorMessage" :id="`${formId}-error`" class="composer-error" role="alert">
             {{ errorMessage }}
         </p>
 
         <div class="composer-actions">
             <button type="button" class="composer-cancel" :disabled="form.processing" @click="emit('cancel')">Cancel</button>
-            <button type="submit" class="composer-publish" :disabled="form.processing || !form.body.trim()" :aria-busy="form.processing">
-                {{ publishLabel }}
+            <button type="submit" class="composer-publish" :disabled="form.processing || !canSave" :aria-busy="form.processing">
+                {{ saveLabel }}
             </button>
         </div>
     </form>

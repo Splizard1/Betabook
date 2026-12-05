@@ -10,6 +10,7 @@ import {
     watch,
 } from "vue";
 import PostCard from "./PostCard.vue";
+import PostComposer from "./PostComposer.vue";
 
 const props = defineProps({
     post: { type: Object, required: true },
@@ -22,7 +23,7 @@ const props = defineProps({
     changeComment: { type: Function, required: true },
 });
 
-const emit = defineEmits(["close", "toggle-like", "comment-count"]);
+const emit = defineEmits(["close", "toggle-like", "comment-count", "post-saved"]);
 const dialog = ref(null);
 const closing = ref(false);
 const comments = reactive(new Map());
@@ -32,12 +33,16 @@ const commentError = ref(false);
 const commentRequest = useHttp();
 const page = usePage();
 const user = computed(() => page.props.auth?.user);
-const canDeletePost = computed(
-    () =>
-        user.value?.emailVerified &&
-        (String(user.value.id) === String(props.post.user_id) ||
-            user.value.canDeleteAnyPost),
+const canEditPost = computed(
+    () => user.value?.emailVerified && String(user.value.id) === String(props.post.user_id),
 );
+const canDeletePost = computed(
+    () => canEditPost.value || (user.value?.emailVerified && user.value.canDeleteAnyPost),
+);
+const editingPost = ref(false);
+const savingPost = ref(false);
+const editPostTrigger = ref(null);
+const postEditMessage = ref("");
 const confirmingPostDelete = ref(false);
 const postDeleteError = ref("");
 const postDeleteTrigger = ref(null);
@@ -93,22 +98,41 @@ watch(commentPending, (pending) => {
 });
 
 function close() {
-    if (!closing.value && !props.postDeletePending) {
+    if (!closing.value && !props.postDeletePending && !savingPost.value) {
         closing.value = true;
         emit("close");
     }
 }
 
 function handleEscape() {
-    if (props.postDeletePending) return;
+    if (props.postDeletePending || savingPost.value) return;
 
-    if (confirmingPostDelete.value) {
+    if (editingPost.value) {
+        closePostEditor();
+    } else if (confirmingPostDelete.value) {
         cancelPostDelete();
     } else if (action.value && !commentPending.value) {
         cancelAction();
     } else {
         close();
     }
+}
+
+function openPostEditor() {
+    postEditMessage.value = "";
+    editingPost.value = true;
+}
+
+async function closePostEditor() {
+    editingPost.value = false;
+    await nextTick();
+    editPostTrigger.value?.focus({ preventScroll: true });
+}
+
+function postSaved(post) {
+    emit("post-saved", post);
+    postEditMessage.value = "Post updated.";
+    closePostEditor();
 }
 
 async function confirmPostDelete() {
@@ -301,10 +325,18 @@ onBeforeUnmount(() => {
     >
         <div class="dialog-content">
             <header class="dialog-header">
-                <h2 id="post-dialog-title">Post</h2>
+                <h2 id="post-dialog-title">{{ editingPost ? "Edit post" : "Post" }}</h2>
                 <div class="dialog-actions">
                     <button
-                        v-if="canDeletePost && !confirmingPostDelete"
+                        v-if="canEditPost && !editingPost && !confirmingPostDelete"
+                        ref="editPostTrigger"
+                        type="button"
+                        class="comment-action"
+                        :disabled="commentPending || Boolean(action)"
+                        @click="openPostEditor"
+                    >Edit post</button>
+                    <button
+                        v-if="canDeletePost && !editingPost && !confirmingPostDelete"
                         ref="postDeleteTrigger"
                         type="button"
                         class="comment-action comment-delete"
@@ -316,7 +348,7 @@ onBeforeUnmount(() => {
                     <button
                         type="button"
                         class="dialog-close"
-                        :disabled="postDeletePending"
+                        :disabled="postDeletePending || savingPost"
                         autofocus
                         @click="close"
                     >
@@ -361,7 +393,18 @@ onBeforeUnmount(() => {
                 </div>
             </section>
 
+            <p v-if="postEditMessage" class="post-edit-message" role="status">{{ postEditMessage }}</p>
+            <PostComposer
+                v-if="editingPost"
+                class="post-editor"
+                :post="post"
+                open
+                @cancel="closePostEditor"
+                @saved="postSaved"
+                @processing="savingPost = $event"
+            />
             <PostCard
+                v-else
                 :post="post"
                 :like-pending="likePending"
                 :like-error="likeError"
@@ -369,7 +412,7 @@ onBeforeUnmount(() => {
                 @toggle-like="emit('toggle-like')"
             />
 
-            <section class="comments" aria-labelledby="post-comments-title">
+            <section v-show="!editingPost" class="comments" aria-labelledby="post-comments-title">
                 <h3 id="post-comments-title">Comments</h3>
 
                 <form
@@ -658,8 +701,21 @@ onBeforeUnmount(() => {
 
 .dialog-actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-end;
     gap: 8px;
+}
+
+.dialog-content > .post-editor {
+    margin: 0;
+    border: 0;
+}
+
+.post-edit-message {
+    padding: 12px 24px 0;
+    color: var(--route-ink);
+    font-size: 14px;
 }
 
 .post-delete-confirmation {
@@ -877,6 +933,10 @@ onBeforeUnmount(() => {
 
     .post-delete-confirmation {
         margin-inline: 16px;
+    }
+
+    .post-edit-message {
+        padding-inline: 16px;
     }
 }
 </style>

@@ -9,6 +9,7 @@ const commentUpdates = reactive(new Map());
 const pendingComments = reactive(new Map());
 const deletedPosts = reactive(new Set());
 const pendingPostDeletes = reactive(new Set());
+const editedPosts = reactive(new Map());
 </script>
 
 <script setup>
@@ -23,7 +24,7 @@ import {
 import { computed, nextTick, onUnmounted, ref } from "vue";
 import climbingWall from "../../images/climbing-wall.jpg";
 import AppHeader from "../components/AppHeader.vue";
-import NewPostComposer from "../components/NewPostComposer.vue";
+import PostComposer from "../components/PostComposer.vue";
 import PostCard from "../components/PostCard.vue";
 import PostDialog from "../components/PostDialog.vue";
 
@@ -35,8 +36,8 @@ const props = defineProps({
 
 const page = usePage();
 const user = computed(() => page.props.auth?.user);
-const dialogPost = computed(
-    () => props.activePost && !deletedPosts.has(props.activePost.id)
+const dialogPost = computed(() =>
+    props.activePost && !deletedPosts.has(props.activePost.id)
         ? withCurrentActivity(props.activePost)
         : null,
 );
@@ -134,13 +135,41 @@ function likeKey(postId) {
 }
 
 function withCurrentActivity(post) {
+    const saved = editedPosts.get(post.id);
+    const changes =
+        saved && (!post.updated_at || saved.updated_at >= post.updated_at)
+            ? saved
+            : null;
     const likes = changedLikes.get(likeKey(post.id));
     const replies = commentUpdates.get(post.id);
     return {
         ...post,
+        ...changes,
         ...likes,
         comments_count: replies?.count ?? post.comments_count,
     };
+}
+
+function postEdited({
+    id,
+    body,
+    gym,
+    gym_id,
+    climb,
+    climb_id,
+    media,
+    updated_at,
+}) {
+    // The previous feed entry still remembers the old content when Inertia restores it.
+    editedPosts.set(id, {
+        body,
+        gym,
+        gym_id,
+        climb,
+        climb_id,
+        media,
+        updated_at,
+    });
 }
 
 function openPost(event, post) {
@@ -214,17 +243,28 @@ async function deletePost(postId) {
 
     // A restored feed can contain a snapshot from before the deletion.
     deletedPosts.add(postId);
-    newlyPublished.value = newlyPublished.value.filter((post) => post.id !== postId);
+    editedPosts.delete(postId);
+    newlyPublished.value = newlyPublished.value.filter(
+        (post) => post.id !== postId,
+    );
     postMessage.value = "Post deleted.";
 
-    if (page.component !== "PublicFeed" || page.props.activePost?.id !== postId) return;
+    if (page.component !== "PublicFeed" || page.props.activePost?.id !== postId)
+        return;
 
     const previousPage = props.posts.current_page;
-    const lastPage = Math.max(1, Math.ceil((props.posts.total - 1) / props.posts.per_page));
+    const lastPage = Math.max(
+        1,
+        Math.ceil((props.posts.total - 1) / props.posts.per_page),
+    );
     const feedPage = Math.min(previousPage, lastPage);
     router.replace({
         url: feedPage > 1 ? `/?page=${feedPage}#recent-posts` : "/",
-        props: (current) => ({ ...current, activePost: null, postOpenedFromFeed: false }),
+        props: (current) => ({
+            ...current,
+            activePost: null,
+            postOpenedFromFeed: false,
+        }),
         preserveState: true,
         preserveScroll: true,
         preserveFlash: true,
@@ -365,7 +405,9 @@ async function changeComment(postId, method, { id, body }) {
             aria-labelledby="recent-posts-heading"
         >
             <div class="feed-heading">
-                <h2 id="recent-posts-heading" ref="feedHeading" tabindex="-1">Recent posts</h2>
+                <h2 id="recent-posts-heading" ref="feedHeading" tabindex="-1">
+                    Recent posts
+                </h2>
                 <div class="feed-tools">
                     <button
                         v-if="user?.emailVerified"
@@ -384,17 +426,13 @@ async function changeComment(postId, method, { id, body }) {
                 </div>
             </div>
 
-            <NewPostComposer
+            <PostComposer
                 v-if="user?.emailVerified"
                 :open="composerOpen"
                 @cancel="closeComposer"
-                @published="postPublished"
+                @saved="postPublished"
             />
-            <p
-                v-if="postMessage"
-                class="post-message"
-                role="status"
-            >
+            <p v-if="postMessage" class="post-message" role="status">
                 {{ postMessage }}
             </p>
 
@@ -467,6 +505,7 @@ async function changeComment(postId, method, { id, body }) {
         @close="closePost"
         @toggle-like="toggleLike(dialogPost)"
         @comment-count="updateCommentCount(dialogPost.id, $event)"
+        @post-saved="postEdited"
     />
 </template>
 

@@ -10,10 +10,11 @@ const pendingComments = reactive(new Map());
 </script>
 
 <script setup>
-import { Head, Link, http, router, usePage } from "@inertiajs/vue3";
-import { computed, onUnmounted } from "vue";
+import { Head, Link, http, router, usePage, useRemember } from "@inertiajs/vue3";
+import { computed, nextTick, onUnmounted, ref } from "vue";
 import climbingWall from "../../images/climbing-wall.jpg";
 import AppHeader from "../components/AppHeader.vue";
+import NewPostComposer from "../components/NewPostComposer.vue";
 import PostCard from "../components/PostCard.vue";
 import PostDialog from "../components/PostDialog.vue";
 
@@ -26,6 +27,18 @@ const props = defineProps({
 const page = usePage();
 const user = computed(() => page.props.auth?.user);
 const dialogPost = computed(() => props.activePost && withCurrentActivity(props.activePost));
+const composerOpen = ref(false);
+const composerTrigger = ref(null);
+const publicationMessage = ref("");
+// Keep saved posts in feed history if someone opens one before the refresh finishes.
+const newlyPublished = useRemember([], "PublicFeed:recentlyPublished");
+
+// Show saved posts on page one while Laravel refreshes the paginator.
+const addedPosts = computed(() => props.posts.current_page === 1
+    ? newlyPublished.value.filter((post) => !props.posts.data.some((entry) => entry.id === post.id))
+    : []);
+const feedPosts = computed(() => [...addedPosts.value, ...props.posts.data].slice(0, props.posts.per_page));
+const totalPosts = computed(() => props.posts.total + addedPosts.value.length);
 
 const stopRefreshingLikes = router.on("success", ({ detail }) => {
     const current = detail.page.props;
@@ -48,6 +61,43 @@ const stopRefreshingLikes = router.on("success", ({ detail }) => {
 });
 
 onUnmounted(stopRefreshingLikes);
+
+function openComposer() {
+    publicationMessage.value = "";
+    composerOpen.value = true;
+}
+
+async function closeComposer() {
+    composerOpen.value = false;
+    await nextTick();
+    composerTrigger.value?.focus({ preventScroll: true });
+}
+
+function postPublished(post) {
+    newlyPublished.value.unshift(post);
+    publicationMessage.value = "Post published.";
+    closeComposer();
+
+    const publishedIds = new Set(newlyPublished.value.map((entry) => entry.id));
+    const showRefreshError = () => {
+        publicationMessage.value = "Post published. Refresh the feed to update the list.";
+        return false;
+    };
+    const refresh = {
+        only: ["posts"],
+        onSuccess: () => {
+            newlyPublished.value = newlyPublished.value.filter((entry) => !publishedIds.has(entry.id));
+        },
+        onHttpException: showRefreshError,
+        onNetworkError: showRefreshError,
+    };
+
+    if (props.posts.current_page === 1) {
+        router.reload(refresh);
+    } else {
+        router.visit("/#recent-posts", { ...refresh, async: true, preserveState: true });
+    }
+}
 
 function likeKey(postId) {
     return `${user.value?.id}:${postId}`;
@@ -216,15 +266,32 @@ async function changeComment(postId, method, { id, body }) {
         >
             <div class="feed-heading">
                 <h2 id="recent-posts-heading">Recent posts</h2>
-                <span class="muted"
-                    >{{ posts.total }}
-                    {{ posts.total === 1 ? "post" : "posts" }}</span
-                >
+                <div class="feed-tools">
+                    <span class="muted">{{ totalPosts }} {{ totalPosts === 1 ? "post" : "posts" }}</span>
+                    <button
+                        v-if="user?.emailVerified"
+                        v-show="!composerOpen"
+                        ref="composerTrigger"
+                        type="button"
+                        class="new-post-button"
+                        aria-controls="new-post-composer"
+                        @click="openComposer"
+                    >New post</button>
+                    <Link v-else-if="!user" href="/login" class="post-sign-in">Sign in to post</Link>
+                </div>
             </div>
 
-            <div v-if="posts.data.length" class="post-list">
+            <NewPostComposer
+                v-if="user?.emailVerified"
+                :open="composerOpen"
+                @cancel="closeComposer"
+                @published="postPublished"
+            />
+            <p v-if="publicationMessage" class="publication-message" role="status">{{ publicationMessage }}</p>
+
+            <div v-if="feedPosts.length" class="post-list">
                 <PostCard
-                    v-for="post in posts.data"
+                    v-for="post in feedPosts"
                     :key="post.id"
                     :post="withCurrentActivity(post)"
                     :like-pending="pendingLikes.has(likeKey(post.id))"
@@ -375,8 +442,9 @@ async function changeComment(postId, method, { id, body }) {
 
 .feed-heading {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
-    align-items: baseline;
+    align-items: center;
     gap: 12px;
     margin-bottom: 12px;
 }
@@ -385,6 +453,50 @@ async function changeComment(postId, method, { id, body }) {
     font-size: 24px;
     font-weight: 600;
     letter-spacing: -0.045em;
+}
+
+.feed-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.new-post-button,
+.post-sign-in {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.new-post-button {
+    padding-inline: 12px;
+    background: var(--route-tape);
+    color: var(--route-tape-ink);
+    cursor: pointer;
+}
+
+.new-post-button:hover {
+    background: color-mix(in srgb, var(--route-tape) 90%, var(--route-tape-ink));
+}
+
+.post-sign-in {
+    color: var(--route-ink);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.post-sign-in:hover {
+    color: var(--graphite);
+}
+
+.publication-message {
+    margin-bottom: 12px;
+    color: var(--weathered-ink);
+    font-size: 14px;
 }
 
 .muted {

@@ -57,6 +57,7 @@ class PostCommentController extends Controller
 
         $comment->delete();
 
-        return response()->noContent();
+        return response()->noContent()
+            ->header('X-Comments-Count', (string) $post->comments()->count());
     }
 }

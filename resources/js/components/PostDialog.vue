@@ -7,9 +7,9 @@ const props = defineProps({
     post: { type: Object, required: true },
     likePending: { type: Boolean, default: false },
     likeError: { type: String, default: '' },
-    commentPending: { type: Boolean, default: false },
-    latestReply: { type: Object, default: null },
-    submitComment: { type: Function, required: true },
+    pendingCommentMethod: { type: String, default: '' },
+    commentChange: { type: Object, default: null },
+    changeComment: { type: Function, required: true },
 });
 
 const emit = defineEmits(['close', 'toggle-like', 'comment-count']);
@@ -24,17 +24,35 @@ const page = usePage();
 const user = computed(() => page.props.auth?.user);
 const draft = ref('');
 const submitError = ref('');
+const action = ref(null);
+const editDraft = ref('');
+const actionError = ref('');
+const commentPending = computed(() => Boolean(props.pendingCommentMethod));
+const commentBusy = computed(() => commentPending.value || commentRequest.processing);
 const orderedComments = computed(() => [...comments.values()].sort((left, right) => (
     (left.created_at ?? '').localeCompare(right.created_at ?? '') || left.id - right.id
 )));
 
-watch(() => props.latestReply, (comment) => {
-    if (!comment) return;
+watch(() => props.commentChange, (change) => {
+    if (!change) return;
 
-    comments.set(comment.id, comment);
+    if (change.method === 'delete') {
+        comments.delete(change.id);
+        nextPage.value = comments.size < props.post.comments_count ? Math.max(lastLoadedPage.value, 1) : null;
+        if (nextPage.value !== null && lastLoadedPage.value > 0) loadComments();
+        return;
+    }
+
+    if (change.method === 'post' || comments.has(change.id)) {
+        comments.set(change.id, change.comment);
+    }
     if (nextPage.value === null && comments.size < props.post.comments_count) {
         nextPage.value = lastLoadedPage.value;
     }
+});
+
+watch(commentPending, (pending) => {
+    if (!pending && lastLoadedPage.value === 0 && !commentError.value) loadComments();
 });
 
 function close() {
@@ -44,11 +62,19 @@ function close() {
     }
 }
 
+function handleEscape() {
+    if (action.value && !commentPending.value) {
+        cancelAction();
+    } else {
+        close();
+    }
+}
+
 async function loadComments() {
-    if (nextPage.value === null || commentRequest.processing) return;
+    if (nextPage.value === null || commentBusy.value) return;
 
     commentError.value = false;
-    const previousReply = props.latestReply;
+    const previousChange = props.commentChange;
 
     try {
         const result = await commentRequest.get(`/api/posts/${props.post.id}/comments?page=${nextPage.value}`);
@@ -57,7 +83,7 @@ async function loadComments() {
         }
         lastLoadedPage.value = result.current_page;
         nextPage.value = result.current_page < result.last_page ? result.current_page + 1 : null;
-        if (!props.commentPending && props.latestReply === previousReply) {
+        if (!commentPending.value && props.commentChange === previousChange) {
             emit('comment-count', result.total);
         }
     } catch {
@@ -65,29 +91,91 @@ async function loadComments() {
     }
 }
 
+function commentWriteError(error, fallback) {
+    const messages = {
+        401: 'Your session has expired. Sign in again to manage comments.',
+        403: 'You don’t have permission to change this comment.',
+        404: 'This comment is no longer available.',
+        409: 'Verify your email to manage comments.',
+        419: 'Your session has expired. Refresh the page and try again.',
+        422: 'Enter a comment of up to 5,000 characters.',
+    };
+    return messages[error.response?.status] ?? fallback;
+}
+
 async function postComment() {
     const body = draft.value.trim();
-    if (!body || props.commentPending) return;
+    if (!body || commentPending.value) return;
 
     submitError.value = '';
 
     try {
-        const comment = await props.submitComment(body);
-        if (!comment) return;
+        const change = await props.changeComment('post', { body });
+        if (!change) return;
 
         draft.value = '';
         await nextTick();
-        const reply = dialog.value?.querySelector(`#comment-${comment.id}`);
+        const reply = dialog.value?.querySelector(`#comment-${change.id}`);
         reply?.focus({ preventScroll: true });
         reply?.scrollIntoView({ block: 'nearest' });
     } catch (error) {
-        const messages = {
-            401: 'Your session has expired. Sign in again to comment.',
-            409: 'Verify your email to post a comment.',
-            419: 'Your session has expired. Refresh the page and try again.',
-            422: 'Enter a comment of up to 5,000 characters.',
-        };
-        submitError.value = messages[error.response?.status] ?? 'Could not post your comment. Please try again.';
+        submitError.value = commentWriteError(error, 'Could not post your comment. Please try again.');
+    }
+}
+
+function canManage(comment) {
+    return user.value?.emailVerified && String(user.value.id) === String(comment.user_id);
+}
+
+async function beginAction(mode, comment) {
+    action.value = { mode, id: comment.id };
+    editDraft.value = comment.body;
+    actionError.value = '';
+    await nextTick();
+    const target = mode === 'edit' ? '#comment-edit-draft' : '#cancel-comment-delete';
+    dialog.value?.querySelector(target)?.focus();
+}
+
+async function cancelAction() {
+    const { id, mode } = action.value;
+    action.value = null;
+    actionError.value = '';
+    await nextTick();
+    dialog.value?.querySelector(`#comment-${id} [data-action="${mode}"]`)?.focus({ preventScroll: true });
+}
+
+async function saveEdit() {
+    const body = editDraft.value.trim();
+    if (!body || commentBusy.value) return;
+
+    actionError.value = '';
+    try {
+        const change = await props.changeComment('patch', { id: action.value.id, body });
+        if (change) await cancelAction();
+    } catch (error) {
+        actionError.value = commentWriteError(error, 'Could not save your changes. Please try again.');
+    }
+}
+
+async function deleteComment() {
+    if (commentBusy.value) return;
+
+    const id = action.value.id;
+    const list = orderedComments.value;
+    const index = list.findIndex((comment) => comment.id === id);
+    const adjacent = list[index + 1] ?? list[index - 1];
+    actionError.value = '';
+
+    try {
+        const change = await props.changeComment('delete', { id });
+        if (!change) return;
+
+        action.value = null;
+        await nextTick();
+        const target = adjacent ? `#comment-${adjacent.id}` : '#comment-draft';
+        dialog.value?.querySelector(target)?.focus({ preventScroll: true });
+    } catch (error) {
+        actionError.value = commentWriteError(error, 'Could not delete your comment. Please try again.');
     }
 }
 
@@ -107,7 +195,7 @@ onBeforeUnmount(() => {
         ref="dialog"
         class="post-dialog"
         aria-labelledby="post-dialog-title"
-        @cancel.prevent="close"
+        @cancel.prevent="handleEscape"
         @click.self="close"
     >
         <div class="dialog-content">
@@ -139,8 +227,8 @@ onBeforeUnmount(() => {
                         required
                     ></textarea>
                     <p v-if="submitError" id="comment-submit-error" class="dialog-error" role="alert">{{ submitError }}</p>
-                    <button type="submit" :disabled="commentPending || !draft.trim()" :aria-busy="commentPending">
-                        {{ commentPending ? 'Posting…' : 'Post comment' }}
+                    <button type="submit" class="comment-submit" :disabled="commentPending || !draft.trim()" :aria-busy="pendingCommentMethod === 'post'">
+                        {{ pendingCommentMethod === 'post' ? 'Posting…' : 'Post comment' }}
                     </button>
                 </form>
                 <Link v-else-if="user" href="/verify-email" class="comment-prompt">Verify your email to comment</Link>
@@ -148,8 +236,45 @@ onBeforeUnmount(() => {
 
                 <ul v-if="comments.size" class="comment-list">
                     <li v-for="comment in orderedComments" :id="`comment-${comment.id}`" :key="comment.id" tabindex="-1">
-                        <p class="comment-author">{{ comment.user?.name || 'Climber' }}</p>
-                        <p class="comment-body">{{ comment.body }}</p>
+                        <div class="comment-header">
+                            <p class="comment-author">{{ comment.user?.name || 'Climber' }}</p>
+                            <div v-if="canManage(comment) && action?.id !== comment.id" class="comment-tools">
+                                <button type="button" class="comment-action" data-action="edit" :disabled="!!action || commentPending" @click="beginAction('edit', comment)">Edit</button>
+                                <button type="button" class="comment-action" data-action="delete" :disabled="!!action || commentPending" @click="beginAction('delete', comment)">Delete</button>
+                            </div>
+                        </div>
+
+                        <form v-if="action?.id === comment.id && action.mode === 'edit'" class="comment-composer comment-edit" @submit.prevent="saveEdit">
+                            <label for="comment-edit-draft">Edit comment</label>
+                            <textarea
+                                id="comment-edit-draft"
+                                v-model="editDraft"
+                                rows="3"
+                                maxlength="5000"
+                                :readonly="commentPending"
+                                :aria-describedby="actionError ? 'comment-action-error' : undefined"
+                                required
+                            ></textarea>
+                            <p v-if="actionError" id="comment-action-error" class="dialog-error" role="alert">{{ actionError }}</p>
+                            <div class="comment-buttons">
+                                <button type="button" class="comment-action" :disabled="commentPending" @click="cancelAction">Cancel</button>
+                                <button type="submit" class="comment-submit" :disabled="commentBusy || !editDraft.trim() || editDraft.trim() === comment.body" :aria-busy="pendingCommentMethod === 'patch'">
+                                    {{ pendingCommentMethod === 'patch' ? 'Saving…' : 'Save changes' }}
+                                </button>
+                            </div>
+                        </form>
+                        <p v-else class="comment-body">{{ comment.body }}</p>
+
+                        <div v-if="action?.id === comment.id && action.mode === 'delete'" class="comment-confirm" role="group" aria-labelledby="comment-delete-title">
+                            <p id="comment-delete-title">Delete this comment?</p>
+                            <p v-if="actionError" class="dialog-error" role="alert">{{ actionError }}</p>
+                            <div class="comment-buttons">
+                                <button id="cancel-comment-delete" type="button" class="comment-action" :disabled="commentPending" @click="cancelAction">Cancel</button>
+                                <button type="button" class="comment-action comment-delete" :disabled="commentBusy" :aria-busy="pendingCommentMethod === 'delete'" @click="deleteComment">
+                                    {{ pendingCommentMethod === 'delete' ? 'Deleting…' : 'Delete comment' }}
+                                </button>
+                            </div>
+                        </div>
                     </li>
                 </ul>
 
@@ -163,7 +288,7 @@ onBeforeUnmount(() => {
                     v-if="commentError || (comments.size && nextPage !== null)"
                     type="button"
                     class="comment-more"
-                    :disabled="commentRequest.processing"
+                    :disabled="commentBusy"
                     @click="loadComments"
                 >{{ commentRequest.processing ? 'Loading…' : commentError ? 'Try again' : 'More comments' }}</button>
             </section>
@@ -280,7 +405,7 @@ onBeforeUnmount(() => {
     background: var(--control-fill);
 }
 
-.comment-composer button {
+.comment-submit {
     justify-self: end;
     min-height: 44px;
     padding: 8px 16px;
@@ -291,15 +416,15 @@ onBeforeUnmount(() => {
     font-weight: 600;
 }
 
-.comment-composer button:hover:enabled {
+.comment-submit:hover:enabled {
     background: color-mix(in srgb, var(--route-tape) 90%, var(--route-tape-ink));
 }
 
-.comment-composer button:disabled {
+.comments button:disabled {
     cursor: default;
 }
 
-.comment-composer button[aria-busy='true'] {
+.comments button[aria-busy='true'] {
     cursor: wait;
 }
 
@@ -329,6 +454,53 @@ onBeforeUnmount(() => {
 
 .comment-author {
     font-weight: 600;
+}
+
+.comment-header,
+.comment-tools,
+.comment-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+}
+
+.comment-header {
+    justify-content: space-between;
+}
+
+.comment-buttons {
+    justify-content: end;
+}
+
+.comment-action {
+    min-height: 44px;
+    padding-inline: 8px;
+    border-radius: 6px;
+    color: var(--route-ink);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.comment-action:hover:enabled {
+    background: var(--plywood);
+}
+
+.comment-edit,
+.comment-confirm {
+    margin-top: 12px;
+}
+
+.comment-confirm {
+    display: grid;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-size: 14px;
+}
+
+.comment-delete {
+    color: var(--error-ink);
 }
 
 .comment-body {

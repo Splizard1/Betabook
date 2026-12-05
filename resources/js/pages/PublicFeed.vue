@@ -6,7 +6,7 @@ const changedLikes = reactive(new Map());
 const pendingLikes = reactive(new Set());
 const likeErrors = reactive(new Map());
 const commentUpdates = reactive(new Map());
-const pendingComments = reactive(new Set());
+const pendingComments = reactive(new Map());
 </script>
 
 <script setup>
@@ -142,26 +142,28 @@ function updateCommentCount(postId, count) {
     commentUpdates.set(postId, { ...commentUpdates.get(postId), count });
 }
 
-async function submitComment(postId, body) {
+async function changeComment(postId, method, { id, body }) {
     if (pendingComments.has(postId)) return;
 
     const previousCount = commentUpdates.get(postId)?.count ?? props.activePost.comments_count;
-    pendingComments.add(postId);
+    pendingComments.set(postId, method);
 
     try {
         const response = await http.getClient().request({
-            method: "post",
-            url: `/api/posts/${postId}/comments`,
-            data: JSON.stringify({ body }),
-            headers: { Accept: "application/json", "Content-Type": "application/json" },
+            method,
+            url: id == null ? `/api/posts/${postId}/comments` : `/api/posts/${postId}/comments/${id}`,
+            data: body === undefined ? undefined : { body },
+            headers: { Accept: "application/json" },
         });
-        const comment = JSON.parse(response.data);
+        const comment = method === "delete" ? null : JSON.parse(response.data);
+        const change = { method, id: id ?? comment.id, comment };
         const count = response.headers["x-comments-count"];
+        const countChange = method === "post" ? 1 : method === "delete" ? -1 : 0;
         commentUpdates.set(postId, {
-            count: count === undefined ? previousCount + 1 : Number(count),
-            latestReply: comment,
+            count: count === undefined ? Math.max(0, previousCount + countChange) : Number(count),
+            change,
         });
-        return comment;
+        return change;
     } finally {
         pendingComments.delete(postId);
     }
@@ -279,9 +281,9 @@ async function submitComment(postId, body) {
         :post="dialogPost"
         :like-pending="pendingLikes.has(likeKey(dialogPost.id))"
         :like-error="likeErrors.get(likeKey(dialogPost.id))"
-        :comment-pending="pendingComments.has(dialogPost.id)"
-        :latest-reply="commentUpdates.get(dialogPost.id)?.latestReply"
-        :submit-comment="(body) => submitComment(dialogPost.id, body)"
+        :pending-comment-method="pendingComments.get(dialogPost.id)"
+        :comment-change="commentUpdates.get(dialogPost.id)?.change"
+        :change-comment="(method, data) => changeComment(dialogPost.id, method, data)"
         @close="closePost"
         @toggle-like="toggleLike(dialogPost)"
         @comment-count="updateCommentCount(dialogPost.id, $event)"

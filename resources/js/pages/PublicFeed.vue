@@ -1,11 +1,26 @@
 <script setup>
 import { Head, Link } from '@inertiajs/vue3';
+import { ref } from 'vue';
 import climbingWall from '../../images/climbing-wall.jpg';
 import PostCard from '../components/PostCard.vue';
 
 defineProps({
     posts: { type: Object, required: true },
 });
+
+const darkMode = ref(document.documentElement.dataset.theme === 'dark');
+
+function toggleTheme() {
+    darkMode.value = !darkMode.value;
+    const theme = darkMode.value ? 'dark' : 'light';
+    document.documentElement.dataset.theme = theme;
+
+    try {
+        localStorage.setItem('betabook-theme', theme);
+    } catch {
+        // The selected theme still applies for this visit.
+    }
+}
 </script>
 
 <template>
@@ -17,9 +32,15 @@ defineProps({
                 <span class="brand-mark" aria-hidden="true"></span>
                 Betabook
             </Link>
-            <nav aria-label="Main navigation">
-                <Link href="/" class="current-page" aria-current="page">Feed</Link>
-            </nav>
+            <div class="header-actions">
+                <nav aria-label="Main navigation">
+                    <Link href="/" class="current-page" aria-current="page">Feed</Link>
+                </nav>
+                <button type="button" class="theme-toggle" :aria-pressed="darkMode" @click="toggleTheme">
+                    <span class="theme-toggle-track" aria-hidden="true"></span>
+                    Dark mode
+                </button>
+            </div>
         </div>
     </header>
 
@@ -75,8 +96,15 @@ defineProps({
     min-height: 64px;
 }
 
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
 .wordmark,
-.current-page {
+.current-page,
+.theme-toggle {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
@@ -94,7 +122,7 @@ defineProps({
     width: 24px;
     height: 24px;
     border-radius: 5px;
-    background: var(--graphite);
+    background: var(--brand-mark-fill);
     display: grid;
     place-items: center;
 }
@@ -104,7 +132,7 @@ defineProps({
     width: 12px;
     height: 6px;
     border-radius: 2px;
-    background: var(--route-tape);
+    background: var(--brand-mark-stripe);
     transform: rotate(-34deg);
 }
 
@@ -116,8 +144,50 @@ defineProps({
     font-size: 14px;
 }
 
+.theme-toggle {
+    gap: 8px;
+    color: var(--weathered-ink);
+    font-size: 14px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.theme-toggle:focus-visible {
+    outline: 2px solid var(--route-ink);
+    outline-offset: 4px;
+}
+
+.theme-toggle-track {
+    display: flex;
+    align-items: center;
+    width: 28px;
+    height: 16px;
+    padding-inline: 2px;
+    border: 1px solid var(--pencil);
+    border-radius: 999px;
+}
+
+.theme-toggle-track::after {
+    content: '';
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--pencil);
+}
+
+.theme-toggle[aria-pressed='true'] .theme-toggle-track {
+    justify-content: flex-end;
+    border-color: var(--route-tape);
+    background: var(--route-tape);
+}
+
+.theme-toggle[aria-pressed='true'] .theme-toggle-track::after {
+    background: var(--route-tape-ink);
+}
+
 .wordmark:hover,
 .current-page:hover,
+.theme-toggle:hover,
 .pagination a:hover,
 .empty-feed a:hover {
     color: var(--route-ink);
@@ -167,6 +237,7 @@ defineProps({
     max-height: 300px;
     object-fit: cover;
     object-position: center 54%;
+    filter: var(--wall-photo-filter);
 }
 
 .feed {

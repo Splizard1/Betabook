@@ -153,7 +153,7 @@ const failedAttachments = ref(new Set());
     padding: 2px 8px;
     border-radius: 4px;
     background: var(--route-tape);
-    color: var(--route-ink);
+    color: var(--route-tape-ink);
     font-weight: 600;
 }
 

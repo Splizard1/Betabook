@@ -1,12 +1,15 @@
 <script setup>
+import { Link, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
 const props = defineProps({
     post: { type: Object, required: true },
     detail: { type: Boolean, default: false },
+    likePending: { type: Boolean, default: false },
+    likeError: { type: String, default: '' },
 });
 
-defineEmits(['open']);
+defineEmits(['open', 'toggle-like']);
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
     day: 'numeric',
@@ -18,6 +21,11 @@ const author = computed(() => props.post.user?.name || 'Climber');
 const initials = computed(() => author.value.trim().split(/\s+/u).slice(0, 2)
     .map((word) => Array.from(word)[0] ?? '').join('').toUpperCase());
 const failedAttachments = ref(new Set());
+const page = usePage();
+const user = computed(() => page.props.auth?.user);
+const likePrompt = computed(() => user.value ? 'Verify your email to like this post' : 'Sign in to like this post');
+const likeCount = computed(() => `${props.post.likes_count} ${props.post.likes_count === 1 ? 'like' : 'likes'}`);
+const heart = computed(() => props.post.liked_by_me ? '♥︎' : '♡');
 </script>
 
 <template>
@@ -25,7 +33,15 @@ const failedAttachments = ref(new Set());
         <header class="post-author">
             <span class="avatar" aria-hidden="true">{{ initials }}</span>
             <div>
-                <h3>{{ author }}</h3>
+                <h3 v-if="detail">{{ author }}</h3>
+                <h3 v-else>
+                    <a
+                        :href="`/posts/${post.id}`"
+                        :aria-label="`Open post by ${author}`"
+                        class="post-link"
+                        @click="$emit('open', $event)"
+                    >{{ author }}</a>
+                </h3>
                 <time v-if="post.created_at" :datetime="post.created_at">
                     {{ dateFormat.format(new Date(post.created_at)) }}
                 </time>
@@ -76,20 +92,35 @@ const failedAttachments = ref(new Set());
             </div>
 
             <footer class="post-meta">
-                <span :class="{ liked: post.liked_by_me }">
-                    {{ post.likes_count }} {{ post.likes_count === 1 ? 'like' : 'likes' }}
-                    <span v-if="post.liked_by_me" class="sr-only">, including yours</span>
-                </span>
-                <span aria-hidden="true">·</span>
+                <button
+                    v-if="user?.emailVerified"
+                    type="button"
+                    class="post-like"
+                    aria-label="Like post"
+                    :aria-description="likeCount"
+                    :aria-pressed="post.liked_by_me"
+                    :aria-disabled="likePending || undefined"
+                    :title="post.liked_by_me ? 'Unlike post' : 'Like post'"
+                    @click="$emit('toggle-like')"
+                >
+                    <span class="heart" aria-hidden="true">{{ heart }}</span>
+                    <span aria-hidden="true">{{ post.likes_count }}</span>
+                </button>
+                <Link
+                    v-else
+                    :href="user ? '/verify-email' : '/login'"
+                    class="post-like"
+                    :class="{ liked: post.liked_by_me }"
+                    :aria-label="`${likePrompt}. ${likeCount}`"
+                    :title="likePrompt"
+                >
+                    <span class="heart" aria-hidden="true">{{ heart }}</span>
+                    <span aria-hidden="true">{{ post.likes_count }}</span>
+                    <span v-if="detail" class="like-prompt">{{ user ? 'Verify email to like' : 'Sign in to like' }}</span>
+                </Link>
                 <span>{{ post.comments_count }} {{ post.comments_count === 1 ? 'comment' : 'comments' }}</span>
-                <a
-                    v-if="!detail"
-                    :href="`/posts/${post.id}`"
-                    :aria-label="`View post by ${author}`"
-                    class="post-link"
-                    @click="$emit('open', $event)"
-                >View post</a>
             </footer>
+            <p v-if="likeError" class="like-error" role="alert">{{ likeError }}</p>
         </div>
     </article>
 </template>
@@ -101,6 +132,23 @@ const failedAttachments = ref(new Set());
     align-items: start;
     gap: 24px;
     padding: 24px;
+}
+
+.post:not(.post-detail) {
+    --post-radius: 12px;
+
+    position: relative;
+    isolation: isolate;
+    border: 1px solid var(--rule);
+    border-radius: var(--post-radius);
+    background: var(--paper);
+}
+
+@media (hover: hover) {
+    .post:not(.post-detail):hover {
+        border-color: color-mix(in srgb, var(--route-ink) 32%, var(--rule));
+        background: color-mix(in srgb, var(--paper) 85%, var(--route-tape));
+    }
 }
 
 .post-author {
@@ -172,24 +220,67 @@ const failedAttachments = ref(new Set());
     font-weight: 600;
 }
 
-.liked {
-    color: var(--route-ink);
-    font-weight: 600;
+.post-link::after {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    border-radius: var(--post-radius);
+    content: '';
 }
 
-.post-link {
+.post-link:focus-visible {
+    outline: none;
+}
+
+.post-link:focus-visible::after {
+    outline: 2px solid var(--route-ink);
+    outline-offset: -2px;
+}
+
+.post:not(.post-detail) :is(.post-like, .attachment) {
+    position: relative;
+    z-index: 2;
+}
+
+.post-like {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 44px;
     min-height: 44px;
-    margin-inline-start: auto;
-    color: var(--route-ink);
-    font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 4px;
+    padding-inline: 6px;
+    border-radius: 6px;
+    cursor: pointer;
 }
 
-.post-link:hover {
-    color: var(--graphite);
+.post-like:hover {
+    background: var(--plywood);
+    color: var(--route-ink);
+}
+
+.post-like[aria-pressed='true'],
+.post-like.liked,
+.like-prompt {
+    color: var(--route-ink);
+    font-weight: 600;
+}
+
+.post-like[aria-disabled='true'] {
+    cursor: wait;
+}
+
+.heart {
+    width: 20px;
+    font-family: 'Segoe UI Symbol', Arial, sans-serif;
+    font-size: 20px;
+    line-height: 1;
+    text-align: center;
+}
+
+.like-error {
+    color: var(--error-ink);
+    font-size: 14px;
 }
 
 .attachments {

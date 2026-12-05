@@ -3,11 +3,13 @@ import { reactive } from "vue";
 
 // Inertia restores older feed props when going back from the post dialog.
 const changedLikes = reactive(new Map());
+const pendingLikes = reactive(new Set());
+const likeErrors = reactive(new Map());
 </script>
 
 <script setup>
-import { Head, Link, router, useHttp, usePage } from "@inertiajs/vue3";
-import { computed, onUnmounted, ref } from "vue";
+import { Head, Link, http, router, usePage } from "@inertiajs/vue3";
+import { computed, onUnmounted } from "vue";
 import climbingWall from "../../images/climbing-wall.jpg";
 import AppHeader from "../components/AppHeader.vue";
 import PostCard from "../components/PostCard.vue";
@@ -22,8 +24,6 @@ const props = defineProps({
 const page = usePage();
 const user = computed(() => page.props.auth?.user);
 const dialogPost = computed(() => props.activePost && withCurrentLikes(props.activePost));
-const likeRequest = useHttp();
-const likeFailure = ref(null);
 
 const stopRefreshingLikes = router.on("success", ({ detail }) => {
     const current = detail.page.props;
@@ -33,7 +33,7 @@ const stopRefreshingLikes = router.on("success", ({ detail }) => {
 
     for (const post of [...current.posts.data, current.activePost].filter(Boolean)) {
         const key = `${viewerId}:${post.id}`;
-        if (changedLikes.has(key)) {
+        if (changedLikes.has(key) && !pendingLikes.has(key)) {
             changedLikes.set(key, {
                 liked_by_me: post.liked_by_me,
                 likes_count: post.likes_count,
@@ -44,8 +44,12 @@ const stopRefreshingLikes = router.on("success", ({ detail }) => {
 
 onUnmounted(stopRefreshingLikes);
 
+function likeKey(postId) {
+    return `${user.value?.id}:${postId}`;
+}
+
 function withCurrentLikes(post) {
-    const update = changedLikes.get(`${user.value?.id}:${post.id}`);
+    const update = changedLikes.get(likeKey(post.id));
     return update ? { ...post, ...update } : post;
 }
 
@@ -53,7 +57,6 @@ function openPost(event, post) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 
     event.preventDefault();
-    likeFailure.value = null;
     router.push({
         url: `/posts/${post.id}`,
         props: (current) => ({ ...current, activePost: post, postOpenedFromFeed: true }),
@@ -84,28 +87,44 @@ function closePost() {
     });
 }
 
-async function toggleLike() {
-    const post = dialogPost.value;
-    const viewerId = user.value?.id;
+async function toggleLike(post) {
+    const key = likeKey(post.id);
+    if (!user.value?.emailVerified || pendingLikes.has(key)) return;
 
-    if (!post || !user.value?.emailVerified || likeRequest.processing) return;
+    const previous = changedLikes.get(key);
+    const current = withCurrentLikes(post);
+    const liking = !current.liked_by_me;
 
-    likeFailure.value = null;
-    const method = post.liked_by_me ? "delete" : "post";
+    likeErrors.delete(key);
+    pendingLikes.add(key);
+    changedLikes.set(key, {
+        liked_by_me: liking,
+        likes_count: Math.max(0, current.likes_count + (liking ? 1 : -1)),
+    });
 
     try {
-        const result = await likeRequest[method](`/api/posts/${post.id}/likes`);
-        changedLikes.set(`${viewerId}:${post.id}`, {
+        const response = await http.getClient().request({
+            method: liking ? "post" : "delete",
+            url: `/api/posts/${post.id}/likes`,
+            headers: { Accept: "application/json" },
+        });
+        const result = JSON.parse(response.data);
+        changedLikes.set(key, {
             liked_by_me: result.liked,
             likes_count: result.likes_count,
         });
     } catch (error) {
-        likeFailure.value = {
-            postId: post.id,
-            message: error.response?.status === 401
-                ? "Your session has expired. Sign in again to like this post."
-                : "Could not update this like. Please try again.",
-        };
+        if (previous) {
+            changedLikes.set(key, previous);
+        } else {
+            changedLikes.delete(key);
+        }
+
+        likeErrors.set(key, error.response?.status === 401
+            ? "Your session has expired. Sign in again to like this post."
+            : "Could not update this like. Please try again.");
+    } finally {
+        pendingLikes.delete(key);
     }
 }
 </script>
@@ -167,7 +186,10 @@ async function toggleLike() {
                     v-for="post in posts.data"
                     :key="post.id"
                     :post="withCurrentLikes(post)"
+                    :like-pending="pendingLikes.has(likeKey(post.id))"
+                    :like-error="likeErrors.get(likeKey(post.id))"
                     @open="openPost($event, post)"
+                    @toggle-like="toggleLike(post)"
                 />
             </div>
 
@@ -216,11 +238,10 @@ async function toggleLike() {
         v-if="dialogPost"
         :key="dialogPost.id"
         :post="dialogPost"
-        :user="user"
-        :like-pending="likeRequest.processing"
-        :like-error="likeFailure?.postId === dialogPost.id ? likeFailure.message : ''"
+        :like-pending="pendingLikes.has(likeKey(dialogPost.id))"
+        :like-error="likeErrors.get(likeKey(dialogPost.id))"
         @close="closePost"
-        @toggle-like="toggleLike"
+        @toggle-like="toggleLike(dialogPost)"
     />
 </template>
 
@@ -327,19 +348,16 @@ async function toggleLike() {
     font-variant-numeric: tabular-nums;
 }
 
-.post-list,
-.empty-feed {
-    border: 1px solid var(--rule);
-    border-radius: 12px;
-    background: var(--paper);
-}
-
-.post-list > article + article {
-    border-top: 1px solid var(--rule);
+.post-list {
+    display: grid;
+    gap: 12px;
 }
 
 .empty-feed {
     padding: 24px;
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    background: var(--paper);
 }
 
 .empty-feed a {

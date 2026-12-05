@@ -1,11 +1,10 @@
 <script setup>
-import { Link, useHttp } from '@inertiajs/vue3';
+import { useHttp } from '@inertiajs/vue3';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import PostCard from './PostCard.vue';
 
 const props = defineProps({
     post: { type: Object, required: true },
-    user: { type: Object, default: null },
     likePending: { type: Boolean, default: false },
     likeError: { type: String, default: '' },
 });
@@ -64,20 +63,13 @@ onBeforeUnmount(() => {
                 <button type="button" class="dialog-close" autofocus @click="close">Close</button>
             </header>
 
-            <PostCard :post="post" detail />
-
-            <div class="reaction">
-                <button
-                    v-if="user?.emailVerified"
-                    type="button"
-                    class="like-button"
-                    :disabled="likePending"
-                    @click="emit('toggle-like')"
-                >{{ post.liked_by_me ? 'Unlike' : 'Like' }}</button>
-                <Link v-else-if="user" href="/verify-email">Verify your email to like this post</Link>
-                <Link v-else href="/login">Sign in to like this post</Link>
-                <p v-if="likeError" class="dialog-error" role="alert">{{ likeError }}</p>
-            </div>
+            <PostCard
+                :post="post"
+                :like-pending="likePending"
+                :like-error="likeError"
+                detail
+                @toggle-like="emit('toggle-like')"
+            />
 
             <section class="comments" aria-labelledby="post-comments-title">
                 <h3 id="post-comments-title">Comments</h3>
@@ -153,8 +145,6 @@ onBeforeUnmount(() => {
 }
 
 .dialog-close,
-.reaction a,
-.like-button,
 .comment-more {
     display: inline-flex;
     align-items: center;
@@ -167,14 +157,12 @@ onBeforeUnmount(() => {
 }
 
 .dialog-close,
-.comment-more,
-.reaction a {
+.comment-more {
     text-decoration: underline;
 }
 
 .dialog-close:hover,
-.comment-more:hover:enabled,
-.reaction a:hover {
+.comment-more:hover:enabled {
     color: var(--graphite);
 }
 
@@ -185,25 +173,6 @@ onBeforeUnmount(() => {
 .post-dialog button:disabled {
     opacity: 0.7;
     cursor: wait;
-}
-
-.reaction {
-    display: grid;
-    justify-items: start;
-    gap: 8px;
-    padding: 0 24px 16px;
-}
-
-.like-button {
-    min-width: 80px;
-    justify-content: center;
-    padding-inline: 16px;
-    background: var(--route-tape);
-    color: var(--route-tape-ink);
-}
-
-.like-button:hover:enabled {
-    background: color-mix(in srgb, var(--route-tape) 90%, var(--route-tape-ink));
 }
 
 .comments {
@@ -252,7 +221,6 @@ onBeforeUnmount(() => {
 
 @media (max-width: 639px) {
     .dialog-header,
-    .reaction,
     .comments {
         padding-inline: 16px;
     }

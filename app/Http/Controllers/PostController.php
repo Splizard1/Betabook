@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Post;
 use App\Models\PostMedia;
+use App\Services\PhotoOptimizer;
 use App\Services\VideoInspector;
 use App\Services\VideoPlayback;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Http\File;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -177,7 +179,14 @@ class PostController extends Controller
         $uploads = [];
 
         foreach ($validated['photos'] ?? [] as $photo) {
-            $uploads[] = ['file' => $photo, 'type' => 'image', 'duration_seconds' => null];
+            $optimized = app(PhotoOptimizer::class)->makeWebp($photo);
+            $uploads[] = [
+                'file' => $optimized === null ? $photo : new File(stream_get_meta_data($optimized)['uri']),
+                // Keep the temporary file open until it has been stored.
+                'temporary_file' => $optimized,
+                'type' => 'image',
+                'duration_seconds' => null,
+            ];
         }
 
         if (isset($validated['video'])) {
@@ -245,7 +254,7 @@ class PostController extends Controller
     {
         foreach ($uploads as $upload) {
             $file = $upload['file'];
-            $path = $file->store('posts/' . $post->id, 'public');
+            $path = Storage::disk('public')->putFile('posts/'.$post->id, $file);
 
             if ($path === false) {
                 throw new RuntimeException('Unable to store the uploaded media.');

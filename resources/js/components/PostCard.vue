@@ -1,6 +1,7 @@
 <script setup>
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import PostPhotoViewer from './PostPhotoViewer.vue';
 
 const props = defineProps({
     post: { type: Object, required: true },
@@ -21,6 +22,9 @@ const author = computed(() => props.post.user?.name || 'Climber');
 const initials = computed(() => author.value.trim().split(/\s+/u).slice(0, 2)
     .map((word) => Array.from(word)[0] ?? '').join('').toUpperCase());
 const failedAttachments = ref(new Set());
+const photos = computed(() => props.post.media.filter((attachment) => attachment.type === 'image'));
+const viewingPhoto = ref(null);
+let photoTrigger = null;
 const page = usePage();
 const user = computed(() => page.props.auth?.user);
 const likePrompt = computed(() => user.value ? 'Verify your email to like this post' : 'Sign in to like this post');
@@ -31,6 +35,21 @@ const locationDetails = computed(() => {
     const gym = props.post.gym ?? climb?.gym;
     return [climb?.colour, gym?.name, gym?.city].filter(Boolean).join(' · ');
 });
+
+function photoIndex(attachment) {
+    return photos.value.findIndex((photo) => photo.id === attachment.id);
+}
+
+function openPhoto(attachment, event) {
+    photoTrigger = event.currentTarget;
+    viewingPhoto.value = photoIndex(attachment);
+}
+
+function closePhoto() {
+    viewingPhoto.value = null;
+    photoTrigger?.focus({ preventScroll: true });
+    photoTrigger = null;
+}
 </script>
 
 <template>
@@ -63,24 +82,25 @@ const locationDetails = computed(() => {
             <p class="post-body">{{ post.body }}</p>
 
             <div v-if="post.media.length" class="attachments" :class="{ 'attachments-grid': post.media.length > 1 }">
-                <template v-for="(attachment, index) in post.media" :key="attachment.id">
+                <template v-for="attachment in post.media" :key="attachment.id">
                     <p v-if="failedAttachments.has(attachment.id)" class="attachment-error">
                         {{ attachment.type === 'image' ? 'Photo' : 'Video' }} unavailable
                     </p>
-                    <a
+                    <button
                         v-else-if="attachment.type === 'image'"
-                        :href="attachment.url"
-                        target="_blank"
-                        rel="noopener"
-                        class="attachment"
+                        type="button"
+                        class="attachment photo-trigger"
+                        :aria-label="`Open photo ${photoIndex(attachment) + 1} from ${author}'s post`"
+                        aria-haspopup="dialog"
+                        @click="openPhoto(attachment, $event)"
                     >
                         <img
                             :src="attachment.url"
-                            :alt="`Open photo ${index + 1} from ${author}'s post`"
+                            alt=""
                             loading="lazy"
                             @error="failedAttachments.add(attachment.id)"
                         />
-                    </a>
+                    </button>
                     <video
                         v-else
                         :src="attachment.playback_url ?? attachment.url"
@@ -125,6 +145,13 @@ const locationDetails = computed(() => {
             </footer>
             <p v-if="likeError" class="like-error" role="alert">{{ likeError }}</p>
         </div>
+        <PostPhotoViewer
+            v-if="viewingPhoto !== null"
+            :photos="photos"
+            :start-index="viewingPhoto"
+            :author="author"
+            @close="closePhoto"
+        />
     </article>
 </template>
 
@@ -307,6 +334,12 @@ const locationDetails = computed(() => {
 .attachment:focus-visible {
     outline: 2px solid var(--route-ink);
     outline-offset: 2px;
+}
+
+.photo-trigger {
+    display: block;
+    width: 100%;
+    cursor: zoom-in;
 }
 
 .attachment img,

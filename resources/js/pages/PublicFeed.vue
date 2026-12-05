@@ -7,6 +7,8 @@ const pendingLikes = reactive(new Set());
 const likeErrors = reactive(new Map());
 const commentUpdates = reactive(new Map());
 const pendingComments = reactive(new Map());
+const deletedPosts = reactive(new Set());
+const pendingPostDeletes = reactive(new Set());
 </script>
 
 <script setup>
@@ -34,11 +36,14 @@ const props = defineProps({
 const page = usePage();
 const user = computed(() => page.props.auth?.user);
 const dialogPost = computed(
-    () => props.activePost && withCurrentActivity(props.activePost),
+    () => props.activePost && !deletedPosts.has(props.activePost.id)
+        ? withCurrentActivity(props.activePost)
+        : null,
 );
 const composerOpen = ref(false);
 const composerTrigger = ref(null);
-const publicationMessage = ref("");
+const feedHeading = ref(null);
+const postMessage = ref("");
 // Keep saved posts in feed history if someone opens one before the refresh finishes.
 const newlyPublished = useRemember([], "PublicFeed:recentlyPublished");
 
@@ -51,7 +56,9 @@ const addedPosts = computed(() =>
         : [],
 );
 const feedPosts = computed(() =>
-    [...addedPosts.value, ...props.posts.data].slice(0, props.posts.per_page),
+    [...addedPosts.value, ...props.posts.data]
+        .filter((post) => !deletedPosts.has(post.id))
+        .slice(0, props.posts.per_page),
 );
 
 const stopRefreshingLikes = router.on("success", ({ detail }) => {
@@ -79,7 +86,7 @@ const stopRefreshingLikes = router.on("success", ({ detail }) => {
 onUnmounted(stopRefreshingLikes);
 
 function openComposer() {
-    publicationMessage.value = "";
+    postMessage.value = "";
     composerOpen.value = true;
 }
 
@@ -91,12 +98,12 @@ async function closeComposer() {
 
 function postPublished(post) {
     newlyPublished.value.unshift(post);
-    publicationMessage.value = "Post published.";
+    postMessage.value = "Post published.";
     closeComposer();
 
     const publishedIds = new Set(newlyPublished.value.map((entry) => entry.id));
     const showRefreshError = () => {
-        publicationMessage.value =
+        postMessage.value =
             "Post published. Refresh the feed to update the list.";
         return false;
     };
@@ -186,6 +193,46 @@ function closePost() {
         preserveState: true,
         preserveScroll: true,
         preserveFlash: true,
+    });
+}
+
+async function deletePost(postId) {
+    if (pendingPostDeletes.has(postId)) return;
+    pendingPostDeletes.add(postId);
+
+    try {
+        await http.getClient().request({
+            method: "delete",
+            url: `/api/posts/${postId}`,
+            headers: { Accept: "application/json" },
+        });
+    } catch (error) {
+        if (error.response?.status !== 404) throw error;
+    } finally {
+        pendingPostDeletes.delete(postId);
+    }
+
+    // A restored feed can contain a snapshot from before the deletion.
+    deletedPosts.add(postId);
+    newlyPublished.value = newlyPublished.value.filter((post) => post.id !== postId);
+    postMessage.value = "Post deleted.";
+
+    if (page.component !== "PublicFeed" || page.props.activePost?.id !== postId) return;
+
+    const previousPage = props.posts.current_page;
+    const lastPage = Math.max(1, Math.ceil((props.posts.total - 1) / props.posts.per_page));
+    const feedPage = Math.min(previousPage, lastPage);
+    router.replace({
+        url: feedPage > 1 ? `/?page=${feedPage}#recent-posts` : "/",
+        props: (current) => ({ ...current, activePost: null, postOpenedFromFeed: false }),
+        preserveState: true,
+        preserveScroll: true,
+        preserveFlash: true,
+        onSuccess: async () => {
+            await nextTick();
+            feedHeading.value?.focus({ preventScroll: true });
+            router.reload({ only: ["posts"] });
+        },
     });
 }
 
@@ -318,7 +365,7 @@ async function changeComment(postId, method, { id, body }) {
             aria-labelledby="recent-posts-heading"
         >
             <div class="feed-heading">
-                <h2 id="recent-posts-heading">Recent posts</h2>
+                <h2 id="recent-posts-heading" ref="feedHeading" tabindex="-1">Recent posts</h2>
                 <div class="feed-tools">
                     <button
                         v-if="user?.emailVerified"
@@ -344,11 +391,11 @@ async function changeComment(postId, method, { id, body }) {
                 @published="postPublished"
             />
             <p
-                v-if="publicationMessage"
-                class="publication-message"
+                v-if="postMessage"
+                class="post-message"
                 role="status"
             >
-                {{ publicationMessage }}
+                {{ postMessage }}
             </p>
 
             <div v-if="feedPosts.length" class="post-list">
@@ -410,6 +457,8 @@ async function changeComment(postId, method, { id, body }) {
         :post="dialogPost"
         :like-pending="pendingLikes.has(likeKey(dialogPost.id))"
         :like-error="likeErrors.get(likeKey(dialogPost.id))"
+        :post-delete-pending="pendingPostDeletes.has(dialogPost.id)"
+        :delete-post="() => deletePost(dialogPost.id)"
         :pending-comment-method="pendingComments.get(dialogPost.id)"
         :comment-change="commentUpdates.get(dialogPost.id)?.change"
         :change-comment="
@@ -561,7 +610,7 @@ async function changeComment(postId, method, { id, body }) {
     color: var(--graphite);
 }
 
-.publication-message {
+.post-message {
     margin-bottom: 12px;
     color: var(--weathered-ink);
     font-size: 14px;

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Comment;
+use App\Models\Post;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -21,6 +22,7 @@ class HandleInertiaRequests extends Middleware
                     'name' => $user->name,
                     'emailVerified' => $emailVerified,
                     'canDeleteAnyComment' => $emailVerified && $user->can('deleteAny', Comment::class),
+                    'canDeleteAnyPost' => $emailVerified && $user->can('deleteAny', Post::class),
                 ] : null];
             },
         ];

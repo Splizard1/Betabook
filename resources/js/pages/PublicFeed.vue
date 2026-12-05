@@ -5,6 +5,8 @@ import { reactive } from "vue";
 const changedLikes = reactive(new Map());
 const pendingLikes = reactive(new Set());
 const likeErrors = reactive(new Map());
+const commentUpdates = reactive(new Map());
+const pendingComments = reactive(new Set());
 </script>
 
 <script setup>
@@ -23,13 +25,13 @@ const props = defineProps({
 
 const page = usePage();
 const user = computed(() => page.props.auth?.user);
-const dialogPost = computed(() => props.activePost && withCurrentLikes(props.activePost));
+const dialogPost = computed(() => props.activePost && withCurrentActivity(props.activePost));
 
 const stopRefreshingLikes = router.on("success", ({ detail }) => {
     const current = detail.page.props;
     const viewerId = current.auth?.user?.id;
 
-    if (detail.page.component !== "PublicFeed" || viewerId == null) return;
+    if (detail.page.component !== "PublicFeed") return;
 
     for (const post of [...current.posts.data, current.activePost].filter(Boolean)) {
         const key = `${viewerId}:${post.id}`;
@@ -38,6 +40,9 @@ const stopRefreshingLikes = router.on("success", ({ detail }) => {
                 liked_by_me: post.liked_by_me,
                 likes_count: post.likes_count,
             });
+        }
+        if (commentUpdates.has(post.id) && !pendingComments.has(post.id)) {
+            updateCommentCount(post.id, post.comments_count);
         }
     }
 });
@@ -48,9 +53,14 @@ function likeKey(postId) {
     return `${user.value?.id}:${postId}`;
 }
 
-function withCurrentLikes(post) {
-    const update = changedLikes.get(likeKey(post.id));
-    return update ? { ...post, ...update } : post;
+function withCurrentActivity(post) {
+    const likes = changedLikes.get(likeKey(post.id));
+    const replies = commentUpdates.get(post.id);
+    return {
+        ...post,
+        ...likes,
+        comments_count: replies?.count ?? post.comments_count,
+    };
 }
 
 function openPost(event, post) {
@@ -92,7 +102,7 @@ async function toggleLike(post) {
     if (!user.value?.emailVerified || pendingLikes.has(key)) return;
 
     const previous = changedLikes.get(key);
-    const current = withCurrentLikes(post);
+    const current = withCurrentActivity(post);
     const liking = !current.liked_by_me;
 
     likeErrors.delete(key);
@@ -125,6 +135,35 @@ async function toggleLike(post) {
             : "Could not update this like. Please try again.");
     } finally {
         pendingLikes.delete(key);
+    }
+}
+
+function updateCommentCount(postId, count) {
+    commentUpdates.set(postId, { ...commentUpdates.get(postId), count });
+}
+
+async function submitComment(postId, body) {
+    if (pendingComments.has(postId)) return;
+
+    const previousCount = commentUpdates.get(postId)?.count ?? props.activePost.comments_count;
+    pendingComments.add(postId);
+
+    try {
+        const response = await http.getClient().request({
+            method: "post",
+            url: `/api/posts/${postId}/comments`,
+            data: JSON.stringify({ body }),
+            headers: { Accept: "application/json", "Content-Type": "application/json" },
+        });
+        const comment = JSON.parse(response.data);
+        const count = response.headers["x-comments-count"];
+        commentUpdates.set(postId, {
+            count: count === undefined ? previousCount + 1 : Number(count),
+            latestReply: comment,
+        });
+        return comment;
+    } finally {
+        pendingComments.delete(postId);
     }
 }
 </script>
@@ -185,7 +224,7 @@ async function toggleLike(post) {
                 <PostCard
                     v-for="post in posts.data"
                     :key="post.id"
-                    :post="withCurrentLikes(post)"
+                    :post="withCurrentActivity(post)"
                     :like-pending="pendingLikes.has(likeKey(post.id))"
                     :like-error="likeErrors.get(likeKey(post.id))"
                     @open="openPost($event, post)"
@@ -240,8 +279,12 @@ async function toggleLike(post) {
         :post="dialogPost"
         :like-pending="pendingLikes.has(likeKey(dialogPost.id))"
         :like-error="likeErrors.get(likeKey(dialogPost.id))"
+        :comment-pending="pendingComments.has(dialogPost.id)"
+        :latest-reply="commentUpdates.get(dialogPost.id)?.latestReply"
+        :submit-comment="(body) => submitComment(dialogPost.id, body)"
         @close="closePost"
         @toggle-like="toggleLike(dialogPost)"
+        @comment-count="updateCommentCount(dialogPost.id, $event)"
     />
 </template>
 

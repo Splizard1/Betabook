@@ -33,7 +33,8 @@ class PostCommentController extends Controller
         $comment->user_id = $request->user()->id;
         $post->comments()->save($comment);
 
-        return response()->json($comment->load('user:id,name'), 201);
+        return response()->json($comment->load('user:id,name'), 201)
+            ->header('X-Comments-Count', (string) $post->comments()->count());
     }
 
     public function update(Request $request, Post $post, Comment $comment): JsonResponse

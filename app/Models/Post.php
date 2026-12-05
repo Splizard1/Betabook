@@ -22,6 +22,7 @@ class Post extends Model
 
     public const PUBLIC_RELATIONS = [
         'user:id,name',
+        'user.profile:user_id,profile_picture_path',
         'gym:id,name,city',
         'climb:id,gym_id,grade,grade_system,colour,retired_at',
         'climb.gym:id,name,city',

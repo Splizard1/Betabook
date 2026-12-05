@@ -443,6 +443,7 @@ async function changeComment(postId, method, { id, body }) {
                     :post="withCurrentActivity(post)"
                     :like-pending="pendingLikes.has(likeKey(post.id))"
                     :like-error="likeErrors.get(likeKey(post.id))"
+                    :clips-paused="Boolean(dialogPost)"
                     @open="openPost($event, post)"
                     @toggle-like="toggleLike(post)"
                 />

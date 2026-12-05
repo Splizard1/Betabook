@@ -20,9 +20,7 @@ class UserProfileController extends Controller
             'id' => $user->id,
             'name' => $user->name,
             'bio' => $profile?->bio,
-            'profile_picture_url' => $profile?->profile_picture_path
-                ? Storage::disk('public')->url($profile->profile_picture_path)
-                : null,
+            'profile_picture_url' => $profile?->profile_picture_url,
             'climbing_grade' => $profile?->climbing_grade,
             'climbing_since' => $profile?->climbing_since?->toDateString(),
             'followers_count' => $user->followers_count,

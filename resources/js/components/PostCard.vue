@@ -1,6 +1,7 @@
 <script setup>
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import PostClip from './PostClip.vue';
 import PostPhotoViewer from './PostPhotoViewer.vue';
 
 const props = defineProps({
@@ -8,6 +9,7 @@ const props = defineProps({
     detail: { type: Boolean, default: false },
     likePending: { type: Boolean, default: false },
     likeError: { type: String, default: '' },
+    clipsPaused: Boolean,
 });
 
 defineEmits(['open', 'toggle-like']);
@@ -21,6 +23,8 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
 const author = computed(() => props.post.user?.name || 'Climber');
 const initials = computed(() => author.value.trim().split(/\s+/u).slice(0, 2)
     .map((word) => Array.from(word)[0] ?? '').join('').toUpperCase());
+const avatarUrl = computed(() => props.post.user?.profile?.profile_picture_url);
+const failedAvatar = ref(null);
 const failedAttachments = ref(new Set());
 const photos = computed(() => props.post.media.filter((attachment) => attachment.type === 'image'));
 const viewingPhoto = ref(null);
@@ -55,7 +59,17 @@ function closePhoto() {
 <template>
     <article class="post" :class="{ 'post-detail': detail }">
         <header class="post-author">
-            <span class="avatar" aria-hidden="true">{{ initials }}</span>
+            <span class="avatar" aria-hidden="true">
+                <img
+                    v-if="avatarUrl && failedAvatar !== avatarUrl"
+                    :key="avatarUrl"
+                    :src="avatarUrl"
+                    alt=""
+                    loading="lazy"
+                    @error="failedAvatar = avatarUrl"
+                />
+                <span v-else>{{ initials }}</span>
+            </span>
             <div>
                 <h3 v-if="detail">
                     <Link
@@ -109,16 +123,16 @@ function closePhoto() {
                             @error="failedAttachments.add(attachment.id)"
                         />
                     </button>
-                    <video
+                    <PostClip
                         v-else
+                        :key="attachment.playback_url ?? attachment.url"
                         :src="attachment.playback_url ?? attachment.url"
-                        :aria-label="`Video from ${author}'s post`"
-                        class="attachment post-video"
-                        controls
-                        playsinline
-                        preload="none"
+                        :label="`Clip from ${author}'s post`"
+                        :duration-seconds="attachment.duration_seconds"
+                        :inactive="clipsPaused || viewingPhoto !== null"
+                        class="post-clip"
                         @error="failedAttachments.add(attachment.id)"
-                    ></video>
+                    />
                 </template>
             </div>
 
@@ -206,11 +220,18 @@ function closePhoto() {
     flex: 0 0 40px;
     place-items: center;
     height: 40px;
+    overflow: hidden;
     border-radius: 8px;
     background: var(--plywood);
     color: var(--weathered-ink);
     font-size: 12px;
     font-weight: 600;
+}
+
+.avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
 .post-author h3 {
@@ -284,7 +305,7 @@ function closePhoto() {
     outline-offset: -2px;
 }
 
-.post:not(.post-detail) :is(.post-like, .attachment) {
+.post:not(.post-detail) :is(.post-like, .attachment, .post-clip) {
     position: relative;
     z-index: 2;
 }
@@ -359,18 +380,15 @@ function closePhoto() {
     cursor: zoom-in;
 }
 
-.attachment img,
-.post-video {
+.attachment img {
     display: block;
     width: 100%;
     max-height: 440px;
     object-fit: contain;
 }
 
-.post-video {
+.post-clip {
     grid-column: 1 / -1;
-    aspect-ratio: 16 / 9;
-    background: var(--graphite);
 }
 
 .attachment-error {

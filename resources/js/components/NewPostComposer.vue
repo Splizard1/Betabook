@@ -1,7 +1,7 @@
 <script setup>
 import { useHttp } from '@inertiajs/vue3';
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
-import PostClimbPicker from './PostClimbPicker.vue';
+import PostLocationPicker from './PostLocationPicker.vue';
 
 const props = defineProps({
     open: { type: Boolean, required: true },
@@ -13,6 +13,7 @@ const submitError = ref('');
 const mediaError = ref('');
 const photos = ref([]);
 const video = ref(null);
+const gymId = ref(null);
 const climbId = ref(null);
 const pickerVersion = ref(0);
 const errorMessage = computed(() => Object.values(form.errors)[0] || submitError.value || mediaError.value);
@@ -105,6 +106,7 @@ async function publish() {
     try {
         const post = await form.transform(({ body }) => ({
             body: body.trim(),
+            ...(gymId.value && { gym_id: gymId.value }),
             ...(climbId.value && { climb_id: climbId.value }),
             ...(photos.value.length && { photos: photos.value.map((photo) => photo.file) }),
             ...(video.value && { video: video.value.file }),
@@ -114,6 +116,7 @@ async function publish() {
         form.body = '';
         form.defaults();
         clearMedia();
+        gymId.value = null;
         climbId.value = null;
         pickerVersion.value++;
         emit('published', post);
@@ -188,11 +191,13 @@ async function publish() {
             <button type="button" :disabled="form.processing" @click="removeVideo">Remove video</button>
         </div>
 
-        <PostClimbPicker
+        <PostLocationPicker
             :key="pickerVersion"
             v-model="climbId"
+            v-model:gym-id="gymId"
             :disabled="form.processing"
             @update:model-value="form.clearErrors('climb_id')"
+            @update:gym-id="form.clearErrors('gym_id')"
         />
 
         <p v-if="errorMessage" id="post-submit-error" class="composer-error" role="alert">

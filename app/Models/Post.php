@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 #[ObservedBy([PostObserver::class])]
 class Post extends Model
@@ -19,19 +20,30 @@ class Post extends Model
     /** @use HasFactory<PostFactory> */
     use HasFactory;
 
+    public const PUBLIC_RELATIONS = [
+        'user:id,name',
+        'gym:id,name,city',
+        'climb:id,gym_id,grade,grade_system,colour,retired_at',
+        'climb.gym:id,name,city',
+        'media',
+    ];
+
     #[Scope]
     protected function forPublicFeed(Builder $query, ?User $viewer): void
     {
-        $query->select(['id', 'user_id', 'climb_id', 'body', 'created_at'])
-            ->with([
-                'user:id,name',
-                'climb:id,gym_id,grade,grade_system,colour,retired_at',
-                'media',
-            ])
+        $query->select(['id', 'user_id', 'gym_id', 'climb_id', 'body', 'created_at'])
+            ->with(self::PUBLIC_RELATIONS)
             ->withCount(['likes', 'comments'])
             ->withLikedByMe($viewer)
             ->latest()
             ->latest('id');
+    }
+
+    #[Scope]
+    protected function atGyms(Builder $query, array|QueryBuilder $gymIds): void
+    {
+        $query->where(fn (Builder $posts) => $posts->whereIn('gym_id', $gymIds)
+            ->orWhereHas('climb', fn (Builder $climbs) => $climbs->whereIn('gym_id', $gymIds)));
     }
 
     #[Scope]
@@ -59,6 +71,11 @@ class Post extends Model
         return $this->belongsTo(Climb::class);
     }
 
+    public function gym(): BelongsTo
+    {
+        return $this->belongsTo(Gym::class);
+    }
+
     public function comments(): HasMany
     {
         return $this->hasMany(Comment::class);
@@ -83,6 +100,7 @@ class Post extends Model
     {
         return [
             'climb_id' => 'integer',
+            'gym_id' => 'integer',
             'liked_by_me' => 'boolean',
         ];
     }

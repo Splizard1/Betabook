@@ -19,18 +19,9 @@ class FeedController extends Controller
             ->where(function (Builder $query) use ($user, $followedUsers, $followedGyms): void {
                 $query->where('user_id', $user->id)
                     ->orWhereIn('user_id', $followedUsers)
-                    ->orWhereHas('climb', fn (Builder $climbs) => $climbs->whereIn('gym_id', $followedGyms));
+                    ->orWhere(fn (Builder $posts) => $posts->atGyms($followedGyms));
             })
-            ->select(['id', 'user_id', 'climb_id', 'body', 'created_at'])
-            ->with([
-                'user:id,name',
-                'climb:id,gym_id,grade,grade_system,colour,retired_at',
-                'media',
-            ])
-            ->withCount(['likes', 'comments'])
-            ->withLikedByMe($user)
-            ->latest()
-            ->latest('id')
+            ->forPublicFeed($user)
             ->paginate(20);
     }
 }

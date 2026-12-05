@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 
 defineProps({ disabled: Boolean });
 const climbId = defineModel({ type: Number, default: null });
+const gymId = defineModel('gymId', { type: Number, default: null });
 
 const gymRequest = useHttp();
 const climbRequest = useHttp();
@@ -54,10 +55,10 @@ async function loadClimbs(page = 1) {
     if (!gym.value || climbRequest.processing) return;
 
     climbError.value = '';
-    const gymId = gym.value.id;
+    const selectedGymId = gym.value.id;
 
     try {
-        const result = await climbRequest.get(`/api/gyms/${gymId}/climbs?status=all&page=${page}`);
+        const result = await climbRequest.get(`/api/gyms/${selectedGymId}/climbs?status=all&page=${page}`);
         if (!result) throw new Error();
 
         climbResults.value = {
@@ -71,6 +72,7 @@ async function loadClimbs(page = 1) {
 
 function selectGym(event) {
     gym.value = gyms.value.find((option) => option.id === Number(event.target.value)) ?? null;
+    gymId.value = gym.value?.id ?? null;
     climbId.value = null;
     climbResults.value = null;
     climbError.value = '';
@@ -81,11 +83,9 @@ function selectGym(event) {
 <template>
     <details class="climb-picker" @toggle="$event.target.open && !gymResults && !gymError && loadGyms()">
         <summary>
-            {{ climbId && gym ? `Linked climb at ${gymLabel(gym)}` : 'Link a climb' }}
+            {{ gym ? gymLabel(gym) : 'Tag a gym' }}
         </summary>
         <div class="climb-fields">
-            <p>Link a climb to show the gym and city on your post.</p>
-
             <label for="post-gym-search">Find a gym</label>
             <div class="search-row">
                 <input
@@ -124,7 +124,7 @@ function selectGym(event) {
             >Load more gyms</button>
 
             <template v-if="gym">
-                <label for="post-climb">Climb</label>
+                <label for="post-climb">Climb (optional)</label>
                 <select id="post-climb" v-model="climbId" :disabled="disabled || climbRequest.processing">
                     <option :value="null">Choose a climb</option>
                     <option v-for="climb in climbs" :key="climb.id" :value="climb.id">{{ climbLabel(climb) }}</option>

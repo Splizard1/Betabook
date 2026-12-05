@@ -30,17 +30,15 @@ class PostController extends Controller
 
     public function show(Request $request, Post $post): JsonResponse
     {
-        return response()->json($post->load([
-            'user:id,name',
-            'climb:id,gym_id,grade,grade_system,colour,retired_at',
-            'media',
-        ])->loadCount(['likes', 'comments'])->loadLikedByMe($request->user('sanctum')));
+        return response()->json($post->load(Post::PUBLIC_RELATIONS)
+            ->loadCount(['likes', 'comments'])->loadLikedByMe($request->user('sanctum')));
     }
 
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'body' => ['required', 'string', 'max:5000'],
+            'gym_id' => ['nullable', 'integer', 'exists:gyms,id'],
             'climb_id' => ['nullable', 'integer', 'exists:climbs,id'],
             ...$this->mediaRules(),
         ]);
@@ -53,7 +51,7 @@ class PostController extends Controller
                 $post = new Post;
                 $post->body = $validated['body'];
                 $post->user_id = $request->user()->id;
-                $post->climb_id = $validated['climb_id'] ?? null;
+                $this->setLocation($post, ['gym_id' => null, 'climb_id' => null, ...$validated]);
                 $post->save();
 
                 $this->storeMedia($post, $uploads, 0, $storedPaths);
@@ -68,12 +66,8 @@ class PostController extends Controller
             throw $exception;
         }
 
-        return response()->json($post->load([
-            'user:id,name',
-            'climb:id,gym_id,grade,grade_system,colour,retired_at',
-            'climb.gym:id,name,city',
-            'media',
-        ])->loadCount(['likes', 'comments'])->loadLikedByMe($request->user('sanctum')), 201);
+        return response()->json($post->load(Post::PUBLIC_RELATIONS)
+            ->loadCount(['likes', 'comments'])->loadLikedByMe($request->user('sanctum')), 201);
     }
 
     public function update(Request $request, Post $post): JsonResponse
@@ -81,7 +75,11 @@ class PostController extends Controller
         Gate::authorize('update', $post);
 
         $validated = $request->validate([
-            'body' => ['required_without_all:photos,video,remove_media_ids', 'filled', 'string', 'max:5000'],
+            'body' => [
+                $request->hasAny(['gym_id', 'climb_id']) ? 'sometimes' : 'required_without_all:photos,video,remove_media_ids',
+                'filled', 'string', 'max:5000',
+            ],
+            'gym_id' => ['nullable', 'integer', 'exists:gyms,id'],
             'climb_id' => ['nullable', 'integer', 'exists:climbs,id'],
             'remove_media_ids' => ['sometimes', 'array', 'list'],
             'remove_media_ids.*' => ['required', 'integer', 'min:1', 'distinct'],
@@ -96,9 +94,7 @@ class PostController extends Controller
                 $post = Post::query()->lockForUpdate()->findOrFail($post->id);
                 $post->body = $validated['body'] ?? $post->body;
 
-                if (array_key_exists('climb_id', $validated)) {
-                    $post->climb_id = $validated['climb_id'];
-                }
+                $this->setLocation($post, $validated);
 
                 $removedMedia = $this->updateMedia($post, $validated, $uploads, $storedPaths);
 
@@ -127,11 +123,8 @@ class PostController extends Controller
             }
         });
 
-        return response()->json($post->load([
-            'user:id,name',
-            'climb:id,gym_id,grade,grade_system,colour,retired_at',
-            'media',
-        ])->loadCount(['likes', 'comments'])->loadLikedByMe($request->user('sanctum')));
+        return response()->json($post->load(Post::PUBLIC_RELATIONS)
+            ->loadCount(['likes', 'comments'])->loadLikedByMe($request->user('sanctum')));
     }
 
     public function destroy(Post $post): Response
@@ -141,6 +134,33 @@ class PostController extends Controller
         $post->delete();
 
         return response()->noContent();
+    }
+
+    private function setLocation(Post $post, array $validated): void
+    {
+        $hasGym = array_key_exists('gym_id', $validated);
+        $hasClimb = array_key_exists('climb_id', $validated);
+
+        if ($hasGym) {
+            $post->gym_id = $validated['gym_id'];
+        }
+        if ($hasClimb) {
+            $post->climb_id = $validated['climb_id'];
+        }
+
+        if ((! $hasGym && ! $hasClimb) || $post->gym_id === null || $post->climb_id === null
+            || $post->gym_id === (int) $post->climb()->value('gym_id')) {
+            return;
+        }
+
+        if ($hasGym) {
+            throw ValidationException::withMessages([
+                'climb_id' => 'The linked climb must belong to the tagged gym.',
+            ]);
+        }
+
+        // A climb-only edit can move the post to another gym without keeping a stale tag.
+        $post->gym_id = null;
     }
 
     private function mediaRules(): array

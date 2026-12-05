@@ -51,7 +51,13 @@ function signOut() {
             </nav>
             <div class="account" role="group" aria-label="Account">
                 <template v-if="user">
-                    <span class="member-name" :title="user.name">{{ user.name }}</span>
+                    <Link
+                        :href="`/members/${user.id}`"
+                        class="member-name"
+                        :title="user.name"
+                        aria-label="Your profile"
+                        :aria-current="page.component === 'MemberProfile' && page.props.memberId === String(user.id) ? 'page' : undefined"
+                    ><span>{{ user.name }}</span></Link>
                     <button type="button" class="account-action" :disabled="signOutForm.processing" @click="signOut">
                         {{ signOutForm.processing ? 'Signing out…' : 'Sign out' }}
                     </button>
@@ -174,9 +180,12 @@ function signOut() {
 
 .member-name {
     max-width: min(32vw, 200px);
-    overflow: hidden;
     color: var(--weathered-ink);
     font-size: 14px;
+}
+
+.member-name span {
+    overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }

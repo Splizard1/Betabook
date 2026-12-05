@@ -57,7 +57,15 @@ function closePhoto() {
         <header class="post-author">
             <span class="avatar" aria-hidden="true">{{ initials }}</span>
             <div>
-                <h3 v-if="detail">{{ author }}</h3>
+                <h3 v-if="detail">
+                    <Link
+                        v-if="post.user?.id"
+                        :href="`/members/${post.user.id}`"
+                        class="profile-link"
+                        :aria-label="`View ${author}'s profile`"
+                    >{{ author }}</Link>
+                    <template v-else>{{ author }}</template>
+                </h3>
                 <h3 v-else>
                     <a
                         :href="`/posts/${post.id}`"
@@ -210,6 +218,15 @@ function closePhoto() {
     font-size: 14px;
     font-weight: 600;
     overflow-wrap: anywhere;
+}
+
+.profile-link {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.profile-link:hover {
+    color: var(--route-ink);
 }
 
 .post-author time,

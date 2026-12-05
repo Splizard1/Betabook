@@ -15,7 +15,7 @@ class PostCommentController extends Controller
     public function index(Post $post): LengthAwarePaginator
     {
         return $post->comments()
-            ->select(['id', 'post_id', 'user_id', 'body', 'created_at'])
+            ->select(['id', 'post_id', 'user_id', 'body', 'created_at', 'edited_at'])
             ->with('user:id,name')
             ->oldest()
             ->oldest('id')
@@ -31,6 +31,7 @@ class PostCommentController extends Controller
         $comment = new Comment;
         $comment->body = $validated['body'];
         $comment->user_id = $request->user()->id;
+        $comment->edited_at = null;
         $post->comments()->save($comment);
 
         return response()->json($comment->load('user:id,name'), 201)
@@ -46,6 +47,10 @@ class PostCommentController extends Controller
         ]);
 
         $comment->body = $validated['body'];
+        if ($comment->isDirty('body')) {
+            $comment->edited_at = now();
+        }
+
         $comment->save();
 
         return response()->json($comment->load('user:id,name'));

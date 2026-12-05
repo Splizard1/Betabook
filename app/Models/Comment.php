@@ -21,4 +21,9 @@ class Comment extends Model
     {
         return $this->belongsTo(Post::class);
     }
+
+    protected function casts(): array
+    {
+        return ['edited_at' => 'datetime'];
+    }
 }

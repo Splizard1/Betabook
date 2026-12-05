@@ -241,7 +241,10 @@ onBeforeUnmount(() => {
                 <ul v-if="comments.size" class="comment-list">
                     <li v-for="comment in orderedComments" :id="`comment-${comment.id}`" :key="comment.id" tabindex="-1">
                         <div class="comment-header">
-                            <p class="comment-author">{{ comment.user?.name || 'Climber' }}</p>
+                            <p class="comment-author">
+                                <span>{{ comment.user?.name || 'Climber' }}</span>
+                                <span v-if="comment.edited_at" class="comment-edited">Edited</span>
+                            </p>
                             <div v-if="canDelete(comment) && action?.id !== comment.id" class="comment-tools">
                                 <button v-if="canEdit(comment)" type="button" class="comment-action" data-action="edit" :disabled="!!action || commentPending" @click="beginAction('edit', comment)">Edit</button>
                                 <button type="button" class="comment-action" data-action="delete" :disabled="!!action || commentPending" @click="beginAction('delete', comment)">Delete</button>
@@ -457,7 +460,17 @@ onBeforeUnmount(() => {
 }
 
 .comment-author {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
     font-weight: 600;
+}
+
+.comment-edited {
+    color: var(--pencil);
+    font-size: 12px;
+    font-weight: 400;
 }
 
 .comment-header,

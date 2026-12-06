@@ -6,10 +6,11 @@ import PostLocationPicker from "./PostLocationPicker.vue";
 const props = defineProps({
     today: { type: String, required: true },
     entry: { type: Object, default: null },
+    fixedClimb: { type: Object, default: null },
 });
 const emit = defineEmits(["saved", "cancel"]);
 const initial = {
-    climb_id: props.entry?.climb_id ?? null,
+    climb_id: props.entry?.climb_id ?? props.fixedClimb?.id ?? null,
     completed_on: props.entry ? (props.entry.completed_on ?? "") : props.today,
     attempts: props.entry?.attempts ?? "",
     notes: props.entry?.notes ?? "",
@@ -66,7 +67,7 @@ onBeforeUnmount(() => form.cancel());
 
 <template>
     <form class="climb-log-form" @submit.prevent="saveEntry">
-        <div class="climb-selection">
+        <div v-if="!fixedClimb" class="climb-selection">
             <PostLocationPicker
                 v-model="form.climb_id"
                 :initial-gym="entry?.climb?.gym ?? null"

@@ -8,6 +8,7 @@ import PostDialog from './PostDialog.vue';
 const props = defineProps({
     endpoint: { type: String, required: true },
     authorPhotoUrl: { type: String, default: undefined },
+    title: { type: String, default: 'Posts' },
     emptyMessage: { type: String, default: 'No posts yet.' },
 });
 const emit = defineEmits(['post-count']);
@@ -113,7 +114,7 @@ onBeforeUnmount(() => {
 
 <template>
     <section class="post-list-section" :aria-labelledby="headingId">
-        <h2 :id="headingId" ref="heading" tabindex="-1">Posts</h2>
+        <h2 :id="headingId" ref="heading" tabindex="-1">{{ title }}</h2>
         <p v-if="status" class="posts-status" role="status">{{ status }}</p>
         <div v-if="posts.length" class="post-list">
             <PostCard

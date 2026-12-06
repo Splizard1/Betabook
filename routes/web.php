@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\PublicFeedController;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Models\Climb;
 use App\Models\Gym;
 use App\Models\GymRequest;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ Route::get('/members/{member}', function (Request $request, string $member) {
     ->name('members.show');
 
 Route::get('/climb-log', function (Request $request) {
-    if (! $request->user()) {
+    if (!$request->user()) {
         return redirect()->guest(route('login.create'));
     }
 
@@ -41,11 +42,11 @@ Route::get('/gyms', function (Request $request) {
 Route::get('/gyms/requests', function (Request $request) {
     $user = $request->user();
 
-    if (! $user) {
+    if (!$user) {
         return redirect()->guest(route('login.create'));
     }
 
-    if (! $user->hasVerifiedEmail()) {
+    if (!$user->hasVerifiedEmail()) {
         return redirect()->guest(route('verification.notice'));
     }
 
@@ -68,4 +69,17 @@ Route::get('/gyms/{gym}', function (Request $request, Gym $gym) {
     ->whereNumber('gym')
     ->name('gyms.page');
 
-require __DIR__.'/auth.php';
+// Show a climb's page, with its details and posts.
+Route::get('/climbs/{climb}', function (Request $request, Climb $climb) {
+    Inertia::encryptHistory($request->user() !== null);
+    $climb->load('gym:id,name,city');
+
+    return Inertia::render('ClimbPage', [
+        'climb' => $climb->only(['id', 'grade', 'grade_system', 'colour', 'retired_at', 'gym']),
+        'today' => now()->toDateString(),
+    ]);
+})->middleware(HandleInertiaRequests::class)
+    ->whereNumber('climb')
+    ->name('climbs.page');
+
+require __DIR__ . '/auth.php';

@@ -1,5 +1,5 @@
 <script setup>
-import { Head, useHttp } from "@inertiajs/vue3";
+import { Head, Link, useHttp } from "@inertiajs/vue3";
 import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import AppHeader from "../components/AppHeader.vue";
 import ClimbLogForm from "../components/ClimbLogForm.vue";
@@ -170,7 +170,10 @@ onBeforeUnmount(() => {
                     class="log-entry"
                 >
                     <header class="entry-heading">
-                        <h3>{{ climbLabel(entry.climb) }}</h3>
+                        <h3>
+                            <Link v-if="entry.climb?.id" :href="`/climbs/${entry.climb.id}`" class="profile-link">{{ climbLabel(entry.climb) }}</Link>
+                            <template v-else>{{ climbLabel(entry.climb) }}</template>
+                        </h3>
                         <time
                             v-if="entry.completed_on"
                             class="log-meta"

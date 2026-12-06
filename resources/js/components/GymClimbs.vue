@@ -1,5 +1,5 @@
 <script setup>
-import { useHttp } from "@inertiajs/vue3";
+import { Link, useHttp, useRemember } from "@inertiajs/vue3";
 import {
     computed,
     nextTick,
@@ -17,7 +17,10 @@ const props = defineProps({
 const request = useHttp();
 const statusForm = useHttp({ retired: false });
 const climbs = ref(null);
-const filters = reactive({ status: "active", grade: "", colour: "" });
+const filters = useRemember(
+    reactive({ status: "active", grade: "", colour: "", page: 1 }),
+    `GymClimbs:${props.gymId}`,
+);
 const filterOptions = ref(null);
 const hasDetailFilters = computed(() =>
     Boolean(filters.grade || filters.colour),
@@ -81,6 +84,7 @@ async function loadClimbs(
         }
 
         climbs.value = result;
+        filters.page = result.current_page;
         if (focusHeading) {
             await nextTick();
             heading.value?.focus();
@@ -200,7 +204,7 @@ function climbLabel(climb) {
         .join(" ");
 }
 
-onMounted(() => loadClimbs());
+onMounted(() => loadClimbs(filters.page));
 onBeforeUnmount(() => {
     active = false;
     request.cancel();
@@ -336,7 +340,11 @@ onBeforeUnmount(() => {
 
         <ul v-if="climbs?.data.length" class="climb-list">
             <li v-for="climb in climbs.data" :key="climb.id">
-                <div class="climb-details">
+                <Link
+                    :href="`/climbs/${climb.id}`"
+                    class="climb-details climb-link"
+                    :aria-label="`View climb ${climbLabel(climb)}`"
+                >
                     <span class="climb-grade" :title="climb.grade_system">{{
                         climb.grade
                     }}</span>
@@ -346,7 +354,7 @@ onBeforeUnmount(() => {
                     <span v-if="canManage" class="climb-reference"
                         >{{ climb.grade_system }} · #{{ climb.id }}</span
                     >
-                </div>
+                </Link>
                 <div class="climb-row-actions">
                     <span class="climb-post-count"
                         >{{ climb.posts_count }}
@@ -483,6 +491,7 @@ onBeforeUnmount(() => {
 }
 
 .climb-list li {
+    position: relative;
     min-height: 48px;
     padding-block: 6px;
     font-size: 14px;
@@ -501,12 +510,40 @@ onBeforeUnmount(() => {
     overflow-wrap: anywhere;
 }
 
+.climb-link::after {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    border-radius: 4px;
+    content: '';
+}
+
+.climb-link:hover::after {
+    background: color-mix(in srgb, var(--route-tape) 20%, transparent);
+}
+
+.climb-link:focus-visible {
+    outline: none;
+}
+
+.climb-link:focus-visible::after {
+    outline: 2px solid var(--route-ink);
+    outline-offset: -2px;
+}
+
+.climb-row-actions button {
+    position: relative;
+    z-index: 2;
+}
+
 .climb-grade {
     padding: 2px 8px;
     border-radius: 4px;
     background: var(--route-tape);
     color: var(--route-tape-ink);
     font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
 }
 
 .climb-colour {

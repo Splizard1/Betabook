@@ -6,12 +6,14 @@ import PostLocationPicker from './PostLocationPicker.vue';
 const props = defineProps({
     open: { type: Boolean, required: true },
     post: { type: Object, default: null },
+    fixedClimb: { type: Object, default: null },
 });
 const emit = defineEmits(['cancel', 'saved', 'processing']);
 const originalPost = props.post;
 const editing = originalPost !== null;
 const formId = editing ? 'edit-post-composer' : 'new-post-composer';
-const initialClimb = originalPost?.climb ?? null;
+const fixedClimb = editing ? null : props.fixedClimb;
+const initialClimb = originalPost?.climb ?? fixedClimb;
 const initialGym = originalPost?.gym ?? initialClimb?.gym ?? null;
 const form = useHttp({ body: originalPost?.body ?? '' });
 const field = ref(null);
@@ -140,7 +142,7 @@ async function save() {
         form.transform(({ body }) => {
             const payload = {};
             if (!editing || bodyChanged.value) payload.body = body.trim();
-            if (locationChanged.value) {
+            if (fixedClimb || locationChanged.value) {
                 // Explicit nulls clear tags. Omitted tags retain their saved values.
                 payload.gym_id = gymId.value;
                 payload.climb_id = climbId.value;
@@ -159,8 +161,8 @@ async function save() {
             form.body = '';
             form.defaults();
             clearMedia();
-            gymId.value = null;
-            climbId.value = null;
+            gymId.value = initialGym?.id ?? null;
+            climbId.value = initialClimb?.id ?? null;
             pickerVersion.value++;
         }
         emit('saved', post);
@@ -239,6 +241,7 @@ async function save() {
         </div>
 
         <PostLocationPicker
+            v-if="!fixedClimb"
             :key="pickerVersion"
             v-model="climbId"
             v-model:gym-id="gymId"

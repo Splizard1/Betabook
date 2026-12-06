@@ -93,7 +93,13 @@ function closePhoto() {
 
         <div class="post-content">
             <p v-if="post.climb || gymLabel" class="climb">
-                <span v-if="post.climb" class="grade" :title="post.climb.grade_system">{{ post.climb.grade }}</span>
+                <Link
+                    v-if="post.climb"
+                    :href="`/climbs/${post.climb.id}`"
+                    class="grade post-climb-link"
+                    :title="post.climb.grade_system"
+                    :aria-label="`View ${post.climb.grade} climb #${post.climb.id}`"
+                >{{ post.climb.grade }}</Link>
                 <span v-if="post.climb?.colour || gymLabel">
                     <template v-if="post.climb?.colour">{{ post.climb.colour }}{{ gymLabel ? ' · ' : '' }}</template>
                     <Link v-if="gym?.id && gymLabel" :href="`/gyms/${gym.id}`" class="post-gym-link">{{ gymLabel }}</Link>
@@ -297,12 +303,13 @@ function closePhoto() {
     outline-offset: -2px;
 }
 
-.post:not(.post-detail) :is(.post-like, .attachment, .post-clip, .post-gym-link) {
+.post:not(.post-detail) :is(.post-like, .attachment, .post-clip, .post-gym-link, .post-climb-link) {
     position: relative;
     z-index: 2;
 }
 
-.post-gym-link {
+.post-gym-link,
+.post-climb-link {
     text-decoration: underline;
     text-underline-offset: 3px;
 }

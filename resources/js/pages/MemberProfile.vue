@@ -2,9 +2,9 @@
 import { Head, Link, useHttp, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, ref, watch } from 'vue';
 import AppHeader from '../components/AppHeader.vue';
+import FollowMembersDialog from '../components/FollowMembersDialog.vue';
 import PostList from '../components/PostList.vue';
 import ProfileDetailsEditor from '../components/ProfileDetailsEditor.vue';
-import ProfileFollowDialog from '../components/ProfileFollowDialog.vue';
 import ProfileIdentity from '../components/ProfileIdentity.vue';
 
 const props = defineProps({
@@ -127,7 +127,7 @@ watch([() => props.memberId, retry], async ([memberId], _, onCleanup) => {
                     <button
                         v-else
                         type="button"
-                        class="profile-follow"
+                        class="follow-button"
                         :class="{ 'is-following': profile.followed_by_me }"
                         :aria-label="profile.followed_by_me ? `Following ${profile.name}. Unfollow` : `Follow ${profile.name}`"
                         :disabled="followRequest.processing"
@@ -187,10 +187,12 @@ watch([() => props.memberId, retry], async ([memberId], _, onCleanup) => {
                 </li>
             </ul>
 
-            <ProfileFollowDialog
+            <FollowMembersDialog
                 v-if="followList"
-                :member="profile"
-                :list="followList"
+                :endpoint="`/api/users/${profile.id}/${followList}`"
+                :subject-name="profile.name"
+                :title="followList === 'following' ? 'Following' : 'Followers'"
+                :empty-message="followList === 'following' ? 'This member isn’t following anyone yet.' : undefined"
                 @close="followList = null"
             />
         </article>
@@ -337,40 +339,6 @@ button.profile-count span {
 button.profile-count:hover,
 button.profile-count:focus-visible {
     background: var(--plywood);
-}
-
-.profile-follow {
-    min-height: 44px;
-    min-width: 96px;
-    padding-inline: 16px;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    background: var(--route-tape);
-    color: var(--route-tape-ink);
-    font-size: 14px;
-    font-weight: 600;
-}
-
-.profile-follow.is-following {
-    border-color: var(--rule);
-    background: var(--paper);
-    color: var(--weathered-ink);
-}
-
-.profile-follow:enabled {
-    cursor: pointer;
-}
-
-.profile-follow:enabled:hover {
-    background: color-mix(in srgb, var(--route-tape) 90%, var(--route-tape-ink));
-}
-
-.profile-follow.is-following:enabled:hover {
-    background: var(--plywood);
-}
-
-.profile-follow:disabled {
-    opacity: 0.65;
 }
 
 .profile-follow-error {

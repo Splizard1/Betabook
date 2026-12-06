@@ -1,11 +1,13 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans:
+        "Instrument Sans", ui-sans-serif, system-ui, sans-serif,
+        "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
+        "Noto Color Emoji";
 }
 
 :root {
@@ -28,7 +30,7 @@
     --error-ink: #943c30;
 }
 
-:root[data-theme='dark'] {
+:root[data-theme="dark"] {
     color-scheme: dark;
     --chalk: #151814;
     --paper: #1b201a;
@@ -42,7 +44,7 @@
     --route-tape-ink: var(--chalk);
     --brand-mark-fill: var(--route-tape);
     --brand-mark-stripe: var(--chalk);
-    --wall-photo-filter: saturate(.3) brightness(.81);
+    --wall-photo-filter: saturate(0.3) brightness(0.81);
     --control-fill: #151814;
     --control-border: #788173;
     --error-ink: #f5a492;
@@ -66,6 +68,44 @@ body {
 
 .profile-link:hover {
     color: var(--graphite);
+}
+
+.follow-button {
+    min-height: 44px;
+    min-width: 96px;
+    padding-inline: 16px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: var(--route-tape);
+    color: var(--route-tape-ink);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.follow-button.is-following {
+    border-color: var(--rule);
+    background: var(--paper);
+    color: var(--weathered-ink);
+}
+
+.follow-button:enabled {
+    cursor: pointer;
+}
+
+.follow-button:enabled:hover {
+    background: color-mix(
+        in srgb,
+        var(--route-tape) 90%,
+        var(--route-tape-ink)
+    );
+}
+
+.follow-button.is-following:enabled:hover {
+    background: var(--plywood);
+}
+
+.follow-button:disabled {
+    opacity: 0.65;
 }
 
 :is(a, button, input, textarea):focus-visible {

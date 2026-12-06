@@ -19,12 +19,14 @@ use App\Http\Controllers\UserPostController;
 use App\Http\Controllers\UserProfileController;
 use Illuminate\Support\Facades\Route;
 
+// Public routes
 Route::get('/gyms/nearby', NearbyGymController::class)->middleware('throttle:30,1');
 Route::apiResource('gyms', GymController::class)->only(['index', 'show']);
 Route::apiResource('climbs', ClimbController::class)->only(['index', 'show']);
 Route::get('/climbs/{climb}/posts', [ClimbPostController::class, 'index']);
 Route::get('/gyms/{gym}/climbs', [GymClimbController::class, 'index']);
 Route::get('/gyms/{gym}/posts', [GymPostController::class, 'index']);
+Route::get('/gyms/{gym}/followers', [GymFollowController::class, 'followers']);
 Route::get('/posts', [PostController::class, 'index']);
 Route::get('/posts/{post}', [PostController::class, 'show']);
 Route::get('/posts/{post}/comments', [PostCommentController::class, 'index']);
@@ -33,6 +35,7 @@ Route::get('/users/{user}/followers', [UserFollowController::class, 'followers']
 Route::get('/users/{user}/following', [UserFollowController::class, 'following']);
 Route::get('/users/{user}/posts', [UserPostController::class, 'index']);
 
+// Authenticated routes
 Route::middleware('auth:sanctum')->group(function (): void {
     Route::apiResource('ascents', AscentController::class)->only(['index', 'show', 'update', 'destroy']);
     Route::post('/climbs/{climb}/ascents', [AscentController::class, 'store'])->name('climbs.ascents.store');

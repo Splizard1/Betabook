@@ -1,12 +1,15 @@
 <script setup>
-import { Link, useHttp } from '@inertiajs/vue3';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { Link, useHttp } from "@inertiajs/vue3";
+import { onBeforeUnmount, onMounted, ref, useId } from "vue";
 
 const props = defineProps({
-    member: { type: Object, required: true },
-    list: { type: String, required: true },
+    endpoint: { type: String, required: true },
+    subjectName: { type: String, required: true },
+    title: { type: String, default: "Followers" },
+    emptyMessage: { type: String, default: "No followers yet." },
 });
-const emit = defineEmits(['close']);
+const emit = defineEmits(["close"]);
+const id = useId();
 
 const request = useHttp();
 const dialog = ref(null);
@@ -14,14 +17,16 @@ const members = ref([]);
 const failedPhotos = ref(new Set());
 const nextPage = ref(1);
 const error = ref(false);
-const title = computed(() => props.list === 'followers' ? 'Followers' : 'Following');
 
+// Load the next page of members from the API endpoint.
 async function loadMembers() {
     if (!nextPage.value || request.processing) return;
 
     error.value = false;
     try {
-        const result = await request.get(`/api/users/${props.member.id}/${props.list}?page=${nextPage.value}`);
+        const result = await request.get(
+            `${props.endpoint}?page=${nextPage.value}`,
+        );
         if (!result) return;
 
         members.value.push(...result.data);
@@ -45,32 +50,43 @@ onBeforeUnmount(() => {
 <template>
     <dialog
         ref="dialog"
-        class="profile-follow-dialog"
-        aria-labelledby="profile-follow-title"
-        aria-describedby="profile-follow-member"
+        class="follow-dialog"
+        :aria-labelledby="`${id}-title`"
+        :aria-describedby="`${id}-subject`"
         @click.self="dialog.close()"
         @close="emit('close')"
     >
         <div class="follow-panel">
             <header class="follow-header">
                 <div>
-                    <h2 id="profile-follow-title">{{ title }}</h2>
-                    <p id="profile-follow-member">{{ member.name }}</p>
+                    <h2 :id="`${id}-title`">{{ title }}</h2>
+                    <p :id="`${id}-subject`">{{ subjectName }}</p>
                 </div>
-                <button type="button" autofocus @click="dialog.close()">Close</button>
+                <button type="button" autofocus @click="dialog.close()">
+                    Close
+                </button>
             </header>
 
             <ul v-if="members.length" class="follow-list">
                 <li v-for="person in members" :key="person.id">
-                    <Link :href="`/members/${person.id}`" class="follow-member" @click="dialog.close()">
+                    <Link
+                        :href="`/members/${person.id}`"
+                        class="follow-member"
+                        @click="dialog.close()"
+                    >
                         <span class="follow-avatar" aria-hidden="true">
                             <img
-                                v-if="person.profile_picture_url && !failedPhotos.has(person.id)"
+                                v-if="
+                                    person.profile_picture_url &&
+                                    !failedPhotos.has(person.id)
+                                "
                                 :src="person.profile_picture_url"
                                 alt=""
                                 @error="failedPhotos.add(person.id)"
                             />
-                            <span v-else>{{ Array.from(person.name.trim())[0]?.toUpperCase() }}</span>
+                            <span v-else>{{
+                                Array.from(person.name.trim())[0]?.toUpperCase()
+                            }}</span>
                         </span>
                         {{ person.name }}
                     </Link>
@@ -81,13 +97,23 @@ onBeforeUnmount(() => {
                 <p role="alert">Could not load this list.</p>
                 <button type="button" @click="loadMembers">Try again</button>
             </div>
-            <p v-else-if="!members.length && request.processing" class="follow-state" role="status">Loading…</p>
+            <p
+                v-else-if="!members.length && request.processing"
+                class="follow-state"
+                role="status"
+            >
+                Loading…
+            </p>
             <p v-else-if="!members.length" class="follow-state">
-                {{ list === 'followers' ? 'No followers yet.' : 'This member isn’t following anyone yet.' }}
+                {{ emptyMessage }}
             </p>
             <div v-else-if="nextPage" class="follow-state">
-                <button type="button" :disabled="request.processing" @click="loadMembers">
-                    {{ request.processing ? 'Loading…' : 'Load more' }}
+                <button
+                    type="button"
+                    :disabled="request.processing"
+                    @click="loadMembers"
+                >
+                    {{ request.processing ? "Loading…" : "Load more" }}
                 </button>
             </div>
         </div>
@@ -95,11 +121,11 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-:global(html:has(.profile-follow-dialog[open])) {
+:global(html:has(.follow-dialog[open])) {
     overflow: hidden;
 }
 
-.profile-follow-dialog {
+.follow-dialog {
     width: min(100% - 32px, 400px);
     max-height: calc(100dvh - 32px);
     margin: auto;
@@ -111,7 +137,7 @@ onBeforeUnmount(() => {
     color: var(--graphite);
 }
 
-.profile-follow-dialog::backdrop {
+.follow-dialog::backdrop {
     background: rgb(18 21 16 / 62%);
 }
 
@@ -208,7 +234,7 @@ onBeforeUnmount(() => {
     font-size: 14px;
 }
 
-.follow-state [role='alert'] {
+.follow-state [role="alert"] {
     color: var(--error-ink);
 }
 </style>

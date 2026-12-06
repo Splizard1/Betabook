@@ -3,11 +3,21 @@
 namespace App\Http\Controllers;
 
 use App\Models\Gym;
+use App\Services\FollowMemberList;
+use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * Controller for handling gym follow actions.
+ */
 class GymFollowController extends Controller
 {
+    public function followers(Gym $gym): Paginator
+    {
+        return FollowMemberList::paginate($gym->followers());
+    }
+
     public function show(Request $request, Gym $gym): JsonResponse
     {
         $following = $request->user()->followedGyms()->whereKey($gym->id)->exists();

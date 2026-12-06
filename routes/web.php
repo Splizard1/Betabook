@@ -60,9 +60,14 @@ Route::get('/gyms/requests', function (Request $request) {
 Route::get('/gyms/{gym}', function (Request $request, Gym $gym) {
     $user = $request->user();
     Inertia::encryptHistory($user !== null);
+    $gym->loadCount('followers');
 
+    // Return the gym's details, including whether the current user follows it and whether they can edit it.
     return Inertia::render('GymPage', [
-        'gym' => $gym->only(['id', 'name', 'city', 'address', 'website', 'postcode']),
+        'gym' => [
+            ...$gym->only(['id', 'name', 'city', 'address', 'website', 'postcode', 'followers_count']),
+            'followed_by_me' => $user !== null && $user->followedGyms()->whereKey($gym->id)->exists(),
+        ],
         'canEditGym' => $user?->hasVerifiedEmail() && $user->can('update', $gym),
     ]);
 })->middleware(HandleInertiaRequests::class)

@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Follow;
 use App\Models\User;
+use App\Services\FollowMemberList;
 use Illuminate\Contracts\Pagination\Paginator;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -14,12 +14,12 @@ class UserFollowController extends Controller
 {
     public function followers(User $user): Paginator
     {
-        return $this->memberList($user->followers());
+        return FollowMemberList::paginate($user->followers());
     }
 
     public function following(User $user): Paginator
     {
-        return $this->memberList($user->following());
+        return FollowMemberList::paginate($user->following());
     }
 
     public function show(Request $request, User $user): JsonResponse
@@ -55,19 +55,6 @@ class UserFollowController extends Controller
         ])->delete();
 
         return $this->statusResponse($user, false);
-    }
-
-    private function memberList(BelongsToMany $members): Paginator
-    {
-        return $members
-            ->with('profile:id,user_id,profile_picture_path')
-            ->orderByPivotDesc('id')
-            ->simplePaginate(20, ['users.id', 'users.name'])
-            ->through(fn (User $member): array => [
-                'id' => $member->id,
-                'name' => $member->name,
-                'profile_picture_url' => $member->profile?->profile_picture_url,
-            ]);
     }
 
     private function statusResponse(User $user, bool $following, int $status = 200): JsonResponse

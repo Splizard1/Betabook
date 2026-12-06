@@ -1,7 +1,8 @@
 <script setup>
-import { Head } from '@inertiajs/vue3';
-import { computed, nextTick, ref } from 'vue';
+import { Head, Link, useHttp, usePage } from '@inertiajs/vue3';
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
 import AppHeader from '../components/AppHeader.vue';
+import FollowMembersDialog from '../components/FollowMembersDialog.vue';
 import GymClimbs from '../components/GymClimbs.vue';
 import GymDetailsForm from '../components/GymDetailsForm.vue';
 import PostList from '../components/PostList.vue';
@@ -14,11 +15,41 @@ const props = defineProps({
 const section = ref('climbs');
 const postsOpened = ref(false);
 const gym = ref(props.gym);
+const page = usePage();
+const viewer = computed(() => page.props.auth?.user);
+const followRequest = useHttp();
+const followedByMe = ref(props.gym.followed_by_me);
+const followerCount = ref(props.gym.followers_count);
+const followError = ref('');
+const showingFollowers = ref(false);
+const countFormat = new Intl.NumberFormat('en-GB');
 const editing = ref(false);
 const editButton = ref(null);
 const editHeading = ref(null);
 const editStatus = ref('');
 const website = computed(() => /^https?:\/\//i.test(gym.value.website) ? gym.value.website : null);
+
+async function toggleFollow() {
+    if (!viewer.value?.emailVerified || followRequest.processing) return;
+
+    followError.value = '';
+    const endpoint = `/api/gyms/${gym.value.id}/follow`;
+
+    try {
+        const result = followedByMe.value ? await followRequest.delete(endpoint) : await followRequest.post(endpoint);
+        if (!result) return;
+
+        followedByMe.value = result.following;
+        followerCount.value = result.followers_count;
+    } catch (exception) {
+        const messages = {
+            401: 'Sign in again to change which gyms you follow.',
+            409: 'Verify your email to follow or unfollow gyms.',
+            419: 'Your session expired. Refresh the page and try again.',
+        };
+        followError.value = messages[exception.response?.status] ?? 'Could not update your gym follow. Try again.';
+    }
+}
 
 function showPosts() {
     postsOpened.value = true;
@@ -44,6 +75,7 @@ function gymSaved(updatedGym) {
     closeEditor();
 }
 
+onBeforeUnmount(() => followRequest.cancel());
 </script>
 
 <template>
@@ -54,13 +86,43 @@ function gymSaved(updatedGym) {
         <header class="gym-header">
             <div class="gym-heading">
                 <h1>{{ gym.name }}</h1>
-                <button v-if="canEditGym && !editing" ref="editButton" type="button" class="gym-link" @click="openEditor">Edit gym details</button>
+                <div class="gym-actions">
+                    <button v-if="canEditGym && !editing" ref="editButton" type="button" class="gym-link" @click="openEditor">Edit gym details</button>
+                    <Link v-if="!viewer" href="/login" class="gym-link">Sign in to follow</Link>
+                    <Link v-else-if="!viewer.emailVerified" href="/verify-email" class="gym-link">Verify email to follow</Link>
+                    <button
+                        v-else
+                        type="button"
+                        class="follow-button"
+                        :class="{ 'is-following': followedByMe }"
+                        :aria-label="followedByMe ? `Following ${gym.name}. Unfollow` : `Follow ${gym.name}`"
+                        :disabled="followRequest.processing"
+                        @click="toggleFollow"
+                    >{{ followedByMe ? 'Following' : 'Follow' }}</button>
+                </div>
             </div>
             <p v-if="gym.city || gym.postcode" class="gym-city">{{ [gym.city, gym.postcode].filter(Boolean).join(' · ') }}</p>
             <p v-if="gym.address && gym.address !== gym.city" class="gym-address">{{ gym.address }}</p>
-            <a v-if="website" :href="website" class="gym-link" target="_blank" rel="noopener noreferrer">Gym website</a>
+            <div class="gym-links">
+                <a v-if="website" :href="website" class="gym-link" target="_blank" rel="noopener noreferrer">Gym website</a>
+                <button
+                    type="button"
+                    class="gym-followers"
+                    aria-haspopup="dialog"
+                    :disabled="followRequest.processing"
+                    @click="showingFollowers = true"
+                >{{ countFormat.format(followerCount) }} {{ followerCount === 1 ? 'follower' : 'followers' }}</button>
+            </div>
+            <p v-if="followError" class="gym-follow-error" role="alert">{{ followError }}</p>
             <p v-if="editStatus" class="gym-status" role="status">{{ editStatus }}</p>
         </header>
+
+        <FollowMembersDialog
+            v-if="showingFollowers"
+            :endpoint="`/api/gyms/${gym.id}/followers`"
+            :subject-name="gym.name"
+            @close="showingFollowers = false"
+        />
 
         <section v-if="editing" class="gym-edit" aria-labelledby="gym-edit-heading">
             <h2 id="gym-edit-heading" ref="editHeading" tabindex="-1">Edit gym details</h2>
@@ -111,16 +173,22 @@ function gymSaved(updatedGym) {
     line-height: 1.1;
 }
 
-.gym-heading {
+.gym-heading,
+.gym-actions,
+.gym-links {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    gap: 4px 12px;
+}
+
+.gym-heading {
     justify-content: space-between;
     gap: 4px 16px;
 }
 
-.gym-heading button {
-    margin-top: 0;
+.gym-actions button.gym-link,
+.gym-followers:enabled {
     cursor: pointer;
 }
 
@@ -147,11 +215,15 @@ function gymSaved(updatedGym) {
     white-space: pre-line;
 }
 
-.gym-link {
+.gym-links {
+    margin-top: 4px;
+}
+
+.gym-link,
+.gym-followers {
     display: inline-flex;
     min-height: 44px;
     align-items: center;
-    margin-top: 4px;
     color: var(--route-ink);
     font-size: 14px;
     font-weight: 600;
@@ -159,6 +231,25 @@ function gymSaved(updatedGym) {
 
 .gym-link:hover {
     color: var(--graphite);
+}
+
+.gym-followers {
+    padding-inline: 8px;
+    border-radius: 6px;
+    font-variant-numeric: tabular-nums;
+}
+
+.gym-followers:hover:enabled {
+    background: var(--plywood);
+}
+
+.gym-followers:disabled {
+    opacity: 0.65;
+}
+
+.gym-follow-error {
+    color: var(--error-ink);
+    font-size: 14px;
 }
 
 .gym-sections {

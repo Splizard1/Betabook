@@ -4,6 +4,7 @@ import { computed, nextTick, ref, watch } from 'vue';
 import AppHeader from '../components/AppHeader.vue';
 import MemberPosts from '../components/MemberPosts.vue';
 import ProfileDetailsEditor from '../components/ProfileDetailsEditor.vue';
+import ProfileFollowDialog from '../components/ProfileFollowDialog.vue';
 import ProfileIdentity from '../components/ProfileIdentity.vue';
 
 const props = defineProps({
@@ -11,18 +12,49 @@ const props = defineProps({
 });
 
 const request = useHttp();
+const followRequest = useHttp();
 const page = usePage();
 const profile = ref(null);
 const failure = ref(null);
 const editingProfile = ref(false);
 const editProfileButton = ref(null);
 const profileStatus = ref('');
+const followError = ref('');
+const followList = ref(null);
 const retry = ref(0);
 const countFormat = new Intl.NumberFormat('en-GB');
 const dateFormat = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
-const isOwnProfile = computed(() => profile.value && page.props.auth?.user
-    && String(profile.value.id) === String(page.props.auth.user.id));
+const viewer = computed(() => page.props.auth?.user);
+const isOwnProfile = computed(() => profile.value && viewer.value
+    && String(profile.value.id) === String(viewer.value.id));
+
+async function toggleFollow() {
+    if (!profile.value || !viewer.value?.emailVerified || isOwnProfile.value || followRequest.processing) return;
+
+    const member = profile.value;
+    const url = `/api/users/${member.id}/follow`;
+    followError.value = '';
+
+    try {
+        const result = member.followed_by_me ? await followRequest.delete(url) : await followRequest.post(url);
+        // A request can finish after the viewer has opened another profile.
+        if (!result || profile.value !== member) return;
+
+        member.followed_by_me = result.following;
+        member.followers_count = result.followers_count;
+        member.following_count = result.following_count;
+    } catch (error) {
+        if (profile.value !== member) return;
+
+        const messages = {
+            401: 'Sign in again to change who you follow.',
+            403: 'Verify your email to change who you follow.',
+            419: 'Your session has expired. Refresh the page and try again.',
+        };
+        followError.value = messages[error.response?.status] ?? 'Could not update who you follow. Try again.';
+    }
+}
 
 function editProfile() {
     profileStatus.value = '';
@@ -49,12 +81,15 @@ watch([() => props.memberId, retry], async ([memberId], _, onCleanup) => {
     onCleanup(() => {
         active = false;
         request.cancel();
+        followRequest.cancel();
     });
 
     profile.value = null;
     failure.value = null;
     editingProfile.value = false;
     profileStatus.value = '';
+    followError.value = '';
+    followList.value = null;
 
     try {
         const member = await request.get(`/api/users/${memberId}`);
@@ -86,7 +121,21 @@ watch([() => props.memberId, retry], async ([memberId], _, onCleanup) => {
                     class="profile-action"
                     @click="editProfile"
                 >Edit profile</button>
+                <template v-else-if="!isOwnProfile">
+                    <Link v-if="!viewer" href="/login" class="profile-action">Sign in to follow</Link>
+                    <Link v-else-if="!viewer.emailVerified" href="/verify-email" class="profile-action">Verify email to follow</Link>
+                    <button
+                        v-else
+                        type="button"
+                        class="profile-follow"
+                        :class="{ 'is-following': profile.followed_by_me }"
+                        :aria-label="profile.followed_by_me ? `Following ${profile.name}. Unfollow` : `Follow ${profile.name}`"
+                        :disabled="followRequest.processing"
+                        @click="toggleFollow"
+                    >{{ profile.followed_by_me ? 'Following' : 'Follow' }}</button>
+                </template>
             </div>
+            <p v-if="followError" class="profile-follow-error" role="alert">{{ followError }}</p>
 
             <ProfileDetailsEditor
                 v-if="isOwnProfile && editingProfile"
@@ -115,20 +164,31 @@ watch([() => props.memberId, retry], async ([memberId], _, onCleanup) => {
                 </div>
             </dl>
 
-            <dl class="profile-counts">
-                <div>
-                    <dt>Posts</dt>
-                    <dd>{{ countFormat.format(profile.posts_count) }}</dd>
-                </div>
-                <div>
-                    <dt>Followers</dt>
-                    <dd>{{ countFormat.format(profile.followers_count) }}</dd>
-                </div>
-                <div>
-                    <dt>Following</dt>
-                    <dd>{{ countFormat.format(profile.following_count) }}</dd>
-                </div>
-            </dl>
+            <ul class="profile-counts">
+                <li class="profile-count">
+                    <strong>{{ countFormat.format(profile.posts_count) }}</strong>
+                    <span>Posts</span>
+                </li>
+                <li>
+                    <button type="button" class="profile-count" aria-haspopup="dialog" @click="followList = 'followers'">
+                        <strong>{{ countFormat.format(profile.followers_count) }}</strong>
+                        <span>Followers</span>
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="profile-count" aria-haspopup="dialog" @click="followList = 'following'">
+                        <strong>{{ countFormat.format(profile.following_count) }}</strong>
+                        <span>Following</span>
+                    </button>
+                </li>
+            </ul>
+
+            <ProfileFollowDialog
+                v-if="followList"
+                :member="profile"
+                :list="followList"
+                @close="followList = null"
+            />
         </article>
 
         <section v-else class="profile-card profile-state" aria-labelledby="profile-state-title">
@@ -225,22 +285,88 @@ watch([() => props.memberId, retry], async ([memberId], _, onCleanup) => {
 .profile-counts {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-    padding-top: 16px;
+    gap: 8px;
+    padding-top: 12px;
     border-top: 1px solid var(--rule);
 }
 
-.profile-counts div {
+.profile-count {
     display: flex;
-    flex-direction: column-reverse;
+    min-height: 44px;
+    width: 100%;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
     gap: 2px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    text-align: start;
 }
 
-.profile-counts dd {
+.profile-count strong {
     font-size: 18px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
+}
+
+.profile-count span {
+    color: var(--pencil);
+    font-size: 13px;
+}
+
+button.profile-count {
+    cursor: pointer;
+}
+
+button.profile-count span {
+    color: var(--route-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+button.profile-count:hover,
+button.profile-count:focus-visible {
+    background: var(--plywood);
+}
+
+.profile-follow {
+    min-height: 44px;
+    min-width: 96px;
+    padding-inline: 16px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: var(--route-tape);
+    color: var(--route-tape-ink);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.profile-follow.is-following {
+    border-color: var(--rule);
+    background: var(--paper);
+    color: var(--weathered-ink);
+}
+
+.profile-follow:enabled {
+    cursor: pointer;
+}
+
+.profile-follow:enabled:hover {
+    background: color-mix(in srgb, var(--route-tape) 90%, var(--route-tape-ink));
+}
+
+.profile-follow.is-following:enabled:hover {
+    background: var(--plywood);
+}
+
+.profile-follow:disabled {
+    opacity: 0.65;
+}
+
+.profile-follow-error {
+    color: var(--error-ink);
+    font-size: 14px;
 }
 
 .profile-state {

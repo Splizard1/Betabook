@@ -27,6 +27,8 @@ Route::get('/posts', [PostController::class, 'index']);
 Route::get('/posts/{post}', [PostController::class, 'show']);
 Route::get('/posts/{post}/comments', [PostCommentController::class, 'index']);
 Route::get('/users/{user}', [UserProfileController::class, 'show']);
+Route::get('/users/{user}/followers', [UserFollowController::class, 'followers']);
+Route::get('/users/{user}/following', [UserFollowController::class, 'following']);
 Route::get('/users/{user}/posts', [UserPostController::class, 'index']);
 
 Route::middleware('auth:sanctum')->group(function (): void {

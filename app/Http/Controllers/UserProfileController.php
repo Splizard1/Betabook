@@ -5,16 +5,18 @@ namespace App\Http\Controllers;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Throwable;
 
 class UserProfileController extends Controller
 {
-    public function show(User $user): JsonResponse
+    public function show(Request $request, User $user): JsonResponse
     {
         $user->load('profile.mainGym:id,name,city')->loadCount(['followers', 'following', 'posts']);
         $profile = $user->profile;
+        $viewer = $request->user('sanctum');
 
         return response()->json([
             'id' => $user->id,
@@ -26,6 +28,8 @@ class UserProfileController extends Controller
             'main_gym' => $profile?->mainGym,
             'followers_count' => $user->followers_count,
             'following_count' => $user->following_count,
+            'followed_by_me' => $viewer !== null && ! $viewer->is($user)
+                && $viewer->following()->whereKey($user->id)->exists(),
             'posts_count' => $user->posts_count,
         ]);
     }
@@ -64,6 +68,6 @@ class UserProfileController extends Controller
             Storage::disk('public')->delete($previousAvatar);
         }
 
-        return $this->show($user);
+        return $this->show($request, $user);
     }
 }

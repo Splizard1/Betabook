@@ -1,8 +1,9 @@
 <script setup>
 import { Head, Link, useHttp, usePage } from '@inertiajs/vue3';
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import AppHeader from '../components/AppHeader.vue';
 import MemberPosts from '../components/MemberPosts.vue';
+import ProfileDetailsEditor from '../components/ProfileDetailsEditor.vue';
 import ProfileIdentity from '../components/ProfileIdentity.vue';
 
 const props = defineProps({
@@ -13,12 +14,33 @@ const request = useHttp();
 const page = usePage();
 const profile = ref(null);
 const failure = ref(null);
+const editingProfile = ref(false);
+const editProfileButton = ref(null);
+const profileStatus = ref('');
 const retry = ref(0);
 const countFormat = new Intl.NumberFormat('en-GB');
 const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' });
 
 const isOwnProfile = computed(() => profile.value && page.props.auth?.user
     && String(profile.value.id) === String(page.props.auth.user.id));
+
+function editProfile() {
+    profileStatus.value = '';
+    editingProfile.value = true;
+}
+
+async function closeEditor() {
+    editingProfile.value = false;
+    await nextTick();
+    editProfileButton.value?.focus({ preventScroll: true });
+}
+
+function profileSaved({ bio, climbing_grade }) {
+    profile.value.bio = bio;
+    profile.value.climbing_grade = climbing_grade;
+    profileStatus.value = 'Profile updated.';
+    closeEditor();
+}
 
 watch([() => props.memberId, retry], async ([memberId], _, onCleanup) => {
     let active = true;
@@ -29,6 +51,8 @@ watch([() => props.memberId, retry], async ([memberId], _, onCleanup) => {
 
     profile.value = null;
     failure.value = null;
+    editingProfile.value = false;
+    profileStatus.value = '';
 
     try {
         const member = await request.get(`/api/users/${memberId}`);
@@ -45,18 +69,35 @@ watch([() => props.memberId, retry], async ([memberId], _, onCleanup) => {
 
     <main class="page-width profile-page">
         <article v-if="profile" class="profile-card" aria-labelledby="member-name">
-            <ProfileIdentity
-                :key="profile.id"
-                :name="profile.name"
-                :photo-url="profile.profile_picture_url"
-                :editable="Boolean(isOwnProfile)"
-                @photo-saved="profile.profile_picture_url = $event"
+            <div class="profile-header">
+                <ProfileIdentity
+                    :key="profile.id"
+                    :name="profile.name"
+                    :photo-url="profile.profile_picture_url"
+                    :editable="Boolean(isOwnProfile)"
+                    @photo-saved="profile.profile_picture_url = $event"
+                />
+                <button
+                    v-if="isOwnProfile && !editingProfile"
+                    ref="editProfileButton"
+                    type="button"
+                    class="profile-action"
+                    @click="editProfile"
+                >Edit profile</button>
+            </div>
+
+            <ProfileDetailsEditor
+                v-if="isOwnProfile && editingProfile"
+                :bio="profile.bio"
+                :climbing-grade="profile.climbing_grade"
+                @cancel="closeEditor"
+                @saved="profileSaved"
             />
+            <p v-else-if="profile.bio" class="profile-bio">{{ profile.bio }}</p>
+            <p v-if="profileStatus" class="profile-update-status" role="status">{{ profileStatus }}</p>
 
-            <p v-if="profile.bio" class="profile-bio">{{ profile.bio }}</p>
-
-            <dl v-if="profile.climbing_grade || profile.climbing_since" class="profile-facts">
-                <div v-if="profile.climbing_grade">
+            <dl v-if="(!editingProfile && profile.climbing_grade) || profile.climbing_since" class="profile-facts">
+                <div v-if="!editingProfile && profile.climbing_grade">
                     <dt>Climbing grade</dt>
                     <dd><span class="profile-grade">{{ profile.climbing_grade }}</span></dd>
                 </div>
@@ -112,6 +153,19 @@ watch([() => props.memberId, retry], async ([memberId], _, onCleanup) => {
     border: 1px solid var(--rule);
     border-radius: 12px;
     background: var(--paper);
+}
+
+.profile-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px 16px;
+}
+
+.profile-update-status {
+    color: var(--pencil);
+    font-size: 14px;
 }
 
 .profile-state h1 {

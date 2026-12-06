@@ -1,54 +1,75 @@
 <script setup>
-import { useHttp } from '@inertiajs/vue3';
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
-import { prepareProfilePhoto } from '../prepareProfilePhoto.js';
+import { useHttp } from "@inertiajs/vue3";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { prepareProfilePhoto } from "../prepareProfilePhoto.js";
 
 const props = defineProps({
     name: { type: String, required: true },
     photoUrl: { type: String, default: null },
     editable: Boolean,
 });
-const emit = defineEmits(['photo-saved']);
+const emit = defineEmits(["photo-saved"]);
 const form = useHttp({ avatar: null });
 const photoInput = ref(null);
 const chooseButton = ref(null);
-const previewUrl = ref('');
+const previewUrl = ref("");
 const savedPhotoFailed = ref(false);
-const error = ref('');
-const status = ref('');
+const error = ref("");
+const status = ref("");
 const preparing = ref(false);
 const maxPhotoBytes = 2 * 1024 * 1024;
 let active = true;
 
-const initials = computed(() => props.name.trim().split(/\s+/u).slice(0, 2)
-    .map((word) => Array.from(word)[0] ?? '').join('').toUpperCase());
-const displayedPhoto = computed(() => previewUrl.value || (!savedPhotoFailed.value ? props.photoUrl : null));
-const chooseLabel = computed(() => previewUrl.value ? 'Choose another photo' : props.photoUrl ? 'Change photo' : 'Add photo');
+const initials = computed(() =>
+    props.name
+        .trim()
+        .split(/\s+/u)
+        .slice(0, 2)
+        .map((word) => Array.from(word)[0] ?? "")
+        .join("")
+        .toUpperCase(),
+);
+const displayedPhoto = computed(
+    () => previewUrl.value || (!savedPhotoFailed.value ? props.photoUrl : null),
+);
+const chooseLabel = computed(() =>
+    previewUrl.value
+        ? "Choose another photo"
+        : props.photoUrl
+          ? "Change photo"
+          : "Add photo",
+);
 const busy = computed(() => form.processing || preparing.value);
 
-watch(() => props.photoUrl, () => {
-    savedPhotoFailed.value = false;
-});
+watch(
+    () => props.photoUrl,
+    () => {
+        savedPhotoFailed.value = false;
+    },
+);
 
 function clearDraft() {
     if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);
-    previewUrl.value = '';
+    previewUrl.value = "";
     form.avatar = null;
     form.clearErrors();
-    error.value = '';
-    status.value = '';
+    error.value = "";
+    status.value = "";
 }
 
 async function selectPhoto(event) {
     const [file] = event.target.files;
-    event.target.value = '';
+    event.target.value = "";
     if (!file || busy.value) return;
 
-    status.value = '';
-    error.value = '';
+    status.value = "";
+    error.value = "";
     form.clearErrors();
-    if (file.type && !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-        error.value = 'Choose a JPEG, PNG or WebP photo.';
+    if (
+        file.type &&
+        !["image/jpeg", "image/png", "image/webp"].includes(file.type)
+    ) {
+        error.value = "Choose a JPEG, PNG or WebP photo.";
         return;
     }
 
@@ -60,9 +81,12 @@ async function selectPhoto(event) {
         clearDraft();
         form.avatar = photo;
         previewUrl.value = URL.createObjectURL(photo);
-        if (photo !== file) status.value = 'Photo resized to fit the 2 MB limit.';
+        if (photo !== file)
+            status.value = "Photo resized to fit the 2 MB limit.";
     } catch {
-        if (active) error.value = 'Could not prepare that photo. Try a different JPEG, PNG or WebP.';
+        if (active)
+            error.value =
+                "Could not prepare that photo. Try a different JPEG, PNG or WebP.";
     } finally {
         preparing.value = false;
     }
@@ -77,7 +101,7 @@ async function cancelPreview() {
 function photoFailed() {
     if (previewUrl.value) {
         clearDraft();
-        error.value = 'Could not open that photo. Try a different file.';
+        error.value = "Could not open that photo. Try a different file.";
     } else {
         savedPhotoFailed.value = true;
     }
@@ -86,23 +110,25 @@ function photoFailed() {
 async function savePhoto() {
     if (!props.editable || !form.avatar || busy.value) return;
 
-    error.value = '';
+    error.value = "";
     form.clearErrors();
     try {
-        const profile = await form.patch('/api/profile');
+        const profile = await form.patch("/api/profile");
         if (!profile) return;
 
-        emit('photo-saved', profile.profile_picture_url);
+        emit("photo-saved", profile.profile_picture_url);
         await cancelPreview();
-        status.value = 'Profile photo updated.';
+        status.value = "Profile photo updated.";
         form.defaults();
     } catch (exception) {
         const messages = {
-            401: 'Sign in again to update your profile photo.',
-            413: 'The upload was rejected for its size. Try a different photo.',
-            419: 'Your session has expired. Refresh the page and try again.',
+            401: "Sign in again to update your profile photo.",
+            413: "The upload was rejected for its size. Try a different photo.",
+            419: "Your session has expired. Refresh the page and try again.",
         };
-        error.value = messages[exception.response?.status] ?? 'Could not save your profile photo. Please try again.';
+        error.value =
+            messages[exception.response?.status] ??
+            "Could not save your profile photo. Please try again.";
     }
 }
 
@@ -136,12 +162,18 @@ onBeforeUnmount(() => {
                 :disabled="busy"
                 aria-describedby="photo-file-help"
                 @click="photoInput?.click()"
-            ><span aria-hidden="true">+</span></button>
+            >
+                <span aria-hidden="true">+</span>
+            </button>
         </div>
         <div class="profile-heading">
             <h1 id="member-name">{{ name }}</h1>
 
-            <form v-if="editable" class="photo-editor" @submit.prevent="savePhoto">
+            <form
+                v-if="editable"
+                class="photo-editor"
+                @submit.prevent="savePhoto"
+            >
                 <input
                     ref="photoInput"
                     type="file"
@@ -152,14 +184,39 @@ onBeforeUnmount(() => {
                     @change="selectPhoto"
                 />
                 <div v-if="previewUrl" class="photo-actions">
-                    <button type="button" :disabled="busy" @click="cancelPreview">Cancel</button>
-                    <button type="submit" class="save-photo" :disabled="busy" :aria-busy="form.processing">
-                        {{ form.processing ? 'Saving…' : 'Save photo' }}
+                    <button
+                        type="button"
+                        :disabled="busy"
+                        @click="cancelPreview"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="submit"
+                        class="save-photo"
+                        :disabled="busy"
+                        :aria-busy="form.processing"
+                    >
+                        {{ form.processing ? "Saving…" : "Save photo" }}
                     </button>
                 </div>
-                <p id="photo-file-help" class="sr-only">JPEG, PNG or WebP. Larger photos are resized to fit 2 MB.</p>
-                <p v-if="form.errors.avatar || error" class="photo-error" role="alert">{{ form.errors.avatar || error }}</p>
-                <p v-if="preparing || status" class="photo-status" role="status">{{ preparing ? 'Preparing photo…' : status }}</p>
+                <p id="photo-file-help" class="sr-only">
+                    JPEG, PNG or WebP. Larger photos are resized to fit 2 MB.
+                </p>
+                <p
+                    v-if="form.errors.avatar || error"
+                    class="photo-error"
+                    role="alert"
+                >
+                    {{ form.errors.avatar || error }}
+                </p>
+                <p
+                    v-if="preparing || status"
+                    class="photo-status"
+                    role="status"
+                >
+                    {{ preparing ? "Preparing photo…" : status }}
+                </p>
             </form>
         </div>
     </header>
@@ -168,6 +225,9 @@ onBeforeUnmount(() => {
 <style scoped>
 .profile-identity {
     display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
     align-items: flex-start;
     gap: 16px;
 }
@@ -187,7 +247,9 @@ onBeforeUnmount(() => {
 
 .avatar-slot {
     position: relative;
-    flex: 0 0 clamp(64px, 12vw, 88px);
+    /* Include the profile picture width when the outer header decides where to wrap. */
+    flex: none;
+    width: clamp(64px, 12vw, 88px);
 }
 
 .profile-avatar {
@@ -238,7 +300,11 @@ onBeforeUnmount(() => {
 }
 
 .choose-photo:hover:enabled span {
-    background: color-mix(in srgb, var(--route-tape) 90%, var(--route-tape-ink));
+    background: color-mix(
+        in srgb,
+        var(--route-tape) 90%,
+        var(--route-tape-ink)
+    );
 }
 
 .choose-photo:disabled {
@@ -279,7 +345,11 @@ onBeforeUnmount(() => {
 }
 
 .photo-actions .save-photo:hover:enabled {
-    background: color-mix(in srgb, var(--route-tape) 90%, var(--route-tape-ink));
+    background: color-mix(
+        in srgb,
+        var(--route-tape) 90%,
+        var(--route-tape-ink)
+    );
 }
 
 .photo-error {

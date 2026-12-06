@@ -3,6 +3,7 @@
 use App\Http\Controllers\PublicFeedController;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Gym;
+use App\Models\GymRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -27,13 +28,31 @@ Route::get('/gyms', function (Request $request) {
     return Inertia::render('GymDiscovery');
 })->middleware(HandleInertiaRequests::class)->name('gyms.discovery');
 
+Route::get('/gyms/requests', function (Request $request) {
+    $user = $request->user();
+
+    if (! $user) {
+        return redirect()->guest(route('login.create'));
+    }
+
+    if (! $user->hasVerifiedEmail()) {
+        return redirect()->guest(route('verification.notice'));
+    }
+
+    Inertia::encryptHistory();
+
+    return Inertia::render('GymRequests', [
+        'canReview' => $user->can('review', GymRequest::class),
+    ]);
+})->middleware(HandleInertiaRequests::class)->name('gyms.requests');
+
 Route::get('/gyms/{gym}', function (Request $request, Gym $gym) {
     $user = $request->user();
     Inertia::encryptHistory($user !== null);
 
     return Inertia::render('GymPage', [
         'gym' => $gym->only(['id', 'name', 'city', 'address', 'website', 'postcode']),
-        'canEditPostcode' => $user?->hasVerifiedEmail() && $user->can('update', $gym),
+        'canEditGym' => $user?->hasVerifiedEmail() && $user->can('update', $gym),
     ]);
 })->middleware(HandleInertiaRequests::class)
     ->whereNumber('gym')

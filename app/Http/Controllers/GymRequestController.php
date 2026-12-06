@@ -23,11 +23,17 @@ class GymRequestController extends Controller
     {
         $filters = $request->validate([
             'status' => ['nullable', Rule::in([GymRequest::PENDING, GymRequest::APPROVED, GymRequest::REJECTED])],
+            'type' => ['nullable', Rule::in([GymRequest::CREATE, GymRequest::CLAIM, GymRequest::TRANSFER])],
+            'mine' => ['sometimes', 'boolean'],
         ]);
 
         $query = GymRequest::query()->with(self::RELATIONS);
 
-        if (Gate::allows('review', GymRequest::class)) {
+        if (isset($filters['type'])) {
+            $query->where('type', $filters['type']);
+        }
+
+        if (! $request->boolean('mine') && Gate::allows('review', GymRequest::class)) {
             $query->where('status', $filters['status'] ?? GymRequest::PENDING);
         } else {
             $userId = $request->user()->id;
@@ -45,11 +51,8 @@ class GymRequestController extends Controller
 
     public function store(StoreGymRequest $request, PostcodeLookup $postcodes): JsonResponse
     {
-        $details = $request->safe()->only(['name', 'city', 'address', 'website']);
-
-        if ($request->validated('postcode') !== null) {
-            $details += $postcodes->lookup($request->validated('postcode'));
-        }
+        $details = $request->safe()->only(['name', 'city', 'address', 'website'])
+            + $postcodes->lookup($request->validated('postcode'));
 
         $gymRequest = GymRequest::create([
             'type' => GymRequest::CREATE,

@@ -82,7 +82,10 @@ onBeforeUnmount(() => request.cancel());
 
     <main class="page-width gym-discovery">
         <section class="gym-search" aria-labelledby="gym-discovery-title">
-            <h1 id="gym-discovery-title">Find a climbing gym</h1>
+            <div class="gym-search-heading">
+                <h1 id="gym-discovery-title">Find a climbing gym</h1>
+                <Link href="/gyms/requests" class="results-action">Request a gym</Link>
+            </div>
 
             <div class="search-modes" role="group" aria-label="Search by">
                 <button
@@ -272,6 +275,19 @@ onBeforeUnmount(() => request.cancel());
     letter-spacing: -0.045em;
     line-height: 1.1;
     text-wrap: balance;
+}
+
+.gym-search-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 16px;
+}
+
+.gym-search-heading a {
+    display: inline-flex;
+    align-items: center;
 }
 
 .search-modes {

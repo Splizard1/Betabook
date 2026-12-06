@@ -2,12 +2,12 @@
 import { Head, useHttp } from '@inertiajs/vue3';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import AppHeader from '../components/AppHeader.vue';
-import GymPostcodeEditor from '../components/GymPostcodeEditor.vue';
+import GymDetailsForm from '../components/GymDetailsForm.vue';
 import PostList from '../components/PostList.vue';
 
 const props = defineProps({
     gym: { type: Object, required: true },
-    canEditPostcode: Boolean,
+    canEditGym: Boolean,
 });
 
 const section = ref('climbs');
@@ -15,14 +15,37 @@ const postsOpened = ref(false);
 const climbs = ref(null);
 const climbHeading = ref(null);
 const climbError = ref(false);
-const gymPostcode = ref(props.gym.postcode);
+const gym = ref(props.gym);
+const editing = ref(false);
+const editButton = ref(null);
+const editHeading = ref(null);
+const editStatus = ref('');
 const request = useHttp();
-const website = computed(() => /^https?:\/\//i.test(props.gym.website) ? props.gym.website : null);
+const website = computed(() => /^https?:\/\//i.test(gym.value.website) ? gym.value.website : null);
 let requestedPage = 1;
 
 function showPosts() {
     postsOpened.value = true;
     section.value = 'posts';
+}
+
+async function openEditor() {
+    editStatus.value = '';
+    editing.value = true;
+    await nextTick();
+    editHeading.value?.focus();
+}
+
+async function closeEditor() {
+    editing.value = false;
+    await nextTick();
+    editButton.value?.focus({ preventScroll: true });
+}
+
+function gymSaved(updatedGym) {
+    gym.value = updatedGym;
+    editStatus.value = 'Gym details saved.';
+    closeEditor();
 }
 
 async function loadClimbs(page = 1, focusHeading = false) {
@@ -54,12 +77,20 @@ onBeforeUnmount(() => request.cancel());
 
     <main class="page-width gym-page">
         <header class="gym-header">
-            <h1>{{ gym.name }}</h1>
-            <p v-if="gym.city || gymPostcode" class="gym-city">{{ [gym.city, gymPostcode].filter(Boolean).join(' · ') }}</p>
+            <div class="gym-heading">
+                <h1>{{ gym.name }}</h1>
+                <button v-if="canEditGym && !editing" ref="editButton" type="button" class="gym-link" @click="openEditor">Edit gym details</button>
+            </div>
+            <p v-if="gym.city || gym.postcode" class="gym-city">{{ [gym.city, gym.postcode].filter(Boolean).join(' · ') }}</p>
             <p v-if="gym.address && gym.address !== gym.city" class="gym-address">{{ gym.address }}</p>
-            <a v-if="website" :href="website" class="gym-website" target="_blank" rel="noopener noreferrer">Gym website</a>
-            <GymPostcodeEditor v-if="canEditPostcode" :gym-id="gym.id" :postcode="gymPostcode" @saved="gymPostcode = $event" />
+            <a v-if="website" :href="website" class="gym-link" target="_blank" rel="noopener noreferrer">Gym website</a>
+            <p v-if="editStatus" class="climb-state" role="status">{{ editStatus }}</p>
         </header>
+
+        <section v-if="editing" class="gym-edit" aria-labelledby="gym-edit-heading">
+            <h2 id="gym-edit-heading" ref="editHeading" tabindex="-1">Edit gym details</h2>
+            <GymDetailsForm :gym="gym" @saved="gymSaved" @cancel="closeEditor" />
+        </section>
 
         <div class="gym-sections" role="group" aria-label="Gym sections">
             <button
@@ -136,6 +167,29 @@ onBeforeUnmount(() => request.cancel());
     line-height: 1.1;
 }
 
+.gym-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 16px;
+}
+
+.gym-heading button {
+    margin-top: 0;
+    cursor: pointer;
+}
+
+.gym-edit {
+    display: grid;
+    gap: 16px;
+    margin-top: 16px;
+    padding: clamp(20px, 4vw, 32px);
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    background: var(--paper);
+}
+
 .gym-city {
     margin-top: 12px;
     color: var(--weathered-ink);
@@ -149,7 +203,7 @@ onBeforeUnmount(() => request.cancel());
     white-space: pre-line;
 }
 
-.gym-website {
+.gym-link {
     display: inline-flex;
     min-height: 44px;
     align-items: center;
@@ -193,7 +247,8 @@ onBeforeUnmount(() => request.cancel());
     margin-top: 28px;
 }
 
-.gym-climbs h2 {
+.gym-climbs h2,
+.gym-edit h2 {
     justify-self: start;
     font-size: 22px;
     font-weight: 600;

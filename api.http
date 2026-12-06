@@ -170,7 +170,10 @@ X-XSRF-TOKEN: {{xsrfToken}}
 
 {
     "name": "REST Client Test Gym",
-    "city": "London"
+    "city": "London",
+    "address": "1 Example Street",
+    "postcode": "SW1A 1AA",
+    "website": "https://example.com"
 }
 
 ### 15a - List gym requests (200 for verified member)

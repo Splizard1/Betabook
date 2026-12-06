@@ -112,9 +112,8 @@ function signOut() {
 }
 
 .site-header a[aria-current='page'] {
-    text-decoration: underline;
-    text-decoration-color: var(--route-ink);
-    text-underline-offset: 6px;
+    color: var(--route-ink);
+    font-weight: 700;
 }
 
 .site-header .wordmark {

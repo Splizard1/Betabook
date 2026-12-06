@@ -423,9 +423,13 @@ onBeforeUnmount(() => {
 }
 
 .climb-log button:hover:enabled {
+    background: var(--plywood);
     cursor: pointer;
-    text-decoration: underline;
-    text-underline-offset: 3px;
+}
+
+.entry-actions button,
+.log-pagination button {
+    padding-inline: 8px;
 }
 
 .climb-log .log-primary {
@@ -440,7 +444,6 @@ onBeforeUnmount(() => {
         var(--route-tape) 90%,
         var(--route-tape-ink)
     );
-    text-decoration: none;
 }
 
 .climb-log button:disabled {

@@ -542,8 +542,6 @@ onBeforeUnmount(() => {
     background: var(--route-tape);
     color: var(--route-tape-ink);
     font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 2px;
 }
 
 .climb-colour {
@@ -573,9 +571,8 @@ onBeforeUnmount(() => {
 }
 
 .gym-climbs button:enabled:hover {
+    background: var(--plywood);
     cursor: pointer;
-    text-decoration: underline;
-    text-underline-offset: 3px;
 }
 
 .gym-climbs button:disabled {
@@ -594,11 +591,12 @@ onBeforeUnmount(() => {
         var(--route-tape) 90%,
         var(--route-tape-ink)
     );
-    text-decoration: none;
 }
 
 .climb-filters button,
-.climb-row-actions button {
+.climb-row-actions button,
+.climb-filter-fields button,
+.climb-load-error button {
     padding-inline: 8px;
 }
 

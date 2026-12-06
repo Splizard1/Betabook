@@ -430,8 +430,6 @@ async function deletePost(postId) {
     min-height: 44px;
     color: var(--route-ink);
     font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 4px;
 }
 
 .feed {
@@ -488,8 +486,7 @@ async function deletePost(postId) {
 
 .post-sign-in {
     color: var(--route-ink);
-    text-decoration: underline;
-    text-underline-offset: 4px;
+    font-weight: 600;
 }
 
 .post-sign-in:hover {
@@ -524,8 +521,8 @@ async function deletePost(postId) {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    text-decoration: underline;
-    text-underline-offset: 4px;
+    color: var(--route-ink);
+    font-weight: 600;
 }
 
 .pagination {
@@ -549,9 +546,12 @@ async function deletePost(postId) {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
+    color: var(--route-ink);
     font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 4px;
+}
+
+:is(.verification-note, .empty-feed, .pagination) a:hover {
+    color: var(--graphite);
 }
 
 @media (max-width: 639px) {

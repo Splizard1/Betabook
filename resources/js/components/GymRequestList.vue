@@ -213,8 +213,10 @@ onBeforeUnmount(() => {
     color: var(--route-ink);
     font-size: 14px;
     font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 3px;
+}
+
+.request-link:hover {
+    color: var(--graphite);
 }
 
 .decision-form {

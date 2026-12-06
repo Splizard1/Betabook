@@ -308,14 +308,17 @@ function closePhoto() {
     z-index: 2;
 }
 
-.post-gym-link,
-.post-climb-link {
-    text-decoration: underline;
-    text-underline-offset: 3px;
+.post-gym-link {
+    color: var(--route-ink);
+    font-weight: 600;
 }
 
 .post-gym-link:hover {
-    color: var(--route-ink);
+    color: var(--graphite);
+}
+
+.post-climb-link:hover {
+    background: color-mix(in srgb, var(--route-tape) 90%, var(--route-tape-ink));
 }
 
 .post-like {

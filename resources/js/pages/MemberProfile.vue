@@ -331,8 +331,7 @@ button.profile-count {
 
 button.profile-count span {
     color: var(--route-ink);
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    font-weight: 600;
 }
 
 button.profile-count:hover,
@@ -395,8 +394,10 @@ button.profile-count:focus-visible {
     color: var(--route-ink);
     font-size: 14px;
     font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 4px;
     cursor: pointer;
+}
+
+.profile-action:hover {
+    color: var(--graphite);
 }
 </style>

@@ -155,8 +155,10 @@ function gymSaved(updatedGym) {
     color: var(--route-ink);
     font-size: 14px;
     font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 4px;
+}
+
+.gym-link:hover {
+    color: var(--graphite);
 }
 
 .gym-sections {

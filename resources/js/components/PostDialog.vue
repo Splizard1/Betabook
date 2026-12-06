@@ -751,13 +751,6 @@ onBeforeUnmount(() => {
     color: var(--route-ink);
     font-size: 14px;
     font-weight: 600;
-    text-underline-offset: 4px;
-}
-
-.dialog-close,
-.comment-more,
-.comment-prompt {
-    text-decoration: underline;
 }
 
 .dialog-close:hover,

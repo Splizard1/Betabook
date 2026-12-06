@@ -299,9 +299,11 @@ onBeforeUnmount(() => form.cancel());
     border-radius: 4px;
     color: var(--route-ink);
     font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 4px;
     cursor: pointer;
+}
+
+.clear-profile-date:enabled:hover {
+    color: var(--graphite);
 }
 
 .clear-profile-date:disabled {

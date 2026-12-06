@@ -76,8 +76,10 @@ defineProps({
     margin-inline-start: 4px;
     color: var(--route-ink);
     font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 4px;
+}
+
+.auth-content :deep(.auth-footer a:hover) {
+    color: var(--graphite);
 }
 
 .auth-content :deep(.auth-button) {

@@ -60,12 +60,12 @@ body {
 }
 
 .profile-link {
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    color: var(--route-ink);
+    font-weight: 600;
 }
 
 .profile-link:hover {
-    color: var(--route-ink);
+    color: var(--graphite);
 }
 
 :is(a, button, input, textarea):focus-visible {

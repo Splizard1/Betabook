@@ -325,12 +325,14 @@ onBeforeUnmount(() => {
     color: var(--route-ink);
     font-size: 14px;
     font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 4px;
 }
 
 .photo-actions button:enabled {
     cursor: pointer;
+}
+
+.photo-actions button:enabled:hover {
+    color: var(--graphite);
 }
 
 .photo-actions button:disabled {
@@ -341,10 +343,10 @@ onBeforeUnmount(() => {
     padding-inline: 10px;
     background: var(--route-tape);
     color: var(--route-tape-ink);
-    text-decoration: none;
 }
 
 .photo-actions .save-photo:hover:enabled {
+    color: var(--route-tape-ink);
     background: color-mix(
         in srgb,
         var(--route-tape) 90%,

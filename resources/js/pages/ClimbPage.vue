@@ -168,8 +168,6 @@ function betaPublished() {
     color: var(--route-ink);
     font-size: 14px;
     font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 4px;
     overflow-wrap: anywhere;
 }
 
@@ -246,8 +244,11 @@ function betaPublished() {
 
 .climb-actions .climb-action-link {
     padding-inline: 0;
-    text-decoration: underline;
-    text-underline-offset: 4px;
+}
+
+.climb-back:hover,
+.climb-actions .climb-action-link:hover {
+    color: var(--graphite);
 }
 
 .climb-status,

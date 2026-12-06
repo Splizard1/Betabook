@@ -349,8 +349,7 @@ onBeforeUnmount(() => request.cancel());
     opacity: 0.65;
 }
 
-.search-modes button:hover:enabled,
-.results-action:hover:enabled {
+.search-modes button:hover:enabled {
     color: var(--route-ink);
 }
 
@@ -396,19 +395,16 @@ onBeforeUnmount(() => request.cancel());
     font-size: 14px;
 }
 
-.results-credit {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-}
-
 .results-action {
     justify-self: start;
     min-height: 44px;
     color: var(--route-ink);
     font-size: 14px;
     font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 3px;
+}
+
+.results-action:hover:not(:disabled) {
+    color: var(--graphite);
 }
 
 .gym-results-list {

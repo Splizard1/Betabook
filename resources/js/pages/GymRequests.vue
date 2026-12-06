@@ -69,8 +69,10 @@ async function requestSubmitted() {
     color: var(--route-ink);
     font-size: 14px;
     font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 3px;
+}
+
+.gym-requests-back:hover {
+    color: var(--graphite);
 }
 
 .gym-requests-page h1 {

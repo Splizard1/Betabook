@@ -241,15 +241,6 @@ function closePhoto() {
     overflow-wrap: anywhere;
 }
 
-.profile-link {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-}
-
-.profile-link:hover {
-    color: var(--route-ink);
-}
-
 .post-author time,
 .post-meta,
 .climb {

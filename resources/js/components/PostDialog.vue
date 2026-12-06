@@ -472,9 +472,13 @@ onBeforeUnmount(() => {
                     >
                         <div class="comment-header">
                             <p class="comment-author">
-                                <span>{{
-                                    comment.user?.name || "Climber"
-                                }}</span>
+                                <Link
+                                    v-if="comment.user?.id"
+                                    :href="`/members/${comment.user.id}`"
+                                    class="profile-link"
+                                    :aria-label="`View ${comment.user.name || 'Climber'}'s profile`"
+                                >{{ comment.user.name || "Climber" }}</Link>
+                                <span v-else>Climber</span>
                                 <span
                                     v-if="comment.edited_at"
                                     class="comment-edited"

@@ -2,6 +2,7 @@
 import { Head, Link, useHttp, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import AppHeader from '../components/AppHeader.vue';
+import MemberPosts from '../components/MemberPosts.vue';
 import ProfileIdentity from '../components/ProfileIdentity.vue';
 
 const props = defineProps({
@@ -93,6 +94,8 @@ watch([() => props.memberId, retry], async ([memberId], _, onCleanup) => {
             </template>
             <p v-else role="status">Loading profile…</p>
         </section>
+
+        <MemberPosts v-if="profile" :key="profile.id" :member="profile" @post-count="profile.posts_count = $event" />
     </main>
 </template>
 

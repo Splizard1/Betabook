@@ -5,12 +5,14 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ListClimbsRequest;
 use App\Models\Gym;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Http\JsonResponse;
+
 
 class GymClimbController extends Controller
 {
-    public function index(ListClimbsRequest $request, Gym $gym): LengthAwarePaginator
+    public function index(ListClimbsRequest $request, Gym $gym): LengthAwarePaginator|JsonResponse
     {
-        return $gym->climbs()
+        $climbs = $gym->climbs()
             ->select(['id', 'gym_id', 'grade', 'grade_system', 'colour', 'retired_at', 'created_at'])
             ->filtered($request->safe()->except(['gym_id']))
             ->withCount('posts')
@@ -18,5 +20,19 @@ class GymClimbController extends Controller
             ->latest('id')
             ->paginate(20)
             ->withQueryString();
+
+        // If the request does not ask for filters, return only the climbs.
+        if (!$request->boolean('include_filters')) {
+            return $climbs;
+        }
+
+        // Return the climbs along with the available filters for the gym.
+        return response()->json($climbs->toArray() + [
+            'filters' => [
+                'grades' => $gym->climbs()->distinct()->orderBy('grade')->pluck('grade'),
+                'colours' => $gym->climbs()->whereNotNull('colour')->where('colour', '!=', '')
+                    ->distinct()->orderBy('colour')->pluck('colour'),
+            ],
+        ]);
     }
 }

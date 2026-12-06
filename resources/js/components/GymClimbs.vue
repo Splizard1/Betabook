@@ -1,7 +1,14 @@
 <script setup>
-import { useHttp } from '@inertiajs/vue3';
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
-import GymClimbForm from './GymClimbForm.vue';
+import { useHttp } from "@inertiajs/vue3";
+import {
+    computed,
+    nextTick,
+    onBeforeUnmount,
+    onMounted,
+    reactive,
+    ref,
+} from "vue";
+import GymClimbForm from "./GymClimbForm.vue";
 
 const props = defineProps({
     gymId: { type: Number, required: true },
@@ -10,33 +17,66 @@ const props = defineProps({
 const request = useHttp();
 const statusForm = useHttp({ retired: false });
 const climbs = ref(null);
-const filter = ref('active');
-const error = ref('');
-const statusError = ref('');
-const notice = ref('');
+const filters = reactive({ status: "active", grade: "", colour: "" });
+const filterOptions = ref(null);
+const hasDetailFilters = computed(() =>
+    Boolean(filters.grade || filters.colour),
+);
+const optionOrder = new Intl.Collator("en-GB", {
+    numeric: true,
+    sensitivity: "base",
+});
+const grades = computed(() =>
+    filterChoices(filters.grade, filterOptions.value?.grades),
+);
+const colours = computed(() =>
+    filterChoices(filters.colour, filterOptions.value?.colours),
+);
+const error = ref("");
+const statusError = ref("");
+const notice = ref("");
 const editing = ref(false);
 const selectedClimb = ref(null);
 const heading = ref(null);
 const editorHeading = ref(null);
-const busy = computed(() => request.processing || statusForm.processing || editing.value);
+const busy = computed(
+    () => request.processing || statusForm.processing || editing.value,
+);
 let editTrigger;
 let requestedPage = 1;
 let active = true;
 
-async function loadClimbs(page = 1, focusHeading = false) {
+function filterChoices(selected, options = []) {
+    return [...new Set([...options, selected].filter(Boolean))].sort(
+        optionOrder.compare,
+    );
+}
+
+async function loadClimbs(
+    page = 1,
+    { focusHeading = false, refreshFilters = false } = {},
+) {
     if (!active || request.processing) return;
 
     requestedPage = page;
-    error.value = '';
-    const query = new URLSearchParams({ page, status: filter.value });
+    error.value = "";
+    const query = new URLSearchParams({ page, status: filters.status });
+    if (filters.grade) query.set("grade", filters.grade);
+    if (filters.colour) query.set("colour", filters.colour);
+    if (!filterOptions.value || refreshFilters)
+        query.set("include_filters", "1");
 
     try {
-        const result = await request.get(`/api/gyms/${props.gymId}/climbs?${query}`);
-        if (!active || !result) return;
+        const result = await request.get(
+            `/api/gyms/${props.gymId}/climbs?${query}`,
+        );
+        if (!active) return;
+        if (!result) throw new Error("Climb filters were rejected.");
+        if (result.filters) filterOptions.value = result.filters;
 
         // The last page can disappear when its last climb is retired or reactivated.
         if (page > result.last_page) {
-            await loadClimbs(result.last_page, focusHeading);
+            await loadClimbs(result.last_page, { focusHeading });
             return;
         }
 
@@ -46,27 +86,31 @@ async function loadClimbs(page = 1, focusHeading = false) {
             heading.value?.focus();
         }
     } catch {
-        if (active) error.value = 'Could not load climbs. Try again.';
+        if (active) error.value = "Could not load climbs. Try again.";
     }
 }
 
-function showClimbs(status) {
-    if (busy.value || filter.value === status) return;
+function applyFilters(values) {
+    if (
+        busy.value ||
+        Object.entries(values).every(([key, value]) => filters[key] === value)
+    )
+        return;
 
-    filter.value = status;
+    Object.assign(filters, values);
     climbs.value = null;
-    statusError.value = '';
+    statusError.value = "";
     statusForm.clearErrors();
-    notice.value = '';
+    notice.value = "";
     loadClimbs();
 }
 
 async function openEditor(event, climb = null) {
     editTrigger = event.currentTarget;
     selectedClimb.value = climb;
-    statusError.value = '';
+    statusError.value = "";
     statusForm.clearErrors();
-    notice.value = '';
+    notice.value = "";
     editing.value = true;
     await nextTick();
     editorHeading.value?.focus();
@@ -85,9 +129,12 @@ function reconcileClimb(saved) {
     const list = climbs.value;
     if (!list) return;
 
-    const belongsInList = Boolean(saved.retired_at) === (filter.value === 'retired');
+    const belongsInList =
+        Boolean(saved.retired_at) === (filters.status === "retired");
     if (belongsInList) {
-        list.data = list.data.map((climb) => climb.id === saved.id ? { ...climb, ...saved } : climb);
+        list.data = list.data.map((climb) =>
+            climb.id === saved.id ? { ...climb, ...saved } : climb,
+        );
     } else {
         list.data = list.data.filter((climb) => climb.id !== saved.id);
     }
@@ -95,32 +142,38 @@ function reconcileClimb(saved) {
 
 async function climbSaved(saved) {
     const adding = selectedClimb.value === null;
-    notice.value = adding ? 'Climb added.' : 'Climb updated.';
+    // If the climb was added, switch to the active climbs list and clear any filters that would hide it.
+    const page = adding ? 1 : climbs.value?.current_page;
+    notice.value = adding ? "Climb added." : "Climb updated.";
 
-    if (adding) {
-        filter.value = 'active';
+    if (adding)
+        Object.assign(filters, { status: "active", grade: "", colour: "" });
+
+    if (adding || hasDetailFilters.value) {
         climbs.value = null;
     } else {
         reconcileClimb(saved);
     }
 
     await closeEditor();
-    await loadClimbs(adding ? 1 : climbs.value?.current_page);
+    await loadClimbs(page, { refreshFilters: true });
 }
 
 async function changeClimbStatus(climb) {
     if (!props.canManage || busy.value) return;
 
-    statusError.value = '';
+    statusError.value = "";
     statusForm.clearErrors();
-    notice.value = '';
+    notice.value = "";
     statusForm.retired = !climb.retired_at;
 
     try {
         const saved = await statusForm.patch(`/api/climbs/${climb.id}`);
         if (!active || !saved) return;
 
-        notice.value = saved.retired_at ? 'Climb retired.' : 'Climb reactivated.';
+        notice.value = saved.retired_at
+            ? "Climb retired."
+            : "Climb reactivated.";
         // Keep the list accurate if the refresh fails after the status has been saved.
         reconcileClimb(saved);
         heading.value?.focus({ preventScroll: true });
@@ -129,18 +182,22 @@ async function changeClimbStatus(climb) {
         if (!active) return;
 
         const messages = {
-            401: 'Sign in again to manage climbs.',
-            403: 'You do not have permission to manage climbs at this gym.',
-            404: 'This climb is no longer available.',
-            409: 'Verify your email before managing climbs.',
-            419: 'Your session expired. Refresh the page and try again.',
+            401: "Sign in again to manage climbs.",
+            403: "You do not have permission to manage climbs at this gym.",
+            404: "This climb is no longer available.",
+            409: "Verify your email before managing climbs.",
+            419: "Your session expired. Refresh the page and try again.",
         };
-        statusError.value = messages[exception.response?.status] ?? 'Could not change the climb status. Try again.';
+        statusError.value =
+            messages[exception.response?.status] ??
+            "Could not change the climb status. Try again.";
     }
 }
 
 function climbLabel(climb) {
-    return [climb.grade, climb.colour, `#${climb.id}`].filter(Boolean).join(' ');
+    return [climb.grade, climb.colour, `#${climb.id}`]
+        .filter(Boolean)
+        .join(" ");
 }
 
 onMounted(() => loadClimbs());
@@ -152,42 +209,166 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <section id="gym-climbs" class="gym-climbs" aria-labelledby="gym-climb-heading">
+    <section
+        id="gym-climbs"
+        class="gym-climbs"
+        aria-labelledby="gym-climb-heading"
+    >
         <div class="climb-heading">
-            <h2 id="gym-climb-heading" ref="heading" tabindex="-1">{{ filter === 'active' ? 'Active climbs' : 'Retired climbs' }}</h2>
-            <button v-if="canManage && !editing" type="button" class="add-climb" :disabled="busy" @click="openEditor($event)">Add climb</button>
+            <h2 id="gym-climb-heading" ref="heading" tabindex="-1">
+                {{
+                    filters.status === "active"
+                        ? "Active climbs"
+                        : "Retired climbs"
+                }}
+            </h2>
+            <button
+                v-if="canManage && !editing"
+                type="button"
+                class="add-climb"
+                :disabled="busy"
+                @click="openEditor($event)"
+            >
+                Add climb
+            </button>
         </div>
 
-        <div v-if="canManage" class="climb-filters" role="group" aria-label="Climb status">
-            <button type="button" :aria-pressed="filter === 'active'" :disabled="busy" @click="showClimbs('active')">Active</button>
-            <button type="button" :aria-pressed="filter === 'retired'" :disabled="busy" @click="showClimbs('retired')">Retired</button>
+        <div class="climb-filters" role="group" aria-label="Climb status">
+            <button
+                type="button"
+                :aria-pressed="filters.status === 'active'"
+                :disabled="busy"
+                @click="applyFilters({ status: 'active' })"
+            >
+                Active
+            </button>
+            <button
+                type="button"
+                :aria-pressed="filters.status === 'retired'"
+                :disabled="busy"
+                @click="applyFilters({ status: 'retired' })"
+            >
+                Retired
+            </button>
         </div>
 
-        <section v-if="editing" class="climb-editor" aria-labelledby="climb-edit-heading">
-            <h3 id="climb-edit-heading" ref="editorHeading" tabindex="-1">{{ selectedClimb ? `Edit climb #${selectedClimb.id}` : 'Add a climb' }}</h3>
-            <GymClimbForm :gym-id="gymId" :climb="selectedClimb" @saved="climbSaved" @cancel="closeEditor" />
+        <div
+            class="climb-filter-fields"
+            role="group"
+            aria-label="Filter climbs"
+        >
+            <div>
+                <label for="gym-climb-grade">Grade</label>
+                <select
+                    id="gym-climb-grade"
+                    :value="filters.grade"
+                    :disabled="busy || !filterOptions"
+                    @change="applyFilters({ grade: $event.target.value })"
+                >
+                    <option value="">Any grade</option>
+                    <option v-for="grade in grades" :key="grade" :value="grade">
+                        {{ grade }}
+                    </option>
+                </select>
+            </div>
+            <div>
+                <label for="gym-climb-colour">Hold colour</label>
+                <select
+                    id="gym-climb-colour"
+                    :value="filters.colour"
+                    :disabled="busy || !filterOptions"
+                    @change="applyFilters({ colour: $event.target.value })"
+                >
+                    <option value="">Any colour</option>
+                    <option
+                        v-for="colour in colours"
+                        :key="colour"
+                        :value="colour"
+                    >
+                        {{ colour }}
+                    </option>
+                </select>
+            </div>
+            <button
+                v-if="hasDetailFilters"
+                type="button"
+                :disabled="busy"
+                @click="applyFilters({ grade: '', colour: '' })"
+            >
+                Clear filters
+            </button>
+        </div>
+
+        <section
+            v-if="editing"
+            class="climb-editor"
+            aria-labelledby="climb-edit-heading"
+        >
+            <h3 id="climb-edit-heading" ref="editorHeading" tabindex="-1">
+                {{
+                    selectedClimb
+                        ? `Edit climb #${selectedClimb.id}`
+                        : "Add a climb"
+                }}
+            </h3>
+            <GymClimbForm
+                :gym-id="gymId"
+                :climb="selectedClimb"
+                @saved="climbSaved"
+                @cancel="closeEditor"
+            />
         </section>
 
-        <p v-if="statusForm.processing || notice" class="climb-state" role="status">{{ statusForm.processing ? 'Updating climb…' : notice }}</p>
-        <p v-if="statusError || statusForm.errors.retired" class="climb-error" role="alert">{{ statusError || statusForm.errors.retired }}</p>
+        <p
+            v-if="statusForm.processing || notice"
+            class="climb-state"
+            role="status"
+        >
+            {{ statusForm.processing ? "Updating climb…" : notice }}
+        </p>
+        <p
+            v-if="statusError || statusForm.errors.retired"
+            class="climb-error"
+            role="alert"
+        >
+            {{ statusError || statusForm.errors.retired }}
+        </p>
 
         <ul v-if="climbs?.data.length" class="climb-list">
             <li v-for="climb in climbs.data" :key="climb.id">
                 <div class="climb-details">
-                    <span class="climb-grade" :title="climb.grade_system">{{ climb.grade }}</span>
-                    <span v-if="climb.colour" class="climb-colour">{{ climb.colour }}</span>
-                    <span v-if="canManage" class="climb-reference">{{ climb.grade_system }} · #{{ climb.id }}</span>
+                    <span class="climb-grade" :title="climb.grade_system">{{
+                        climb.grade
+                    }}</span>
+                    <span v-if="climb.colour" class="climb-colour">{{
+                        climb.colour
+                    }}</span>
+                    <span v-if="canManage" class="climb-reference"
+                        >{{ climb.grade_system }} · #{{ climb.id }}</span
+                    >
                 </div>
                 <div class="climb-row-actions">
-                    <span class="climb-post-count">{{ climb.posts_count }} {{ climb.posts_count === 1 ? 'post' : 'posts' }}</span>
+                    <span class="climb-post-count"
+                        >{{ climb.posts_count }}
+                        {{ climb.posts_count === 1 ? "post" : "posts" }}</span
+                    >
                     <template v-if="canManage">
-                        <button type="button" :aria-label="`Edit ${climbLabel(climb)}`" :disabled="busy" @click="openEditor($event, climb)">Edit</button>
+                        <button
+                            type="button"
+                            :aria-label="`Edit ${climbLabel(climb)}`"
+                            :disabled="busy"
+                            @click="openEditor($event, climb)"
+                        >
+                            Edit
+                        </button>
                         <button
                             type="button"
                             :aria-label="`${climb.retired_at ? 'Reactivate' : 'Retire'} ${climbLabel(climb)}`"
                             :disabled="busy"
                             @click="changeClimbStatus(climb)"
-                        >{{ climb.retired_at ? 'Reactivate' : 'Retire' }}</button>
+                        >
+                            {{ climb.retired_at ? "Reactivate" : "Retire" }}
+                        </button>
                     </template>
                 </div>
             </li>
@@ -195,15 +376,57 @@ onBeforeUnmount(() => {
 
         <div v-if="error" class="climb-load-error">
             <p class="climb-error" role="alert">{{ error }}</p>
-            <button type="button" :disabled="busy" @click="loadClimbs(requestedPage)">Try again</button>
+            <button
+                type="button"
+                :disabled="busy"
+                @click="loadClimbs(requestedPage)"
+            >
+                Try again
+            </button>
         </div>
-        <p v-else-if="!climbs || request.processing" class="climb-state" role="status">Loading climbs…</p>
-        <p v-else-if="!climbs.data.length" class="climb-state">{{ filter === 'active' ? 'No active climbs yet.' : 'No retired climbs yet.' }}</p>
+        <p
+            v-else-if="!climbs || request.processing"
+            class="climb-state"
+            role="status"
+        >
+            Loading climbs…
+        </p>
+        <p v-else-if="!climbs.data.length" class="climb-state">
+            {{
+                hasDetailFilters
+                    ? "No climbs match those filters."
+                    : filters.status === "active"
+                      ? "No active climbs yet."
+                      : "No retired climbs yet."
+            }}
+        </p>
 
-        <nav v-if="climbs?.last_page > 1" class="climb-pagination" aria-label="Climb pages">
-            <button type="button" :disabled="busy || climbs.current_page === 1" @click="loadClimbs(climbs.current_page - 1, true)">Previous</button>
-            <span aria-live="polite">{{ climbs.current_page }} of {{ climbs.last_page }}</span>
-            <button type="button" :disabled="busy || climbs.current_page === climbs.last_page" @click="loadClimbs(climbs.current_page + 1, true)">Next</button>
+        <nav
+            v-if="climbs?.last_page > 1"
+            class="climb-pagination"
+            aria-label="Climb pages"
+        >
+            <button
+                type="button"
+                :disabled="busy || climbs.current_page === 1"
+                @click="
+                    loadClimbs(climbs.current_page - 1, { focusHeading: true })
+                "
+            >
+                Previous
+            </button>
+            <span aria-live="polite"
+                >{{ climbs.current_page }} of {{ climbs.last_page }}</span
+            >
+            <button
+                type="button"
+                :disabled="busy || climbs.current_page === climbs.last_page"
+                @click="
+                    loadClimbs(climbs.current_page + 1, { focusHeading: true })
+                "
+            >
+                Next
+            </button>
         </nav>
     </section>
 </template>
@@ -329,7 +552,11 @@ onBeforeUnmount(() => {
 }
 
 .gym-climbs .add-climb:enabled:hover {
-    background: color-mix(in srgb, var(--route-tape) 90%, var(--route-tape-ink));
+    background: color-mix(
+        in srgb,
+        var(--route-tape) 90%,
+        var(--route-tape-ink)
+    );
     text-decoration: none;
 }
 
@@ -338,9 +565,44 @@ onBeforeUnmount(() => {
     padding-inline: 8px;
 }
 
-.climb-filters button[aria-pressed='true'] {
+.climb-filters button[aria-pressed="true"] {
     background: var(--plywood);
     color: var(--graphite);
+}
+
+.climb-filter-fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 8px 12px;
+}
+
+.climb-filter-fields > div {
+    display: grid;
+    min-width: 0;
+    flex: 0 1 144px;
+    gap: 4px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.climb-filter-fields select {
+    width: 100%;
+    min-height: 44px;
+    padding-inline: 8px;
+    border: 1px solid var(--control-border);
+    border-radius: 6px;
+    background: var(--control-fill);
+    font-weight: 400;
+}
+
+.climb-filter-fields select:focus-visible {
+    outline: 2px solid var(--route-ink);
+    outline-offset: 4px;
+}
+
+.climb-filter-fields select:disabled {
+    opacity: 0.65;
 }
 
 .climb-error {

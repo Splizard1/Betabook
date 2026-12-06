@@ -22,6 +22,16 @@ Route::get('/members/{member}', function (Request $request, string $member) {
     ->whereNumber('member')
     ->name('members.show');
 
+Route::get('/climb-log', function (Request $request) {
+    if (! $request->user()) {
+        return redirect()->guest(route('login.create'));
+    }
+
+    Inertia::encryptHistory();
+
+    return Inertia::render('ClimbLog', ['today' => now()->toDateString()]);
+})->middleware(HandleInertiaRequests::class)->name('climb-log');
+
 Route::get('/gyms', function (Request $request) {
     Inertia::encryptHistory($request->user() !== null);
 

@@ -5,6 +5,7 @@ import { computed, onBeforeUnmount, ref, useId } from 'vue';
 const props = defineProps({
     disabled: Boolean,
     gymOnly: Boolean,
+    climbRequired: Boolean,
     postcodeSearch: Boolean,
     initialGym: { type: Object, default: null },
     initialClimb: { type: Object, default: null },
@@ -143,9 +144,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <details class="climb-picker" @toggle="openPicker">
+    <details class="climb-picker" :open="climbRequired || undefined" @toggle="openPicker">
         <summary>
-            {{ gym ? gymLabel(gym) : gymOnly ? 'Choose a gym' : 'Tag a gym' }}
+            {{ gym ? gymLabel(gym) : gymOnly || climbRequired ? 'Choose a gym' : 'Tag a gym' }}
         </summary>
         <div class="climb-fields">
             <div v-if="postcodeSearch" class="gym-search-modes" role="group" aria-label="Find a gym by">
@@ -206,7 +207,7 @@ onBeforeUnmount(() => {
             >Load more gyms</button>
 
             <template v-if="gym && !gymOnly">
-                <label :for="`${id}-climb`">Climb (optional)</label>
+                <label :for="`${id}-climb`">{{ climbRequired ? 'Climb' : 'Climb (optional)' }}</label>
                 <select :id="`${id}-climb`" v-model="climbId" :disabled="disabled || climbRequest.processing">
                     <option :value="null">{{ climbId ? 'No climb' : 'Choose a climb' }}</option>
                     <option v-if="pinnedClimb" :value="pinnedClimb.id">{{ climbLabel(pinnedClimb) }}</option>

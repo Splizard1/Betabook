@@ -10,6 +10,7 @@ use App\Http\Controllers\GymController;
 use App\Http\Controllers\GymFollowController;
 use App\Http\Controllers\GymPostController;
 use App\Http\Controllers\GymRequestController;
+use App\Http\Controllers\NearbyGymController;
 use App\Http\Controllers\PostCommentController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\PostLikeController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\UserPostController;
 use App\Http\Controllers\UserProfileController;
 use Illuminate\Support\Facades\Route;
 
+Route::get('/gyms/nearby', NearbyGymController::class)->middleware('throttle:30,1');
 Route::apiResource('gyms', GymController::class)->only(['index', 'show']);
 Route::apiResource('climbs', ClimbController::class)->only(['index', 'show']);
 Route::get('/climbs/{climb}/posts', [ClimbPostController::class, 'index']);

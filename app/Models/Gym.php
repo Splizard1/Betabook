@@ -4,13 +4,15 @@ namespace App\Models;
 
 use Database\Factories\GymFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'city', 'address', 'website'])]
+#[Fillable(['name', 'city', 'address', 'website', 'postcode', 'latitude', 'longitude'])]
+#[Hidden(['latitude', 'longitude'])]
 class Gym extends Model
 {
     /** @use HasFactory<GymFactory> */

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreGymRequest;
 use App\Models\Gym;
 use App\Models\GymRequest;
+use App\Services\PostcodeLookup;
 use App\Services\ReviewGymRequest;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -42,12 +43,18 @@ class GymRequestController extends Controller
         return $query->latest('id')->paginate(20)->withQueryString();
     }
 
-    public function store(StoreGymRequest $request): JsonResponse
+    public function store(StoreGymRequest $request, PostcodeLookup $postcodes): JsonResponse
     {
+        $details = $request->safe()->only(['name', 'city', 'address', 'website']);
+
+        if ($request->validated('postcode') !== null) {
+            $details += $postcodes->lookup($request->validated('postcode'));
+        }
+
         $gymRequest = GymRequest::create([
             'type' => GymRequest::CREATE,
             'requester_id' => $request->user()->id,
-            'gym_details' => $request->safe()->only(['name', 'city', 'address', 'website']),
+            'gym_details' => $details,
             'reason' => $request->validated('reason'),
         ]);
 

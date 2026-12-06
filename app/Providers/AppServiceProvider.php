@@ -3,10 +3,13 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Services\PostcodeLookup;
+use App\Services\PostcodesIoClient;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -15,7 +18,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(PostcodeLookup::class, PostcodesIoClient::class);
     }
 
     /**
@@ -23,7 +26,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        VerifyEmail::createUrlUsing(fn (User $user): string => URL::temporarySignedRoute(
+        VerifyEmail::createUrlUsing(fn(User $user): string => URL::temporarySignedRoute(
             'verification.verify',
             now()->addMinutes(config('auth.verification.expire', 60)),
             [
@@ -34,7 +37,7 @@ class AppServiceProvider extends ServiceProvider
         ));
 
         ResetPassword::createUrlUsing(function (object $notifiable, string $token): string {
-            return rtrim(config('app.frontend_url'), '/').'/password-reset/'.$token.'?'.http_build_query(
+            return rtrim(config('app.frontend_url'), '/') . '/password-reset/' . $token . '?' . http_build_query(
                 ['email' => $notifiable->getEmailForPasswordReset()],
                 '',
                 '&',

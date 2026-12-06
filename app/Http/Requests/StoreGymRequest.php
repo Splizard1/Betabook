@@ -19,6 +19,7 @@ class StoreGymRequest extends FormRequest
             'city' => ['required', 'string', 'max:255'],
             'address' => ['nullable', 'string', 'max:255'],
             'website' => ['nullable', 'url:http,https', 'max:255'],
+            'postcode' => ['nullable', 'string', 'max:20'],
             'reason' => ['nullable', 'string', 'max:2000'],
             'owner_id' => ['missing'],
         ];

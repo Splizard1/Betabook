@@ -21,10 +21,20 @@ Route::get('/members/{member}', function (Request $request, string $member) {
     ->whereNumber('member')
     ->name('members.show');
 
-Route::get('/gyms/{gym}', function (Request $request, Gym $gym) {
+Route::get('/gyms', function (Request $request) {
     Inertia::encryptHistory($request->user() !== null);
 
-    return Inertia::render('GymPage', ['gym' => $gym->only(['id', 'name', 'city', 'address', 'website'])]);
+    return Inertia::render('GymDiscovery');
+})->middleware(HandleInertiaRequests::class)->name('gyms.discovery');
+
+Route::get('/gyms/{gym}', function (Request $request, Gym $gym) {
+    $user = $request->user();
+    Inertia::encryptHistory($user !== null);
+
+    return Inertia::render('GymPage', [
+        'gym' => $gym->only(['id', 'name', 'city', 'address', 'website', 'postcode']),
+        'canEditPostcode' => $user?->hasVerifiedEmail() && $user->can('update', $gym),
+    ]);
 })->middleware(HandleInertiaRequests::class)
     ->whereNumber('gym')
     ->name('gyms.page');

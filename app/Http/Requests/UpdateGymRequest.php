@@ -18,6 +18,7 @@ class UpdateGymRequest extends FormRequest
             'city' => ['sometimes', 'required', 'string', 'max:255'],
             'address' => ['sometimes', 'nullable', 'string', 'max:255'],
             'website' => ['sometimes', 'nullable', 'url:http,https', 'max:255'],
+            'postcode' => ['sometimes', 'nullable', 'string', 'max:20'],
             'owner_id' => ['missing'],
         ];
     }

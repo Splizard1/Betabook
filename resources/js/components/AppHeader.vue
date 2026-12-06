@@ -48,6 +48,7 @@ function signOut() {
             </button>
             <nav aria-label="Main navigation">
                 <Link href="/" :aria-current="page.component === 'PublicFeed' ? 'page' : undefined">Feed</Link>
+                <Link href="/gyms" :aria-current="page.component === 'GymDiscovery' ? 'page' : undefined">Gyms</Link>
             </nav>
             <div class="account" role="group" aria-label="Account">
                 <template v-if="user">
@@ -100,6 +101,11 @@ function signOut() {
 .site-header a:hover,
 .site-header button:hover:enabled {
     color: var(--route-ink);
+}
+
+.site-header nav {
+    display: flex;
+    gap: 16px;
 }
 
 .site-header a[aria-current='page'] {

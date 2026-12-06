@@ -2,10 +2,12 @@
 import { Head, useHttp } from '@inertiajs/vue3';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import AppHeader from '../components/AppHeader.vue';
+import GymPostcodeEditor from '../components/GymPostcodeEditor.vue';
 import PostList from '../components/PostList.vue';
 
 const props = defineProps({
     gym: { type: Object, required: true },
+    canEditPostcode: Boolean,
 });
 
 const section = ref('climbs');
@@ -13,6 +15,7 @@ const postsOpened = ref(false);
 const climbs = ref(null);
 const climbHeading = ref(null);
 const climbError = ref(false);
+const gymPostcode = ref(props.gym.postcode);
 const request = useHttp();
 const website = computed(() => /^https?:\/\//i.test(props.gym.website) ? props.gym.website : null);
 let requestedPage = 1;
@@ -52,9 +55,10 @@ onBeforeUnmount(() => request.cancel());
     <main class="page-width gym-page">
         <header class="gym-header">
             <h1>{{ gym.name }}</h1>
-            <p v-if="gym.city" class="gym-city">{{ gym.city }}</p>
+            <p v-if="gym.city || gymPostcode" class="gym-city">{{ [gym.city, gymPostcode].filter(Boolean).join(' · ') }}</p>
             <p v-if="gym.address && gym.address !== gym.city" class="gym-address">{{ gym.address }}</p>
             <a v-if="website" :href="website" class="gym-website" target="_blank" rel="noopener noreferrer">Gym website</a>
+            <GymPostcodeEditor v-if="canEditPostcode" :gym-id="gym.id" :postcode="gymPostcode" @saved="gymPostcode = $event" />
         </header>
 
         <div class="gym-sections" role="group" aria-label="Gym sections">

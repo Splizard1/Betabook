@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdateGymRequest;
 use App\Models\Gym;
+use App\Services\PostcodeLookup;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -56,12 +57,21 @@ class GymController extends Controller
         return response()->json($this->withOwnership($gym));
     }
 
-    public function update(UpdateGymRequest $request, Gym $gym): JsonResponse
+    public function update(UpdateGymRequest $request, Gym $gym, PostcodeLookup $postcodes): JsonResponse
     {
-        $gym = DB::transaction(function () use ($request, $gym): Gym {
+        $details = $request->validated();
+
+        if (array_key_exists('postcode', $details)) {
+            $location = $details['postcode'] === null
+                ? ['postcode' => null, 'latitude' => null, 'longitude' => null]
+                : $postcodes->lookup($details['postcode']);
+            $details = array_replace($details, $location);
+        }
+
+        $gym = DB::transaction(function () use ($details, $gym): Gym {
             $gym = Gym::query()->lockForUpdate()->findOrFail($gym->id);
             Gate::authorize('update', $gym);
-            $gym->update($request->validated());
+            $gym->update($details);
 
             return $gym;
         }, 3);

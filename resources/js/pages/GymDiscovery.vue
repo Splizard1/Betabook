@@ -13,6 +13,7 @@ const distanceFormat = new Intl.NumberFormat("en-GB", {
     maximumFractionDigits: 1,
 });
 
+// Select the search mode (name/city or postcode) and reset the search state.
 function selectMode(value) {
     if (mode.value === value) return;
 
@@ -22,6 +23,7 @@ function selectMode(value) {
     request.clearErrors();
 }
 
+// Load gyms from the API, applying the given filter and page number.
 async function loadGyms(filter, page = 1) {
     if (request.processing) return;
 

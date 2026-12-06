@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+// Controller for finding gyms near a given postcode.
 class NearbyGymController extends Controller
 {
     private const RADIUS_MILES = 100;
@@ -22,6 +23,7 @@ class NearbyGymController extends Controller
             . ' + COS(RADIANS(?)) * COS(RADIANS(latitude)) * POWER(SIN(RADIANS(longitude - ?) / 2), 2)))';
         $coordinates = [$origin['latitude'], $origin['latitude'], $origin['longitude']];
 
+        // Query gyms within the specified radius, calculating distance and ordering by it.
         $gyms = Gym::query()
             ->select(['id', 'name', 'city', 'address', 'postcode'])
             ->selectRaw($distance . ' as distance_miles', $coordinates)

@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 
+// Service provider for application services, including binding the PostcodeLookup interface to its implementation.
 class AppServiceProvider extends ServiceProvider
 {
     /**

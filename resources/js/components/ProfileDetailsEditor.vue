@@ -201,6 +201,7 @@ onBeforeUnmount(() => form.cancel());
                 :initial-gym="mainGym"
                 :disabled="form.processing"
                 gym-only
+                postcode-search
                 @update:gym-id="form.clearErrors('main_gym_id')"
             />
             <p v-if="form.errors.main_gym_id" class="profile-form-error" role="alert">

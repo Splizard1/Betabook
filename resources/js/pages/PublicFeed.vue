@@ -1,11 +1,5 @@
 <script setup>
-import {
-    Head,
-    Link,
-    router,
-    usePage,
-    useRemember,
-} from "@inertiajs/vue3";
+import { Head, Link, router, usePage, useRemember } from "@inertiajs/vue3";
 import { computed, nextTick, onUnmounted, ref } from "vue";
 import climbingWall from "../../images/climbing-wall.jpg";
 import AppHeader from "../components/AppHeader.vue";
@@ -14,8 +8,10 @@ import PostCard from "../components/PostCard.vue";
 import PostDialog from "../components/PostDialog.vue";
 import { usePostActivity } from "../usePostActivity.js";
 
+// Props passed from the server are reactive, but we want to treat them as immutable for this component.
 const props = defineProps({
     posts: { type: Object, required: true },
+    feedMode: { type: String, default: "all" },
     activePost: { type: Object, default: null },
     postOpenedFromFeed: { type: Boolean, default: false },
 });
@@ -68,10 +64,22 @@ const stopRefreshingLikes = router.on("success", ({ detail }) => {
     const current = detail.page.props;
     if (detail.page.component !== "PublicFeed") return;
 
-    syncPosts([...current.posts.data, current.activePost], current.auth?.user?.id);
+    syncPosts(
+        [...current.posts.data, current.activePost],
+        current.auth?.user?.id,
+    );
 });
 
 onUnmounted(stopRefreshingLikes);
+
+// Refresh the feed when the user changes, so that the following feed is accurate.
+function feedUrl(pageNumber = 1, path = "/") {
+    const query = new URLSearchParams();
+    if (props.feedMode === "following") query.set("feed", "following");
+    if (pageNumber > 1) query.set("page", pageNumber);
+
+    return query.size ? `${path}?${query}` : path;
+}
 
 function openComposer() {
     postMessage.value = "";
@@ -109,7 +117,7 @@ function postPublished(post) {
     if (props.posts.current_page === 1) {
         router.reload(refresh);
     } else {
-        router.visit("/#recent-posts", {
+        router.visit(`${feedUrl()}#recent-posts`, {
             ...refresh,
             async: true,
             preserveState: true,
@@ -129,7 +137,7 @@ function openPost(event, post) {
 
     event.preventDefault();
     router.push({
-        url: `/posts/${post.id}`,
+        url: feedUrl(props.posts.current_page, `/posts/${post.id}`),
         props: (current) => ({
             ...current,
             activePost: post,
@@ -159,10 +167,7 @@ function closePost() {
     }
 
     router.replace({
-        url:
-            props.posts.current_page > 1
-                ? `/?page=${props.posts.current_page}`
-                : "/",
+        url: feedUrl(props.posts.current_page),
         props: (current) => ({ ...current, activePost: null }),
         preserveState: true,
         preserveScroll: true,
@@ -187,7 +192,7 @@ async function deletePost(postId) {
     );
     const feedPage = Math.min(previousPage, lastPage);
     router.replace({
-        url: feedPage > 1 ? `/?page=${feedPage}#recent-posts` : "/",
+        url: `${feedUrl(feedPage)}${feedPage > 1 ? "#recent-posts" : ""}`,
         props: (current) => ({
             ...current,
             activePost: null,
@@ -203,7 +208,6 @@ async function deletePost(postId) {
         },
     });
 }
-
 </script>
 
 <template>
@@ -272,6 +276,23 @@ async function deletePost(postId) {
                 </div>
             </div>
 
+            <nav v-if="user" class="feed-switch" aria-label="Feed view">
+                <Link
+                    href="/#recent-posts"
+                    :aria-current="feedMode === 'all' ? 'true' : undefined"
+                    preserve-state
+                    >All posts</Link
+                >
+                <Link
+                    href="/?feed=following#recent-posts"
+                    :aria-current="
+                        feedMode === 'following' ? 'true' : undefined
+                    "
+                    preserve-state
+                    >Following</Link
+                >
+            </nav>
+
             <PostComposer
                 v-if="user?.emailVerified"
                 :open="composerOpen"
@@ -300,11 +321,21 @@ async function deletePost(postId) {
                     {{
                         posts.total
                             ? "No posts on this page."
-                            : "No public posts yet."
+                            : feedMode === "following"
+                              ? "No posts in your following feed yet."
+                              : "No public posts yet."
                     }}
                 </p>
-                <Link v-if="posts.current_page > 1" href="/#recent-posts"
+                <Link
+                    v-if="posts.current_page > 1"
+                    :href="`${feedUrl()}#recent-posts`"
                     >Back to recent posts</Link
+                >
+                <Link
+                    v-else-if="feedMode === 'following'"
+                    href="/#recent-posts"
+                    preserve-state
+                    >Browse all posts</Link
                 >
             </div>
 
@@ -457,6 +488,33 @@ async function deletePost(postId) {
     flex-wrap: wrap;
     align-items: center;
     gap: 12px;
+}
+
+.feed-switch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    margin-bottom: 12px;
+}
+
+.feed-switch a {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    padding-inline: 12px;
+    border-radius: 6px;
+    color: var(--pencil);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.feed-switch a:hover {
+    color: var(--route-ink);
+}
+
+.feed-switch a[aria-current="true"] {
+    background: var(--plywood);
+    color: var(--graphite);
 }
 
 .new-post-button,

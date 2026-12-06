@@ -15,10 +15,20 @@ class PublicFeedController extends Controller
         Inertia::encryptHistory($viewer !== null);
 
         $posts = Post::query()->forPublicFeed($viewer);
+        // A shared post link can open any public post, regardless of the chosen feed.
         $activePost = $post === null ? null : (clone $posts)->findOrFail($post);
+        $feedMode = 'all';
+
+        if ($viewer !== null && $request->query('feed') === 'following') {
+            $posts->forFollowing($viewer);
+            $feedMode = 'following';
+        }
 
         return Inertia::render('PublicFeed', [
-            'posts' => fn () => $posts->paginate(10)->withPath(route('home', absolute: false)),
+            'posts' => fn () => $posts->paginate(10)
+                ->withPath(route('home', absolute: false))
+                ->appends($feedMode === 'following' ? ['feed' => 'following'] : []),
+            'feedMode' => $feedMode,
             'activePost' => $activePost,
         ]);
     }

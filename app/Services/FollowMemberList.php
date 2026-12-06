@@ -16,7 +16,7 @@ class FollowMemberList
             ->with('profile:id,user_id,profile_picture_path')
             ->orderByPivotDesc('id')
             ->simplePaginate(20, ['users.id', 'users.name'])
-            ->through(fn(User $member): array => [
+            ->through(fn (User $member): array => [
                 'id' => $member->id,
                 'name' => $member->name,
                 'profile_picture_url' => $member->profile?->profile_picture_url,

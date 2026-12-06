@@ -11,7 +11,7 @@ use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Support\Facades\Route;
 
-// Authentication routes 
+// Authentication routes
 Route::get('/login', [AuthenticatedSessionController::class, 'create'])
     ->middleware([HandleInertiaRequests::class, 'guest'])
     ->name('login.create');

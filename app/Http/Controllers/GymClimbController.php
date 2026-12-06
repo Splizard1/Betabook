@@ -7,7 +7,6 @@ use App\Models\Gym;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\JsonResponse;
 
-
 class GymClimbController extends Controller
 {
     public function index(ListClimbsRequest $request, Gym $gym): LengthAwarePaginator|JsonResponse
@@ -22,7 +21,7 @@ class GymClimbController extends Controller
             ->withQueryString();
 
         // If the request does not ask for filters, return only the climbs.
-        if (!$request->boolean('include_filters')) {
+        if (! $request->boolean('include_filters')) {
             return $climbs;
         }
 

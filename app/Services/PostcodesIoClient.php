@@ -12,13 +12,13 @@ class PostcodesIoClient implements PostcodeLookup
     {
         $postcode = strtoupper(preg_replace('/\s+/', '', $postcode));
 
-        if (!preg_match('/\A(?:[A-Z]{1,2}[0-9][0-9A-Z]?|GIR)[0-9][A-Z]{2}\z/', $postcode)) {
+        if (! preg_match('/\A(?:[A-Z]{1,2}[0-9][0-9A-Z]?|GIR)[0-9][A-Z]{2}\z/', $postcode)) {
             throw ValidationException::withMessages(['postcode' => 'Enter a full UK postcode.']);
         }
 
         try {
             $response = Http::acceptJson()->connectTimeout(2)->timeout(5)
-                ->get('https://api.postcodes.io/postcodes/' . $postcode);
+                ->get('https://api.postcodes.io/postcodes/'.$postcode);
         } catch (ConnectionException) {
             abort(503, 'Postcode lookup is temporarily unavailable. Try again shortly.');
         }
@@ -32,7 +32,7 @@ class PostcodesIoClient implements PostcodeLookup
         $location = $response->json('result');
         abort_unless(is_string($location['postcode'] ?? null), 503, 'Postcode lookup is temporarily unavailable. Try again shortly.');
 
-        if (!is_numeric($location['latitude'] ?? null) || !is_numeric($location['longitude'] ?? null)) {
+        if (! is_numeric($location['latitude'] ?? null) || ! is_numeric($location['longitude'] ?? null)) {
             throw ValidationException::withMessages(['postcode' => 'This postcode has no location for distance search.']);
         }
 

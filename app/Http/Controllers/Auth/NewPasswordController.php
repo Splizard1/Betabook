@@ -65,7 +65,7 @@ class NewPasswordController extends Controller
                 'email' => [
                     $request->inertia()
                     ? 'This reset link is invalid or has expired. Request a new link.'
-                    : __($status)
+                    : __($status),
                 ],
             ]);
         }

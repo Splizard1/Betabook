@@ -168,7 +168,7 @@ class PostController extends Controller
     private function mediaRules(): array
     {
         return [
-            'photos' => ['sometimes', 'array', 'list', 'max:' . self::MAX_PHOTOS],
+            'photos' => ['sometimes', 'array', 'list', 'max:'.self::MAX_PHOTOS],
             'photos.*' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'video' => ['bail', 'nullable', 'file', 'mimetypes:video/mp4,video/webm', 'max:51200'],
         ];
@@ -194,8 +194,8 @@ class PostController extends Controller
             $source = $video->getPathname();
             $details = app(VideoInspector::class)->inspect($source);
 
-            // Prepare HDR playback before opening the database transaction. 
-            //(wierd glitch causing HDr to be overexposed)
+            // Prepare HDR playback before opening the database transaction.
+            // (wierd glitch causing HDr to be overexposed)
             $uploads[] = [
                 'file' => $video,
                 'type' => 'video',
@@ -232,7 +232,7 @@ class PostController extends Controller
 
         if ($keptMedia->where('type', 'image')->count() + count($validated['photos'] ?? []) > self::MAX_PHOTOS) {
             throw ValidationException::withMessages([
-                'photos' => 'A post can have at most ' . self::MAX_PHOTOS . ' photos.',
+                'photos' => 'A post can have at most '.self::MAX_PHOTOS.' photos.',
             ]);
         }
 
@@ -274,7 +274,7 @@ class PostController extends Controller
             if (isset($upload['playback'])) {
                 $playbackPath = $media->playbackPath();
                 $storedPaths[] = $playbackPath;
-                if (!Storage::disk('public')->put($playbackPath, $upload['playback'], 'public')) {
+                if (! Storage::disk('public')->put($playbackPath, $upload['playback'], 'public')) {
                     throw new RuntimeException('Unable to store the video playback copy.');
                 }
             }

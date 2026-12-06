@@ -50,29 +50,29 @@ class Post extends Model
         $query->where(function (Builder $posts) use ($viewer, $followedUsers, $followedGyms): void {
             $posts->where('user_id', $viewer->id)
                 ->orWhereIn('user_id', $followedUsers)
-                ->orWhere(fn(Builder $atGyms) => $atGyms->atGyms($followedGyms));
+                ->orWhere(fn (Builder $atGyms) => $atGyms->atGyms($followedGyms));
         });
     }
 
     #[Scope]
     protected function atGyms(Builder $query, array|QueryBuilder $gymIds): void
     {
-        $query->where(fn(Builder $posts) => $posts->whereIn('gym_id', $gymIds)
-            ->orWhereHas('climb', fn(Builder $climbs) => $climbs->whereIn('gym_id', $gymIds)));
+        $query->where(fn (Builder $posts) => $posts->whereIn('gym_id', $gymIds)
+            ->orWhereHas('climb', fn (Builder $climbs) => $climbs->whereIn('gym_id', $gymIds)));
     }
 
     #[Scope]
     protected function withLikedByMe(Builder $query, ?User $viewer): void
     {
         $query->withExists([
-            'likes as liked_by_me' => fn(Builder $likes): Builder => $likes->where('user_id', $viewer?->id),
+            'likes as liked_by_me' => fn (Builder $likes): Builder => $likes->where('user_id', $viewer?->id),
         ]);
     }
 
     public function loadLikedByMe(?User $viewer): static
     {
         return $this->loadExists([
-            'likes as liked_by_me' => fn(Builder $likes): Builder => $likes->where('user_id', $viewer?->id),
+            'likes as liked_by_me' => fn (Builder $likes): Builder => $likes->where('user_id', $viewer?->id),
         ]);
     }
 

@@ -24,7 +24,7 @@ Route::get('/members/{member}', function (Request $request, string $member) {
     ->name('members.show');
 
 Route::get('/climb-log', function (Request $request) {
-    if (!$request->user()) {
+    if (! $request->user()) {
         return redirect()->guest(route('login.create'));
     }
 
@@ -42,11 +42,11 @@ Route::get('/gyms', function (Request $request) {
 Route::get('/gyms/requests', function (Request $request) {
     $user = $request->user();
 
-    if (!$user) {
+    if (! $user) {
         return redirect()->guest(route('login.create'));
     }
 
-    if (!$user->hasVerifiedEmail()) {
+    if (! $user->hasVerifiedEmail()) {
         return redirect()->guest(route('verification.notice'));
     }
 
@@ -87,4 +87,4 @@ Route::get('/climbs/{climb}', function (Request $request, Climb $climb) {
     ->whereNumber('climb')
     ->name('climbs.page');
 
-require __DIR__ . '/auth.php';
+require __DIR__.'/auth.php';

@@ -1,17 +1,19 @@
 <script setup>
 import { useHttp } from "@inertiajs/vue3";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
-// A form for editing the user's profile details (bio, climbing grade and climbing since).
+import PostLocationPicker from "./PostLocationPicker.vue";
 const props = defineProps({
     bio: { type: String, default: null },
     climbingGrade: { type: String, default: null },
     climbingSince: { type: String, default: null },
+    mainGym: { type: Object, default: null },
 });
 const emit = defineEmits(["cancel", "saved"]);
 const initialBio = props.bio?.trim() || null;
 const initialGrade = props.climbingGrade?.trim() || null;
 const initialMonth = props.climbingSince?.slice(5, 7) ?? "";
 const initialYear = props.climbingSince?.slice(0, 4) ?? "";
+const initialMainGym = props.mainGym?.id ?? null;
 const months = [
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December",
@@ -21,6 +23,7 @@ const form = useHttp({
     climbing_grade: props.climbingGrade ?? "",
     climbing_month: initialMonth,
     climbing_year: initialYear,
+    main_gym_id: initialMainGym,
 });
 const bioInput = ref(null);
 const monthInput = ref(null);
@@ -37,6 +40,9 @@ const changes = computed(() => {
         // Preserve the original day unless the member changes the month or year.
         ...((month !== initialMonth || year !== initialYear) && {
             climbing_since: month && year ? `${year}-${month}-01` : null,
+        }),
+        ...(form.main_gym_id !== initialMainGym && {
+            main_gym_id: form.main_gym_id,
         }),
     };
 });
@@ -188,6 +194,20 @@ onBeforeUnmount(() => form.cancel());
             >Clear date</button>
         </fieldset>
 
+        <fieldset class="profile-field profile-gym-field">
+            <legend>Climbs at</legend>
+            <PostLocationPicker
+                v-model:gym-id="form.main_gym_id"
+                :initial-gym="mainGym"
+                :disabled="form.processing"
+                gym-only
+                @update:gym-id="form.clearErrors('main_gym_id')"
+            />
+            <p v-if="form.errors.main_gym_id" class="profile-form-error" role="alert">
+                {{ form.errors.main_gym_id }}
+            </p>
+        </fieldset>
+
         <p v-if="error" class="profile-form-error" role="alert">{{ error }}</p>
         <div class="profile-form-actions">
             <button
@@ -233,7 +253,8 @@ onBeforeUnmount(() => form.cancel());
     width: min(100%, 240px);
 }
 
-.profile-month-field {
+.profile-month-field,
+.profile-gym-field {
     width: min(100%, 320px);
     min-width: 0;
 }

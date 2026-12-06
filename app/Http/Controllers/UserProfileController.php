@@ -13,7 +13,7 @@ class UserProfileController extends Controller
 {
     public function show(User $user): JsonResponse
     {
-        $user->load('profile')->loadCount(['followers', 'following', 'posts']);
+        $user->load('profile.mainGym:id,name,city')->loadCount(['followers', 'following', 'posts']);
         $profile = $user->profile;
 
         return response()->json([
@@ -23,6 +23,7 @@ class UserProfileController extends Controller
             'profile_picture_url' => $profile?->profile_picture_url,
             'climbing_grade' => $profile?->climbing_grade,
             'climbing_since' => $profile?->climbing_since?->toDateString(),
+            'main_gym' => $profile?->mainGym,
             'followers_count' => $user->followers_count,
             'following_count' => $user->following_count,
             'posts_count' => $user->posts_count,
@@ -35,7 +36,7 @@ class UserProfileController extends Controller
         $profile = $user->profile()->firstOrNew();
         $previousAvatar = $profile->profile_picture_path;
         $newAvatar = null;
-        $profile->fill($request->safe()->only(['bio', 'climbing_grade', 'climbing_since']));
+        $profile->fill($request->safe()->only(['bio', 'climbing_grade', 'climbing_since', 'main_gym_id']));
 
         try {
             if ($request->hasFile('avatar')) {

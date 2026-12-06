@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, ref, useId } from 'vue';
 
 const props = defineProps({
     disabled: Boolean,
+    gymOnly: Boolean,
     initialGym: { type: Object, default: null },
     initialClimb: { type: Object, default: null },
 });
@@ -61,7 +62,7 @@ function searchGyms() {
 }
 
 async function loadClimbs(page = 1) {
-    if (!gym.value || climbRequest.processing) return;
+    if (props.gymOnly || !gym.value || climbRequest.processing) return;
 
     climbError.value = '';
     const selectedGymId = gym.value.id;
@@ -104,7 +105,7 @@ onBeforeUnmount(() => {
 <template>
     <details class="climb-picker" @toggle="openPicker">
         <summary>
-            {{ gym ? gymLabel(gym) : 'Tag a gym' }}
+            {{ gym ? gymLabel(gym) : gymOnly ? 'Choose a gym' : 'Tag a gym' }}
         </summary>
         <div class="climb-fields">
             <label :for="`${id}-gym-search`">Find a gym</label>
@@ -144,7 +145,7 @@ onBeforeUnmount(() => {
                 @click="loadGyms(gymResults.current_page + 1)"
             >Load more gyms</button>
 
-            <template v-if="gym">
+            <template v-if="gym && !gymOnly">
                 <label :for="`${id}-climb`">Climb (optional)</label>
                 <select :id="`${id}-climb`" v-model="climbId" :disabled="disabled || climbRequest.processing">
                     <option :value="null">{{ climbId ? 'No climb' : 'Choose a climb' }}</option>

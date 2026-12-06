@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['bio', 'climbing_grade', 'climbing_since'])]
+#[Fillable(['bio', 'climbing_grade', 'climbing_since', 'main_gym_id'])]
 #[Hidden(['profile_picture_path'])]
 class Profile extends Model
 {
@@ -23,6 +23,11 @@ class Profile extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function mainGym(): BelongsTo
+    {
+        return $this->belongsTo(Gym::class);
     }
 
     protected function profilePictureUrl(): Attribute

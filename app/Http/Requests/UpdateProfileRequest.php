@@ -18,6 +18,7 @@ class UpdateProfileRequest extends FormRequest
             'bio' => ['sometimes', 'nullable', 'string', 'max:1000'],
             'climbing_grade' => ['sometimes', 'nullable', 'string', 'max:20'],
             'climbing_since' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'main_gym_id' => ['sometimes', 'nullable', 'integer', 'exists:gyms,id'],
             'avatar' => [
                 Rule::prohibitedIf(fn (): bool => $this->boolean('remove_avatar')),
                 'nullable',

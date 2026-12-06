@@ -35,10 +35,11 @@ async function closeEditor() {
     editProfileButton.value?.focus({ preventScroll: true });
 }
 
-function profileSaved({ bio, climbing_grade, climbing_since }) {
+function profileSaved({ bio, climbing_grade, climbing_since, main_gym }) {
     profile.value.bio = bio;
     profile.value.climbing_grade = climbing_grade;
     profile.value.climbing_since = climbing_since;
+    profile.value.main_gym = main_gym;
     profileStatus.value = 'Profile updated.';
     closeEditor();
 }
@@ -92,13 +93,14 @@ watch([() => props.memberId, retry], async ([memberId], _, onCleanup) => {
                 :bio="profile.bio"
                 :climbing-grade="profile.climbing_grade"
                 :climbing-since="profile.climbing_since"
+                :main-gym="profile.main_gym"
                 @cancel="closeEditor"
                 @saved="profileSaved"
             />
             <p v-else-if="profile.bio" class="profile-bio">{{ profile.bio }}</p>
             <p v-if="profileStatus" class="profile-update-status" role="status">{{ profileStatus }}</p>
 
-            <dl v-if="!editingProfile && (profile.climbing_grade || profile.climbing_since)" class="profile-facts">
+            <dl v-if="!editingProfile && (profile.climbing_grade || profile.climbing_since || profile.main_gym)" class="profile-facts">
                 <div v-if="profile.climbing_grade">
                     <dt>Climbing grade</dt>
                     <dd><span class="profile-grade">{{ profile.climbing_grade }}</span></dd>
@@ -106,6 +108,10 @@ watch([() => props.memberId, retry], async ([memberId], _, onCleanup) => {
                 <div v-if="profile.climbing_since">
                     <dt>Climbing since</dt>
                     <dd><time :datetime="profile.climbing_since.slice(0, 7)">{{ dateFormat.format(new Date(profile.climbing_since)) }}</time></dd>
+                </div>
+                <div v-if="profile.main_gym">
+                    <dt>Climbs at</dt>
+                    <dd>{{ [profile.main_gym.name, profile.main_gym.city].filter(Boolean).join(' · ') }}</dd>
                 </div>
             </dl>
 

@@ -63,6 +63,26 @@ defineProps({
     text-wrap: pretty;
 }
 
+.auth-content :deep(.auth-copy) {
+    margin-bottom: 16px;
+    color: var(--weathered-ink);
+    text-wrap: pretty;
+}
+
+.auth-content :deep(.auth-form-link) {
+    display: inline-flex;
+    align-items: center;
+    justify-self: end;
+    min-height: 44px;
+    color: var(--route-ink);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.auth-content :deep(.auth-form-link:hover) {
+    color: var(--graphite);
+}
+
 .auth-content :deep(.auth-footer) {
     margin-top: 16px;
     color: var(--weathered-ink);
@@ -83,23 +103,7 @@ defineProps({
 }
 
 .auth-content :deep(.auth-button) {
-    min-height: 44px;
     margin-top: 4px;
-    padding: 8px 16px;
-    border-radius: 6px;
-    background: var(--route-tape);
-    color: var(--route-tape-ink);
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.auth-content :deep(.auth-button:hover:enabled) {
-    background: color-mix(in srgb, var(--route-tape) 90%, var(--route-tape-ink));
-}
-
-.auth-content :deep(.auth-button:disabled) {
-    opacity: 0.7;
-    cursor: wait;
 }
 
 .auth-photo {

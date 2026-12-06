@@ -21,16 +21,17 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->redirectGuestsTo(function (Request $request) {
-            if ($request->inertia() || $request->routeIs('verification.notice') ||
+            if ($request->inertia() || $request->routeIs('account.settings', 'verification.notice') ||
                 ($request->routeIs('verification.verify') && $request->query('source') === 'web')) {
                 return route('login.create');
             }
 
             return rtrim(config('app.frontend_url'), '/').'/login';
         });
-        $middleware->redirectUsersTo(fn (Request $request) => $request->routeIs('login.create', 'register.create') || $request->inertia()
-            ? route('home')
-            : rtrim(config('app.frontend_url'), '/').'/dashboard');
+        $middleware->redirectUsersTo(fn (Request $request) => $request->inertia()
+            || $request->routeIs('login.create', 'register.create', 'password.request', 'password.reset')
+                ? route('home')
+                : rtrim(config('app.frontend_url'), '/').'/dashboard');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

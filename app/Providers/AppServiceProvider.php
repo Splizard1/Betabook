@@ -10,7 +10,6 @@ use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
-
 // Service provider for application services, including binding the PostcodeLookup interface to its implementation.
 class AppServiceProvider extends ServiceProvider
 {
@@ -27,18 +26,25 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        VerifyEmail::createUrlUsing(fn(User $user): string => URL::temporarySignedRoute(
+        VerifyEmail::createUrlUsing(fn (User $user): string => URL::temporarySignedRoute(
             'verification.verify',
             now()->addMinutes(config('auth.verification.expire', 60)),
             [
                 'id' => $user->getKey(),
                 'hash' => sha1($user->getEmailForVerification()),
-                ...(request()->inertia() ? ['source' => 'web'] : []),
+                ...(request()->inertia() || request()->routeIs('account.update') ? ['source' => 'web'] : []),
             ],
         ));
 
         ResetPassword::createUrlUsing(function (object $notifiable, string $token): string {
-            return rtrim(config('app.frontend_url'), '/') . '/password-reset/' . $token . '?' . http_build_query(
+            if (request()->inertia()) {
+                return rtrim(config('app.url'), '/').route('password.reset', [
+                    'token' => $token,
+                    'email' => $notifiable->getEmailForPasswordReset(),
+                ], absolute: false);
+            }
+
+            return rtrim(config('app.frontend_url'), '/').'/password-reset/'.$token.'?'.http_build_query(
                 ['email' => $notifiable->getEmailForPasswordReset()],
                 '',
                 '&',

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\NewPasswordController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Support\Facades\Route;
 
+// Authentication routes 
 Route::get('/login', [AuthenticatedSessionController::class, 'create'])
     ->middleware([HandleInertiaRequests::class, 'guest'])
     ->name('login.create');
@@ -26,12 +28,20 @@ Route::post('/login', [AuthenticatedSessionController::class, 'store'])
     ->middleware([HandleInertiaRequests::class, 'guest'])
     ->name('login');
 
+Route::get('/forgot-password', [PasswordResetLinkController::class, 'create'])
+    ->middleware([HandleInertiaRequests::class, 'guest'])
+    ->name('password.request');
+
 Route::post('/forgot-password', [PasswordResetLinkController::class, 'store'])
-    ->middleware('guest')
+    ->middleware([HandleInertiaRequests::class, 'guest'])
     ->name('password.email');
 
+Route::get('/password-reset/{token}', [NewPasswordController::class, 'create'])
+    ->middleware([HandleInertiaRequests::class, 'guest'])
+    ->name('password.reset');
+
 Route::post('/reset-password', [NewPasswordController::class, 'store'])
-    ->middleware('guest')
+    ->middleware([HandleInertiaRequests::class, 'guest'])
     ->name('password.store');
 
 Route::get('/verify-email/{id}/{hash}', VerifyEmailController::class)
@@ -50,6 +60,14 @@ Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
     ->middleware([HandleInertiaRequests::class, 'auth'])
     ->name('logout');
 
+Route::get('/account/settings', [AccountController::class, 'edit'])
+    ->middleware([HandleInertiaRequests::class, 'auth'])
+    ->name('account.settings');
+
+Route::patch('/account/settings', [AccountController::class, 'update'])
+    ->middleware([HandleInertiaRequests::class, 'auth', 'throttle:6,1'])
+    ->name('account.update');
+
 Route::put('/password', [PasswordController::class, 'update'])
-    ->middleware('auth')
+    ->middleware([HandleInertiaRequests::class, 'auth'])
     ->name('password.update');

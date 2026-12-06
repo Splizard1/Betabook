@@ -1,11 +1,11 @@
 <script setup>
-import { Head, Link, useHttp, usePage } from '@inertiajs/vue3';
-import { computed, nextTick, ref, watch } from 'vue';
-import AppHeader from '../components/AppHeader.vue';
-import FollowMembersDialog from '../components/FollowMembersDialog.vue';
-import PostList from '../components/PostList.vue';
-import ProfileDetailsEditor from '../components/ProfileDetailsEditor.vue';
-import ProfileIdentity from '../components/ProfileIdentity.vue';
+import { Head, Link, useHttp, usePage } from "@inertiajs/vue3";
+import { computed, nextTick, ref, watch } from "vue";
+import AppHeader from "../components/AppHeader.vue";
+import FollowMembersDialog from "../components/FollowMembersDialog.vue";
+import PostList from "../components/PostList.vue";
+import ProfileDetailsEditor from "../components/ProfileDetailsEditor.vue";
+import ProfileIdentity from "../components/ProfileIdentity.vue";
 
 const props = defineProps({
     memberId: { type: String, required: true },
@@ -18,26 +18,42 @@ const profile = ref(null);
 const failure = ref(null);
 const editingProfile = ref(false);
 const editProfileButton = ref(null);
-const profileStatus = ref('');
-const followError = ref('');
+const profileStatus = ref("");
+const followError = ref("");
 const followList = ref(null);
 const retry = ref(0);
-const countFormat = new Intl.NumberFormat('en-GB');
-const dateFormat = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const countFormat = new Intl.NumberFormat("en-GB");
+const dateFormat = new Intl.DateTimeFormat("en-GB", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+});
 
 const viewer = computed(() => page.props.auth?.user);
-const isOwnProfile = computed(() => profile.value && viewer.value
-    && String(profile.value.id) === String(viewer.value.id));
+const isOwnProfile = computed(
+    () =>
+        profile.value &&
+        viewer.value &&
+        String(profile.value.id) === String(viewer.value.id),
+);
 
 async function toggleFollow() {
-    if (!profile.value || !viewer.value?.emailVerified || isOwnProfile.value || followRequest.processing) return;
+    if (
+        !profile.value ||
+        !viewer.value?.emailVerified ||
+        isOwnProfile.value ||
+        followRequest.processing
+    )
+        return;
 
     const member = profile.value;
     const url = `/api/users/${member.id}/follow`;
-    followError.value = '';
+    followError.value = "";
 
     try {
-        const result = member.followed_by_me ? await followRequest.delete(url) : await followRequest.post(url);
+        const result = member.followed_by_me
+            ? await followRequest.delete(url)
+            : await followRequest.post(url);
         // A request can finish after the viewer has opened another profile.
         if (!result || profile.value !== member) return;
 
@@ -48,16 +64,18 @@ async function toggleFollow() {
         if (profile.value !== member) return;
 
         const messages = {
-            401: 'Sign in again to change who you follow.',
-            403: 'Verify your email to change who you follow.',
-            419: 'Your session has expired. Refresh the page and try again.',
+            401: "Sign in again to change who you follow.",
+            403: "Verify your email to change who you follow.",
+            419: "Your session has expired. Refresh the page and try again.",
         };
-        followError.value = messages[error.response?.status] ?? 'Could not update who you follow. Try again.';
+        followError.value =
+            messages[error.response?.status] ??
+            "Could not update who you follow. Try again.";
     }
 }
 
 function editProfile() {
-    profileStatus.value = '';
+    profileStatus.value = "";
     editingProfile.value = true;
 }
 
@@ -72,32 +90,38 @@ function profileSaved({ bio, climbing_grade, climbing_since, main_gym }) {
     profile.value.climbing_grade = climbing_grade;
     profile.value.climbing_since = climbing_since;
     profile.value.main_gym = main_gym;
-    profileStatus.value = 'Profile updated.';
+    profileStatus.value = "Profile updated.";
     closeEditor();
 }
 
-watch([() => props.memberId, retry], async ([memberId], _, onCleanup) => {
-    let active = true;
-    onCleanup(() => {
-        active = false;
-        request.cancel();
-        followRequest.cancel();
-    });
+watch(
+    [() => props.memberId, retry],
+    async ([memberId], _, onCleanup) => {
+        let active = true;
+        onCleanup(() => {
+            active = false;
+            request.cancel();
+            followRequest.cancel();
+        });
 
-    profile.value = null;
-    failure.value = null;
-    editingProfile.value = false;
-    profileStatus.value = '';
-    followError.value = '';
-    followList.value = null;
+        profile.value = null;
+        failure.value = null;
+        editingProfile.value = false;
+        profileStatus.value = "";
+        followError.value = "";
+        followList.value = null;
 
-    try {
-        const member = await request.get(`/api/users/${memberId}`);
-        if (active) profile.value = member;
-    } catch (error) {
-        if (active) failure.value = error.response?.status === 404 ? 'missing' : 'unavailable';
-    }
-}, { immediate: true });
+        try {
+            const member = await request.get(`/api/users/${memberId}`);
+            if (active) profile.value = member;
+        } catch (error) {
+            if (active)
+                failure.value =
+                    error.response?.status === 404 ? "missing" : "unavailable";
+        }
+    },
+    { immediate: true },
+);
 </script>
 
 <template>
@@ -105,7 +129,11 @@ watch([() => props.memberId, retry], async ([memberId], _, onCleanup) => {
     <AppHeader />
 
     <main class="page-width profile-page">
-        <article v-if="profile" class="profile-card" aria-labelledby="member-name">
+        <article
+            v-if="profile"
+            class="profile-card"
+            aria-labelledby="member-name"
+        >
             <div class="profile-header">
                 <ProfileIdentity
                     :key="profile.id"
@@ -114,28 +142,52 @@ watch([() => props.memberId, retry], async ([memberId], _, onCleanup) => {
                     :editable="Boolean(isOwnProfile)"
                     @photo-saved="profile.profile_picture_url = $event"
                 />
-                <button
+                <div
                     v-if="isOwnProfile && !editingProfile"
-                    ref="editProfileButton"
-                    type="button"
-                    class="profile-action"
-                    @click="editProfile"
-                >Edit profile</button>
+                    class="profile-actions"
+                >
+                    <button
+                        ref="editProfileButton"
+                        type="button"
+                        class="profile-action"
+                        @click="editProfile"
+                    >
+                        Edit profile
+                    </button>
+                    <Link href="/account/settings" class="profile-action"
+                        >Account settings</Link
+                    >
+                </div>
                 <template v-else-if="!isOwnProfile">
-                    <Link v-if="!viewer" href="/login" class="profile-action">Sign in to follow</Link>
-                    <Link v-else-if="!viewer.emailVerified" href="/verify-email" class="profile-action">Verify email to follow</Link>
+                    <Link v-if="!viewer" href="/login" class="profile-action"
+                        >Sign in to follow</Link
+                    >
+                    <Link
+                        v-else-if="!viewer.emailVerified"
+                        href="/verify-email"
+                        class="profile-action"
+                        >Verify email to follow</Link
+                    >
                     <button
                         v-else
                         type="button"
                         class="follow-button"
                         :class="{ 'is-following': profile.followed_by_me }"
-                        :aria-label="profile.followed_by_me ? `Following ${profile.name}. Unfollow` : `Follow ${profile.name}`"
+                        :aria-label="
+                            profile.followed_by_me
+                                ? `Following ${profile.name}. Unfollow`
+                                : `Follow ${profile.name}`
+                        "
                         :disabled="followRequest.processing"
                         @click="toggleFollow"
-                    >{{ profile.followed_by_me ? 'Following' : 'Follow' }}</button>
+                    >
+                        {{ profile.followed_by_me ? "Following" : "Follow" }}
+                    </button>
                 </template>
             </div>
-            <p v-if="followError" class="profile-follow-error" role="alert">{{ followError }}</p>
+            <p v-if="followError" class="profile-follow-error" role="alert">
+                {{ followError }}
+            </p>
 
             <ProfileDetailsEditor
                 v-if="isOwnProfile && editingProfile"
@@ -147,22 +199,47 @@ watch([() => props.memberId, retry], async ([memberId], _, onCleanup) => {
                 @saved="profileSaved"
             />
             <p v-else-if="profile.bio" class="profile-bio">{{ profile.bio }}</p>
-            <p v-if="profileStatus" class="profile-update-status" role="status">{{ profileStatus }}</p>
+            <p v-if="profileStatus" class="profile-update-status" role="status">
+                {{ profileStatus }}
+            </p>
 
-            <dl v-if="!editingProfile && (profile.climbing_grade || profile.climbing_since || profile.main_gym)" class="profile-facts">
+            <dl
+                v-if="
+                    !editingProfile &&
+                    (profile.climbing_grade ||
+                        profile.climbing_since ||
+                        profile.main_gym)
+                "
+                class="profile-facts"
+            >
                 <div v-if="profile.climbing_grade">
                     <dt>Climbing grade</dt>
-                    <dd><span class="profile-grade">{{ profile.climbing_grade }}</span></dd>
+                    <dd>
+                        <span class="profile-grade">{{
+                            profile.climbing_grade
+                        }}</span>
+                    </dd>
                 </div>
                 <div v-if="profile.climbing_since">
                     <dt>Climbing since</dt>
-                    <dd><time :datetime="profile.climbing_since.slice(0, 7)">{{ dateFormat.format(new Date(profile.climbing_since)) }}</time></dd>
+                    <dd>
+                        <time :datetime="profile.climbing_since.slice(0, 7)">{{
+                            dateFormat.format(new Date(profile.climbing_since))
+                        }}</time>
+                    </dd>
                 </div>
                 <div v-if="profile.main_gym">
                     <dt>Climbs at</dt>
                     <dd>
-                        <Link :href="`/gyms/${profile.main_gym.id}`" class="profile-link">
-                            {{ [profile.main_gym.name, profile.main_gym.city].filter(Boolean).join(' · ') }}
+                        <Link
+                            :href="`/gyms/${profile.main_gym.id}`"
+                            class="profile-link"
+                        >
+                            {{
+                                [profile.main_gym.name, profile.main_gym.city]
+                                    .filter(Boolean)
+                                    .join(" · ")
+                            }}
                         </Link>
                     </dd>
                 </div>
@@ -170,18 +247,34 @@ watch([() => props.memberId, retry], async ([memberId], _, onCleanup) => {
 
             <ul class="profile-counts">
                 <li class="profile-count">
-                    <strong>{{ countFormat.format(profile.posts_count) }}</strong>
+                    <strong>{{
+                        countFormat.format(profile.posts_count)
+                    }}</strong>
                     <span>Posts</span>
                 </li>
                 <li>
-                    <button type="button" class="profile-count" aria-haspopup="dialog" @click="followList = 'followers'">
-                        <strong>{{ countFormat.format(profile.followers_count) }}</strong>
+                    <button
+                        type="button"
+                        class="profile-count"
+                        aria-haspopup="dialog"
+                        @click="followList = 'followers'"
+                    >
+                        <strong>{{
+                            countFormat.format(profile.followers_count)
+                        }}</strong>
                         <span>Followers</span>
                     </button>
                 </li>
                 <li>
-                    <button type="button" class="profile-count" aria-haspopup="dialog" @click="followList = 'following'">
-                        <strong>{{ countFormat.format(profile.following_count) }}</strong>
+                    <button
+                        type="button"
+                        class="profile-count"
+                        aria-haspopup="dialog"
+                        @click="followList = 'following'"
+                    >
+                        <strong>{{
+                            countFormat.format(profile.following_count)
+                        }}</strong>
                         <span>Following</span>
                     </button>
                 </li>
@@ -192,12 +285,20 @@ watch([() => props.memberId, retry], async ([memberId], _, onCleanup) => {
                 :endpoint="`/api/users/${profile.id}/${followList}`"
                 :subject-name="profile.name"
                 :title="followList === 'following' ? 'Following' : 'Followers'"
-                :empty-message="followList === 'following' ? 'This member isn’t following anyone yet.' : undefined"
+                :empty-message="
+                    followList === 'following'
+                        ? 'This member isn’t following anyone yet.'
+                        : undefined
+                "
                 @close="followList = null"
             />
         </article>
 
-        <section v-else class="profile-card profile-state" aria-labelledby="profile-state-title">
+        <section
+            v-else
+            class="profile-card profile-state"
+            aria-labelledby="profile-state-title"
+        >
             <h1 id="profile-state-title">Member profile</h1>
             <template v-if="failure === 'missing'">
                 <p role="status">This member profile is unavailable.</p>
@@ -205,7 +306,9 @@ watch([() => props.memberId, retry], async ([memberId], _, onCleanup) => {
             </template>
             <template v-else-if="failure">
                 <p role="alert">Could not load this profile.</p>
-                <button type="button" class="profile-action" @click="retry++">Try again</button>
+                <button type="button" class="profile-action" @click="retry++">
+                    Try again
+                </button>
             </template>
             <p v-else role="status">Loading profile…</p>
         </section>
@@ -353,6 +456,12 @@ button.profile-count:focus-visible {
 
 .profile-state p {
     color: var(--pencil);
+}
+
+.profile-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 16px;
 }
 
 .profile-action {

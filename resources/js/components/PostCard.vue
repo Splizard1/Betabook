@@ -34,11 +34,8 @@ const user = computed(() => page.props.auth?.user);
 const likePrompt = computed(() => user.value ? 'Verify your email to like this post' : 'Sign in to like this post');
 const likeCount = computed(() => `${props.post.likes_count} ${props.post.likes_count === 1 ? 'like' : 'likes'}`);
 const heart = computed(() => props.post.liked_by_me ? '♥︎' : '♡');
-const locationDetails = computed(() => {
-    const climb = props.post.climb;
-    const gym = props.post.gym ?? climb?.gym;
-    return [climb?.colour, gym?.name, gym?.city].filter(Boolean).join(' · ');
-});
+const gym = computed(() => props.post.gym ?? props.post.climb?.gym);
+const gymLabel = computed(() => [gym.value?.name, gym.value?.city].filter(Boolean).join(' · '));
 
 function photoIndex(attachment) {
     return photos.value.findIndex((photo) => photo.id === attachment.id);
@@ -95,9 +92,13 @@ function closePhoto() {
         </header>
 
         <div class="post-content">
-            <p v-if="post.climb || locationDetails" class="climb">
+            <p v-if="post.climb || gymLabel" class="climb">
                 <span v-if="post.climb" class="grade" :title="post.climb.grade_system">{{ post.climb.grade }}</span>
-                <span v-if="locationDetails">{{ locationDetails }}</span>
+                <span v-if="post.climb?.colour || gymLabel">
+                    <template v-if="post.climb?.colour">{{ post.climb.colour }}{{ gymLabel ? ' · ' : '' }}</template>
+                    <Link v-if="gym?.id && gymLabel" :href="`/gyms/${gym.id}`" class="post-gym-link">{{ gymLabel }}</Link>
+                    <template v-else>{{ gymLabel }}</template>
+                </span>
                 <span v-if="post.climb?.retired_at">Retired</span>
             </p>
 
@@ -296,9 +297,18 @@ function closePhoto() {
     outline-offset: -2px;
 }
 
-.post:not(.post-detail) :is(.post-like, .attachment, .post-clip) {
+.post:not(.post-detail) :is(.post-like, .attachment, .post-clip, .post-gym-link) {
     position: relative;
     z-index: 2;
+}
+
+.post-gym-link {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.post-gym-link:hover {
+    color: var(--route-ink);
 }
 
 .post-like {

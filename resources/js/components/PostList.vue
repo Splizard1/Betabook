@@ -1,14 +1,17 @@
 <script setup>
 import { useHttp } from '@inertiajs/vue3';
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue';
 import { usePostActivity } from '../usePostActivity.js';
 import PostCard from './PostCard.vue';
 import PostDialog from './PostDialog.vue';
 
 const props = defineProps({
-    member: { type: Object, required: true },
+    endpoint: { type: String, required: true },
+    authorPhotoUrl: { type: String, default: undefined },
+    emptyMessage: { type: String, default: 'No posts yet.' },
 });
 const emit = defineEmits(['post-count']);
+const headingId = useId();
 const request = useHttp();
 const result = ref(null);
 const failure = ref(false);
@@ -26,11 +29,13 @@ const {
 } = usePostActivity();
 
 function displayPost(post) {
+    if (props.authorPhotoUrl === undefined) return withCurrentActivity(post);
+
     return withCurrentActivity({
         ...post,
         user: {
             ...post.user,
-            profile: { profile_picture_url: props.member.profile_picture_url },
+            profile: { profile_picture_url: props.authorPhotoUrl },
         },
     });
 }
@@ -44,7 +49,7 @@ async function loadPosts(page = 1, scrollToPosts = false) {
     failure.value = false;
 
     try {
-        const postsPage = await request.get(`/api/users/${props.member.id}/posts?page=${page}`);
+        const postsPage = await request.get(`${props.endpoint}?page=${page}`);
         if (!active) return;
         if (!postsPage) {
             failure.value = true;
@@ -93,6 +98,12 @@ async function deletePost(postId) {
     await loadPosts(result.value.current_page);
 }
 
+function savePost(post) {
+    postEdited(post);
+    // Changing a post's gym or climb can remove it from the current list.
+    loadPosts(result.value.current_page);
+}
+
 onMounted(() => loadPosts());
 onBeforeUnmount(() => {
     active = false;
@@ -101,10 +112,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <section class="member-posts" aria-labelledby="member-posts-heading">
-        <h2 id="member-posts-heading" ref="heading" tabindex="-1">Posts</h2>
+    <section class="post-list-section" :aria-labelledby="headingId">
+        <h2 :id="headingId" ref="heading" tabindex="-1">Posts</h2>
         <p v-if="status" class="posts-status" role="status">{{ status }}</p>
-        <div v-if="posts.length" class="member-post-list">
+        <div v-if="posts.length" class="post-list">
             <PostCard
                 v-for="post in posts"
                 :key="post.id"
@@ -117,12 +128,12 @@ onBeforeUnmount(() => {
             />
         </div>
         <p v-else-if="request.processing" class="posts-status" role="status">Loading posts…</p>
-        <p v-else-if="result && !failure" class="posts-status">No posts yet.</p>
+        <p v-else-if="result && !failure" class="posts-status">{{ emptyMessage }}</p>
         <div v-if="failure" class="posts-error">
             <p role="alert">Could not load posts.</p>
             <button type="button" @click="loadPosts(requestedPage)">Try again</button>
         </div>
-        <nav v-if="result?.last_page > 1" class="posts-pagination" aria-label="Member post pages">
+        <nav v-if="result?.last_page > 1" class="posts-pagination" aria-label="Post pages">
             <button type="button" :disabled="request.processing || result.current_page === 1" @click="loadPosts(result.current_page - 1, true)">
                 Newer posts
             </button>
@@ -147,25 +158,25 @@ onBeforeUnmount(() => {
         @close="closePost"
         @toggle-like="toggleLike(dialogPost)"
         @comment-count="updateCommentCount(dialogPost.id, $event)"
-        @post-saved="postEdited"
+        @post-saved="savePost"
     />
 </template>
 
 <style scoped>
-.member-posts {
+.post-list-section {
     display: grid;
     gap: 12px;
     margin-top: 28px;
 }
 
-.member-posts h2 {
+.post-list-section h2 {
     justify-self: start;
     font-size: 22px;
     font-weight: 600;
     letter-spacing: -0.035em;
 }
 
-.member-post-list {
+.post-list {
     display: grid;
     gap: 12px;
 }
@@ -192,7 +203,7 @@ onBeforeUnmount(() => {
     font-weight: 600;
 }
 
-.member-posts button:enabled {
+.post-list-section button:enabled {
     cursor: pointer;
 }
 

@@ -2,7 +2,7 @@
 import { Head, Link, useHttp, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, ref, watch } from 'vue';
 import AppHeader from '../components/AppHeader.vue';
-import MemberPosts from '../components/MemberPosts.vue';
+import PostList from '../components/PostList.vue';
 import ProfileDetailsEditor from '../components/ProfileDetailsEditor.vue';
 import ProfileFollowDialog from '../components/ProfileFollowDialog.vue';
 import ProfileIdentity from '../components/ProfileIdentity.vue';
@@ -160,7 +160,11 @@ watch([() => props.memberId, retry], async ([memberId], _, onCleanup) => {
                 </div>
                 <div v-if="profile.main_gym">
                     <dt>Climbs at</dt>
-                    <dd>{{ [profile.main_gym.name, profile.main_gym.city].filter(Boolean).join(' · ') }}</dd>
+                    <dd>
+                        <Link :href="`/gyms/${profile.main_gym.id}`" class="profile-link">
+                            {{ [profile.main_gym.name, profile.main_gym.city].filter(Boolean).join(' · ') }}
+                        </Link>
+                    </dd>
                 </div>
             </dl>
 
@@ -204,7 +208,13 @@ watch([() => props.memberId, retry], async ([memberId], _, onCleanup) => {
             <p v-else role="status">Loading profile…</p>
         </section>
 
-        <MemberPosts v-if="profile" :key="profile.id" :member="profile" @post-count="profile.posts_count = $event" />
+        <PostList
+            v-if="profile"
+            :key="profile.id"
+            :endpoint="`/api/users/${profile.id}/posts`"
+            :author-photo-url="profile.profile_picture_url"
+            @post-count="profile.posts_count = $event"
+        />
     </main>
 </template>
 

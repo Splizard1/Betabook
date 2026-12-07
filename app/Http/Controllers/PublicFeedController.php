@@ -30,6 +30,7 @@ class PublicFeedController extends Controller
                 ->appends($feedMode === 'following' ? ['feed' => 'following'] : []),
             'feedMode' => $feedMode,
             'activePost' => $activePost,
+            'today' => now()->toDateString(),
         ]);
     }
 }

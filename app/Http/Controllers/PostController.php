@@ -41,8 +41,14 @@ class PostController extends Controller
         $validated = $request->validate([
             'body' => ['required', 'string', 'max:5000'],
             'gym_id' => ['nullable', 'integer', 'exists:gyms,id'],
-            'climb_id' => ['nullable', 'integer', 'exists:climbs,id'],
+            'climb_id' => ['required_with:climb_log', 'nullable', 'integer', 'exists:climbs,id'],
+            'climb_log' => ['sometimes', 'required', 'array:completed_on,sent'],
+            'climb_log.completed_on' => ['required_with:climb_log', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'climb_log.sent' => ['required_with:climb_log', 'boolean'],
             ...$this->mediaRules(),
+        ], [], [
+            'climb_log.completed_on' => 'climb log date',
+            'climb_log.sent' => 'sent status',
         ]);
 
         $uploads = $this->mediaUploads($validated);
@@ -57,6 +63,13 @@ class PostController extends Controller
                 $post->save();
 
                 $this->storeMedia($post, $uploads, 0, $storedPaths);
+
+                if (isset($validated['climb_log'])) {
+                    // Save the private entry in the same transaction as the post and its media records.
+                    $ascent = $request->user()->ascents()->make($validated['climb_log']);
+                    $ascent->climb()->associate($post->climb_id);
+                    $ascent->save();
+                }
 
                 return $post;
             });
@@ -79,7 +92,9 @@ class PostController extends Controller
         $validated = $request->validate([
             'body' => [
                 $request->hasAny(['gym_id', 'climb_id']) ? 'sometimes' : 'required_without_all:photos,video,remove_media_ids',
-                'filled', 'string', 'max:5000',
+                'filled',
+                'string',
+                'max:5000',
             ],
             'gym_id' => ['nullable', 'integer', 'exists:gyms,id'],
             'climb_id' => ['nullable', 'integer', 'exists:climbs,id'],
@@ -150,8 +165,10 @@ class PostController extends Controller
             $post->climb_id = $validated['climb_id'];
         }
 
-        if ((! $hasGym && ! $hasClimb) || $post->gym_id === null || $post->climb_id === null
-            || $post->gym_id === (int) $post->climb()->value('gym_id')) {
+        if (
+            (!$hasGym && !$hasClimb) || $post->gym_id === null || $post->climb_id === null
+            || $post->gym_id === (int) $post->climb()->value('gym_id')
+        ) {
             return;
         }
 
@@ -168,7 +185,7 @@ class PostController extends Controller
     private function mediaRules(): array
     {
         return [
-            'photos' => ['sometimes', 'array', 'list', 'max:'.self::MAX_PHOTOS],
+            'photos' => ['sometimes', 'array', 'list', 'max:' . self::MAX_PHOTOS],
             'photos.*' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'video' => ['bail', 'nullable', 'file', 'mimetypes:video/mp4,video/webm', 'max:51200'],
         ];
@@ -232,7 +249,7 @@ class PostController extends Controller
 
         if ($keptMedia->where('type', 'image')->count() + count($validated['photos'] ?? []) > self::MAX_PHOTOS) {
             throw ValidationException::withMessages([
-                'photos' => 'A post can have at most '.self::MAX_PHOTOS.' photos.',
+                'photos' => 'A post can have at most ' . self::MAX_PHOTOS . ' photos.',
             ]);
         }
 
@@ -254,7 +271,7 @@ class PostController extends Controller
     {
         foreach ($uploads as $upload) {
             $file = $upload['file'];
-            $path = Storage::disk('public')->putFile('posts/'.$post->id, $file);
+            $path = Storage::disk('public')->putFile('posts/' . $post->id, $file);
 
             if ($path === false) {
                 throw new RuntimeException('Unable to store the uploaded media.');
@@ -274,7 +291,7 @@ class PostController extends Controller
             if (isset($upload['playback'])) {
                 $playbackPath = $media->playbackPath();
                 $storedPaths[] = $playbackPath;
-                if (! Storage::disk('public')->put($playbackPath, $upload['playback'], 'public')) {
+                if (!Storage::disk('public')->put($playbackPath, $upload['playback'], 'public')) {
                     throw new RuntimeException('Unable to store the video playback copy.');
                 }
             }

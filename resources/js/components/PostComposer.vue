@@ -1,77 +1,138 @@
 <script setup>
-import { useHttp } from '@inertiajs/vue3';
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
-import PostLocationPicker from './PostLocationPicker.vue';
+import { useHttp } from "@inertiajs/vue3";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import AuthField from "./AuthField.vue";
+import PostLocationPicker from "./PostLocationPicker.vue";
 
 const props = defineProps({
     open: { type: Boolean, required: true },
     post: { type: Object, default: null },
     fixedClimb: { type: Object, default: null },
+    today: { type: String, default: "" },
 });
-const emit = defineEmits(['cancel', 'saved', 'processing']);
+const emit = defineEmits(["cancel", "saved", "processing"]);
 const originalPost = props.post;
 const editing = originalPost !== null;
-const formId = editing ? 'edit-post-composer' : 'new-post-composer';
+const formId = editing ? "edit-post-composer" : "new-post-composer";
 const fixedClimb = editing ? null : props.fixedClimb;
 const initialClimb = originalPost?.climb ?? fixedClimb;
 const initialGym = originalPost?.gym ?? initialClimb?.gym ?? null;
-const form = useHttp({ body: originalPost?.body ?? '' });
+const form = useHttp({ body: originalPost?.body ?? "" });
 const field = ref(null);
-const submitError = ref('');
-const mediaError = ref('');
+const submitError = ref("");
+const mediaError = ref("");
 const photos = ref([]);
 const video = ref(null);
 const gymId = ref(initialGym?.id ?? null);
 const climbId = ref(initialClimb?.id ?? null);
+const logClimb = ref(false);
+const logDate = ref(props.today);
+const sent = ref(false);
 const pickerVersion = ref(0);
 const removedMedia = ref(new Set());
-const keptMedia = computed(() => (originalPost?.media ?? []).filter((media) => !removedMedia.value.has(media.id)));
-const photoPreviews = computed(() => [...keptMedia.value.filter((media) => media.type === 'image'), ...photos.value]);
-const savedVideo = computed(() => keptMedia.value.find((media) => media.type === 'video'));
+const keptMedia = computed(() =>
+    (originalPost?.media ?? []).filter(
+        (media) => !removedMedia.value.has(media.id),
+    ),
+);
+const photoPreviews = computed(() => [
+    ...keptMedia.value.filter((media) => media.type === "image"),
+    ...photos.value,
+]);
+const savedVideo = computed(() =>
+    keptMedia.value.find((media) => media.type === "video"),
+);
 const videoPreview = computed(() => video.value ?? savedVideo.value);
-const bodyChanged = computed(() => form.body.trim() !== (originalPost?.body ?? '').trim());
-const locationChanged = computed(() => gymId.value !== (initialGym?.id ?? null) || climbId.value !== (initialClimb?.id ?? null));
-const hasUploads = computed(() => photos.value.length > 0 || Boolean(video.value));
-const canSave = computed(() => form.body.trim() && (
-    !editing || bodyChanged.value || locationChanged.value || hasUploads.value || removedMedia.value.size > 0
-));
-const errorMessage = computed(() => Object.values(form.errors)[0] || submitError.value || mediaError.value);
+const bodyChanged = computed(
+    () => form.body.trim() !== (originalPost?.body ?? "").trim(),
+);
+const locationChanged = computed(
+    () =>
+        gymId.value !== (initialGym?.id ?? null) ||
+        climbId.value !== (initialClimb?.id ?? null),
+);
+const hasUploads = computed(
+    () => photos.value.length > 0 || Boolean(video.value),
+);
+const canSave = computed(
+    () =>
+        form.body.trim() &&
+        (!editing ||
+            bodyChanged.value ||
+            locationChanged.value ||
+            hasUploads.value ||
+            removedMedia.value.size > 0),
+);
+const errorMessage = computed(() => {
+    const errors = { ...form.errors };
+    if (logClimb.value) delete errors["climb_log.completed_on"];
+
+    return (
+        Object.values(errors)[0] ||
+        (form.hasErrors ? "" : submitError.value) ||
+        mediaError.value
+    );
+});
 const saveLabel = computed(() => {
-    if (!form.processing) return editing ? 'Save changes' : 'Publish post';
+    if (!form.processing) return editing ? "Save changes" : "Publish post";
     if (form.progress && form.progress.percentage < 100 && hasUploads.value) {
         return `Uploading ${form.progress.percentage}%…`;
     }
-    return editing ? 'Saving…' : 'Publishing…';
+    return editing ? "Saving…" : "Publishing…";
 });
 const megabyte = 1024 * 1024;
 const maxPhotos = 5;
 
-watch(() => props.open, async (open) => {
-    if (!open) return;
+watch(
+    () => props.open,
+    async (open) => {
+        if (!open) return;
 
-    // The textarea needs to be visible before it can receive focus.
-    await nextTick();
-    field.value?.focus();
-}, { immediate: true });
+        // The textarea needs to be visible before it can receive focus.
+        await nextTick();
+        field.value?.focus();
+    },
+    { immediate: true },
+);
 
-watch(() => form.processing, (processing) => emit('processing', processing), { flush: 'sync' });
+watch(
+    () => form.processing,
+    (processing) => emit("processing", processing),
+    { flush: "sync" },
+);
+
+// Logging requires a fresh choice when the tagged climb changes.
+watch(climbId, resetClimbLog);
+
+function clearLogErrors() {
+    form.clearErrors("climb_log", "climb_log.completed_on", "climb_log.sent");
+}
+
+function resetClimbLog() {
+    logClimb.value = false;
+    logDate.value = props.today;
+    sent.value = false;
+    clearLogErrors();
+}
 
 function addPhotos(event) {
     const files = Array.from(event.target.files);
-    event.target.value = '';
+    event.target.value = "";
     clearPhotoErrors();
 
     if (photoPreviews.value.length + files.length > maxPhotos) {
-        mediaError.value = 'You can attach up to 5 photos per post.';
+        mediaError.value = "You can attach up to 5 photos per post.";
         return;
     }
 
     if (files.some((file) => file.size > 5 * megabyte)) {
-        mediaError.value = 'Each photo must be 5 MB or smaller.';
+        mediaError.value = "Each photo must be 5 MB or smaller.";
         return;
     }
 
-    photos.value.push(...files.map((file) => ({ file, url: URL.createObjectURL(file) })));
+    photos.value.push(
+        ...files.map((file) => ({ file, url: URL.createObjectURL(file) })),
+    );
 }
 
 function removePhoto(photo) {
@@ -85,21 +146,27 @@ function removePhoto(photo) {
 }
 
 function clearPhotoErrors() {
-    mediaError.value = '';
-    form.clearErrors('photos', 'remove_media_ids', ...Object.keys(form.errors).filter((field) => (
-        field.startsWith('photos.') || field.startsWith('remove_media_ids.')
-    )));
+    mediaError.value = "";
+    form.clearErrors(
+        "photos",
+        "remove_media_ids",
+        ...Object.keys(form.errors).filter(
+            (field) =>
+                field.startsWith("photos.") ||
+                field.startsWith("remove_media_ids."),
+        ),
+    );
 }
 
 function addVideo(event) {
     const [file] = event.target.files;
-    event.target.value = '';
+    event.target.value = "";
     if (!file) return;
 
-    mediaError.value = '';
-    form.clearErrors('video');
+    mediaError.value = "";
+    form.clearErrors("video");
     if (file.size > 50 * megabyte) {
-        mediaError.value = 'Your video must be 50 MB or smaller.';
+        mediaError.value = "Your video must be 50 MB or smaller.";
         return;
     }
 
@@ -113,8 +180,8 @@ function removeVideo() {
     } else {
         removedMedia.value.add(savedVideo.value.id);
     }
-    mediaError.value = '';
-    form.clearErrors('video', 'remove_media_ids');
+    mediaError.value = "";
+    form.clearErrors("video", "remove_media_ids");
 }
 
 function clearDraftVideo() {
@@ -134,9 +201,10 @@ onBeforeUnmount(clearMedia);
 async function save() {
     if (!canSave.value || form.processing) return;
 
-    submitError.value = '';
-    mediaError.value = '';
+    submitError.value = "";
+    mediaError.value = "";
     form.clearErrors();
+    const shouldLog = !editing && climbId.value !== null && logClimb.value;
 
     try {
         form.transform(({ body }) => {
@@ -147,43 +215,57 @@ async function save() {
                 payload.gym_id = gymId.value;
                 payload.climb_id = climbId.value;
             }
-            if (photos.value.length) payload.photos = photos.value.map((photo) => photo.file);
+            if (shouldLog) {
+                payload.climb_log = {
+                    completed_on: logDate.value,
+                    sent: sent.value,
+                };
+            }
+            if (photos.value.length)
+                payload.photos = photos.value.map((photo) => photo.file);
             if (video.value) payload.video = video.value.file;
-            if (removedMedia.value.size) payload.remove_media_ids = [...removedMedia.value];
+            if (removedMedia.value.size)
+                payload.remove_media_ids = [...removedMedia.value];
             return payload;
         });
         const post = editing
             ? await form.patch(`/api/posts/${originalPost.id}`)
-            : await form.post('/api/posts');
+            : await form.post("/api/posts");
         if (!post) return;
 
         if (!editing) {
-            form.body = '';
+            form.body = "";
             form.defaults();
             clearMedia();
+            resetClimbLog();
             gymId.value = initialGym?.id ?? null;
             climbId.value = initialClimb?.id ?? null;
             pickerVersion.value++;
         }
-        emit('saved', post);
+        emit("saved", post, shouldLog);
     } catch (error) {
         const messages = {
-            401: 'Your session has expired. Sign in again to save your post.',
-            403: 'You don’t have permission to edit this post.',
-            404: 'This post is no longer available.',
-            409: 'Verify your email to save your post.',
-            413: 'These attachments are too large to upload together. Try removing a file.',
-            419: 'Your session has expired. Refresh the page and try again.',
+            401: "Your session has expired. Sign in again to save your post.",
+            403: "You don’t have permission to edit this post.",
+            404: "This post is no longer available.",
+            409: "Verify your email to save your post.",
+            413: "These attachments are too large to upload together. Try removing a file.",
+            419: "Your session has expired. Refresh the page and try again.",
         };
-        const fallback = editing ? 'Could not save your changes.' : 'Could not publish your post.';
-        submitError.value = messages[error.response?.status] ?? `${fallback} Please try again.`;
+        const fallback = editing
+            ? "Could not save your changes."
+            : "Could not publish your post.";
+        submitError.value =
+            messages[error.response?.status] ?? `${fallback} Please try again.`;
     }
 }
 </script>
 
 <template>
     <form v-show="open" :id="formId" class="composer" @submit.prevent="save">
-        <label :for="`${formId}-body`" class="composer-label">{{ editing ? 'Post text' : 'Write a post' }}</label>
+        <label :for="`${formId}-body`" class="composer-label">{{
+            editing ? "Post text" : "Write a post"
+        }}</label>
         <textarea
             :id="`${formId}-body`"
             ref="field"
@@ -207,7 +289,13 @@ async function save() {
                 :aria-describedby="`${formId}-media-help`"
                 @change="addPhotos"
             />
-            <label :for="`${formId}-photos`" class="media-control">Add photos{{ photoPreviews.length ? ` (${photoPreviews.length}/${maxPhotos})` : '' }}</label>
+            <label :for="`${formId}-photos`" class="media-control"
+                >Add photos{{
+                    photoPreviews.length
+                        ? ` (${photoPreviews.length}/${maxPhotos})`
+                        : ""
+                }}</label
+            >
             <input
                 :id="`${formId}-video`"
                 class="sr-only"
@@ -217,27 +305,57 @@ async function save() {
                 :aria-describedby="`${formId}-media-help`"
                 @change="addVideo"
             />
-            <label :for="`${formId}-video`" class="media-control">{{ videoPreview ? 'Replace video' : 'Add video' }}</label>
+            <label :for="`${formId}-video`" class="media-control">{{
+                videoPreview ? "Replace video" : "Add video"
+            }}</label>
         </div>
         <p :id="`${formId}-media-help`" class="media-hint">
-            Up to 5 photos (5 MB each) and 1 MP4 or WebM video (50 MB, 60 seconds).
+            Up to 5 photos (5 MB each) and 1 MP4 or WebM video (50 MB, 60
+            seconds).
         </p>
 
-        <ul v-if="photoPreviews.length" class="photo-previews" aria-label="Attached photos">
-            <li v-for="(photo, index) in photoPreviews" :key="photo.id ?? photo.url" class="photo-preview">
-                <img :src="photo.url" :alt="photo.file?.name ?? `Attached photo ${index + 1}`" />
+        <ul
+            v-if="photoPreviews.length"
+            class="photo-previews"
+            aria-label="Attached photos"
+        >
+            <li
+                v-for="(photo, index) in photoPreviews"
+                :key="photo.id ?? photo.url"
+                class="photo-preview"
+            >
+                <img
+                    :src="photo.url"
+                    :alt="photo.file?.name ?? `Attached photo ${index + 1}`"
+                />
                 <button
                     type="button"
                     class="remove-photo"
                     :aria-label="`Remove photo ${index + 1}`"
                     :disabled="form.processing"
                     @click="removePhoto(photo)"
-                >×</button>
+                >
+                    ×
+                </button>
             </li>
         </ul>
         <div v-if="videoPreview" class="video-preview">
-            <video :src="videoPreview.playback_url ?? videoPreview.url" :aria-label="videoPreview.file?.name ?? 'Attached video'" controls playsinline preload="metadata"></video>
-            <button type="button" :disabled="form.processing" @click="removeVideo">{{ video && savedVideo ? 'Remove replacement' : 'Remove video' }}</button>
+            <video
+                :src="videoPreview.playback_url ?? videoPreview.url"
+                :aria-label="videoPreview.file?.name ?? 'Attached video'"
+                controls
+                playsinline
+                preload="metadata"
+            ></video>
+            <button
+                type="button"
+                :disabled="form.processing"
+                @click="removeVideo"
+            >
+                {{
+                    video && savedVideo ? "Remove replacement" : "Remove video"
+                }}
+            </button>
         </div>
 
         <PostLocationPicker
@@ -252,13 +370,69 @@ async function save() {
             @update:gym-id="form.clearErrors('gym_id')"
         />
 
-        <p v-if="errorMessage" :id="`${formId}-error`" class="composer-error" role="alert">
+        <div v-if="!editing && climbId" class="climb-log-option">
+            <label class="climb-log-check">
+                <input
+                    v-model="logClimb"
+                    type="checkbox"
+                    :disabled="form.processing"
+                    @change="clearLogErrors"
+                />
+                Log this climb
+            </label>
+
+            <template v-if="logClimb">
+                <div class="climb-log-fields">
+                    <AuthField
+                        v-model="logDate"
+                        :name="`${formId}-log-date`"
+                        :label="sent ? 'Date sent' : 'Date attempted'"
+                        type="date"
+                        :max="today"
+                        :readonly="form.processing"
+                        :error="form.errors['climb_log.completed_on']"
+                        @input="form.clearErrors('climb_log.completed_on')"
+                    />
+                    <label class="climb-log-check">
+                        <input
+                            v-model="sent"
+                            type="checkbox"
+                            :disabled="form.processing"
+                        />
+                        Sent
+                    </label>
+                </div>
+                <p class="climb-log-hint">
+                    Saved to your private climb log. Only sends count toward gym
+                    leaderboards.
+                </p>
+            </template>
+        </div>
+
+        <p
+            v-if="errorMessage"
+            :id="`${formId}-error`"
+            class="composer-error"
+            role="alert"
+        >
             {{ errorMessage }}
         </p>
 
         <div class="composer-actions">
-            <button type="button" class="composer-cancel" :disabled="form.processing" @click="emit('cancel')">Cancel</button>
-            <button type="submit" class="composer-publish" :disabled="form.processing || !canSave" :aria-busy="form.processing">
+            <button
+                type="button"
+                class="composer-cancel"
+                :disabled="form.processing"
+                @click="emit('cancel')"
+            >
+                Cancel
+            </button>
+            <button
+                type="submit"
+                class="composer-publish"
+                :disabled="form.processing || !canSave"
+                :aria-busy="form.processing"
+            >
                 {{ saveLabel }}
             </button>
         </div>
@@ -291,7 +465,7 @@ async function save() {
     background: var(--control-fill);
 }
 
-.composer textarea[aria-invalid='true'] {
+.composer textarea[aria-invalid="true"] {
     border-color: var(--error-ink);
 }
 
@@ -395,6 +569,41 @@ async function save() {
     font-size: 14px;
 }
 
+.climb-log-option {
+    display: grid;
+    gap: 8px;
+    border-top: 1px solid var(--rule);
+}
+
+.climb-log-check {
+    display: inline-flex;
+    width: fit-content;
+    min-height: 44px;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.climb-log-check input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--route-ink);
+}
+
+.climb-log-fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 8px 16px;
+}
+
+.climb-log-hint {
+    color: var(--pencil);
+    font-size: 14px;
+    text-wrap: pretty;
+}
+
 .composer-actions {
     display: flex;
     justify-content: end;
@@ -431,7 +640,11 @@ async function save() {
 }
 
 .composer-publish:hover:enabled {
-    background: color-mix(in srgb, var(--route-tape) 90%, var(--route-tape-ink));
+    background: color-mix(
+        in srgb,
+        var(--route-tape) 90%,
+        var(--route-tape-ink)
+    );
 }
 
 @media (max-width: 639px) {

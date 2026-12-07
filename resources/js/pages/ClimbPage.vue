@@ -17,6 +17,11 @@ const title = computed(() =>
 );
 const activeForm = ref(null);
 const savedAction = ref(null);
+const savedMessages = {
+    log: "Climb logged.",
+    beta: "Beta posted.",
+    "beta-and-log": "Beta posted and climb logged.",
+};
 const postListVersion = ref(0);
 const logButton = ref(null);
 const postButton = ref(null);
@@ -44,8 +49,8 @@ function logSaved() {
     closeForm();
 }
 
-function betaPublished() {
-    savedAction.value = "beta";
+function betaPublished(_post, logged) {
+    savedAction.value = logged ? "beta-and-log" : "beta";
     postListVersion.value++;
     closeForm();
 }
@@ -105,9 +110,9 @@ function betaPublished() {
         </header>
 
         <p v-if="savedAction" class="climb-status" role="status">
-            {{ savedAction === "log" ? "Climb logged." : "Beta posted." }}
+            {{ savedMessages[savedAction] }}
             <Link
-                v-if="savedAction === 'log'"
+                v-if="savedAction !== 'beta'"
                 href="/climb-log"
                 class="profile-link"
                 >View your climb log</Link
@@ -140,6 +145,7 @@ function betaPublished() {
             <PostComposer
                 :open="true"
                 :fixed-climb="climb"
+                :today="today"
                 @saved="betaPublished"
                 @cancel="closeForm"
             />

@@ -14,6 +14,7 @@ const props = defineProps({
     feedMode: { type: String, default: "all" },
     activePost: { type: Object, default: null },
     postOpenedFromFeed: { type: Boolean, default: false },
+    today: { type: String, required: true },
 });
 
 const page = usePage();
@@ -92,15 +93,15 @@ async function closeComposer() {
     composerTrigger.value?.focus({ preventScroll: true });
 }
 
-function postPublished(post) {
+function postPublished(post, logged) {
     newlyPublished.value.unshift(post);
-    postMessage.value = "Post published.";
+    const message = logged ? "Post published and climb logged." : "Post published.";
+    postMessage.value = message;
     closeComposer();
 
     const publishedIds = new Set(newlyPublished.value.map((entry) => entry.id));
     const showRefreshError = () => {
-        postMessage.value =
-            "Post published. Refresh the feed to update the list.";
+        postMessage.value = `${message} Refresh the feed to update the list.`;
         return false;
     };
     const refresh = {
@@ -296,6 +297,7 @@ async function deletePost(postId) {
             <PostComposer
                 v-if="user?.emailVerified"
                 :open="composerOpen"
+                :today="today"
                 @cancel="closeComposer"
                 @saved="postPublished"
             />

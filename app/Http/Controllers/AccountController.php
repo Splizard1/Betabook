@@ -59,6 +59,24 @@ class AccountController extends Controller
         return $this->show($request);
     }
 
+    // Update the user's preference for appearing on gym leaderboards 
+    public function updateGymLeaderboardPreference(Request $request): RedirectResponse
+    {
+        $request->validate(['show_on_gym_leaderboards' => ['required', 'boolean']]);
+        $show = $request->boolean('show_on_gym_leaderboards');
+        $user = $request->user();
+
+        // Verification is required to join. Members can always withdraw their consent.
+        if ($show && !$user->hasVerifiedEmail()) {
+            return back()->withErrors(['show_on_gym_leaderboards' => 'Verify your email to join gym leaderboards.']);
+        }
+
+        $user->show_on_gym_leaderboards = $show;
+        $user->save();
+
+        return to_route('climb-log');
+    }
+
     public function destroy(DeleteAccountRequest $request, DeleteAccount $deleteAccount): Response
     {
         $deleteAccount->handle($request->user());

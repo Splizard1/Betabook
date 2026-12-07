@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Database\Factories\GymFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -10,6 +11,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 #[Fillable(['name', 'city', 'address', 'website', 'postcode', 'latitude', 'longitude'])]
 #[Hidden(['latitude', 'longitude'])]
@@ -32,6 +35,27 @@ class Gym extends Model
     public function climbs(): HasMany
     {
         return $this->hasMany(Climb::class);
+    }
+
+    public function monthlyLeaders(CarbonImmutable $month): Collection
+    {
+        // Count each climb once per member, even if they logged it several times.
+        return DB::table('ascents')
+            ->join('climbs', 'climbs.id', '=', 'ascents.climb_id')
+            ->join('users', 'users.id', '=', 'ascents.user_id')
+            ->where('climbs.gym_id', $this->id)
+            ->where('users.show_on_gym_leaderboards', true)
+            ->whereNotNull('users.email_verified_at')
+            ->where('ascents.completed_on', '>=', $month->toDateString())
+            ->where('ascents.completed_on', '<', $month->addMonth()->toDateString())
+            ->select('users.id', 'users.name')
+            ->selectRaw('COUNT(DISTINCT ascents.climb_id) as climbs_completed')
+            ->groupBy('users.id', 'users.name')
+            ->orderByDesc('climbs_completed')
+            ->orderBy('users.name')
+            ->orderBy('users.id')
+            ->limit(3)
+            ->get();
     }
 
     public function followers(): BelongsToMany

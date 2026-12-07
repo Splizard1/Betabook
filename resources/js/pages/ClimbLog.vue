@@ -1,13 +1,18 @@
 <script setup>
-import { Head, Link, useHttp } from "@inertiajs/vue3";
+import { Head, Link, useForm, useHttp, usePage } from "@inertiajs/vue3";
 import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import AppHeader from "../components/AppHeader.vue";
 import ClimbLogForm from "../components/ClimbLogForm.vue";
 
-defineProps({ today: { type: String, required: true } });
+const props = defineProps({
+    today: { type: String, required: true },
+    showOnGymLeaderboards: Boolean,
+});
 
+const page = usePage();
 const request = useHttp();
 const deleteRequest = useHttp();
+const leaderboardForm = useForm({ show_on_gym_leaderboards: false });
 const result = ref(null);
 const currentEntry = ref(null);
 const editing = ref(false);
@@ -15,6 +20,8 @@ const pendingDelete = ref(null);
 const error = ref("");
 const deleteError = ref("");
 const status = ref("");
+const leaderboardError = ref("");
+const leaderboardStatus = ref("");
 const logHeading = ref(null);
 const editorHeading = ref(null);
 const dateFormat = new Intl.DateTimeFormat("en-GB", {
@@ -114,6 +121,32 @@ function climbLabel(climb) {
     return [climb?.grade, climb?.colour].filter(Boolean).join(" · ") || "Climb";
 }
 
+function showLeaderboardError() {
+    leaderboardError.value = "Could not update leaderboard sharing. Try again.";
+    return false;
+}
+
+function toggleLeaderboardSharing() {
+    if (leaderboardForm.processing) return;
+
+    leaderboardError.value = "";
+    leaderboardStatus.value = "";
+    leaderboardForm.clearErrors();
+    leaderboardForm.show_on_gym_leaderboards = !props.showOnGymLeaderboards;
+    leaderboardForm.patch("/climb-log/leaderboard", {
+        preserveScroll: true,
+        onSuccess: ({ props: saved }) => {
+            if (typeof saved.showOnGymLeaderboards !== "boolean") return;
+
+            leaderboardStatus.value = saved.showOnGymLeaderboards
+                ? "Leaderboard sharing enabled."
+                : "Leaderboard sharing turned off.";
+        },
+        onHttpException: showLeaderboardError,
+        onNetworkError: showLeaderboardError,
+    });
+}
+
 onMounted(() => loadEntries());
 onBeforeUnmount(() => {
     active = false;
@@ -159,6 +192,59 @@ onBeforeUnmount(() => {
             />
         </section>
 
+        <section
+            id="gym-leaderboards"
+            class="leaderboard-settings"
+            aria-labelledby="leaderboard-settings-heading"
+        >
+            <h2 id="leaderboard-settings-heading">Gym leaderboards</h2>
+            <p class="log-meta">
+                Share your name and monthly sends at each gym. This includes
+                climbs you’ve already logged this month.
+            </p>
+            <div class="entry-actions">
+                <button
+                    v-if="
+                        showOnGymLeaderboards ||
+                        page.props.auth?.user?.emailVerified
+                    "
+                    type="button"
+                    :disabled="leaderboardForm.processing"
+                    @click="toggleLeaderboardSharing"
+                >
+                    {{
+                        leaderboardForm.processing
+                            ? "Saving…"
+                            : showOnGymLeaderboards
+                              ? "Leave gym leaderboards"
+                              : "Join gym leaderboards"
+                    }}
+                </button>
+                <Link
+                    v-else
+                    href="/verify-email"
+                    class="profile-link leaderboard-verify"
+                    >Verify email to join</Link
+                >
+            </div>
+            <p
+                v-if="
+                    leaderboardError ||
+                    leaderboardForm.errors.show_on_gym_leaderboards
+                "
+                class="log-error"
+                role="alert"
+            >
+                {{
+                    leaderboardError ||
+                    leaderboardForm.errors.show_on_gym_leaderboards
+                }}
+            </p>
+            <p v-if="leaderboardStatus" class="log-meta" role="status">
+                {{ leaderboardStatus }}
+            </p>
+        </section>
+
         <section class="log-history" aria-labelledby="climb-history-heading">
             <h2 id="climb-history-heading">Completed climbs</h2>
             <p v-if="status" class="log-meta" role="status">{{ status }}</p>
@@ -171,8 +257,15 @@ onBeforeUnmount(() => {
                 >
                     <header class="entry-heading">
                         <h3>
-                            <Link v-if="entry.climb?.id" :href="`/climbs/${entry.climb.id}`" class="profile-link">{{ climbLabel(entry.climb) }}</Link>
-                            <template v-else>{{ climbLabel(entry.climb) }}</template>
+                            <Link
+                                v-if="entry.climb?.id"
+                                :href="`/climbs/${entry.climb.id}`"
+                                class="profile-link"
+                                >{{ climbLabel(entry.climb) }}</Link
+                            >
+                            <template v-else>{{
+                                climbLabel(entry.climb)
+                            }}</template>
                         </h3>
                         <time
                             v-if="entry.completed_on"
@@ -357,6 +450,28 @@ onBeforeUnmount(() => {
 .log-editor,
 .log-history {
     margin-top: 24px;
+}
+
+.leaderboard-settings {
+    display: grid;
+    gap: 4px;
+    margin-top: 24px;
+    padding: 16px;
+    scroll-margin-top: 16px;
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    background: var(--paper);
+}
+
+.leaderboard-settings h2 {
+    font-weight: 600;
+}
+
+.leaderboard-verify {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    font-size: 14px;
 }
 
 .log-editor,

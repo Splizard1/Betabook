@@ -1,10 +1,12 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\PublicFeedController;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Climb;
 use App\Models\Gym;
 use App\Models\GymRequest;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -24,14 +26,23 @@ Route::get('/members/{member}', function (Request $request, string $member) {
     ->name('members.show');
 
 Route::get('/climb-log', function (Request $request) {
-    if (! $request->user()) {
+    $user = $request->user();
+
+    if (! $user) {
         return redirect()->guest(route('login.create'));
     }
 
     Inertia::encryptHistory();
 
-    return Inertia::render('ClimbLog', ['today' => now()->toDateString()]);
+    return Inertia::render('ClimbLog', [
+        'today' => now()->toDateString(),
+        'showOnGymLeaderboards' => $user->show_on_gym_leaderboards,
+    ]);
 })->middleware(HandleInertiaRequests::class)->name('climb-log');
+
+Route::patch('/climb-log/leaderboard', [AccountController::class, 'updateGymLeaderboardPreference'])
+    ->middleware([HandleInertiaRequests::class, 'auth'])
+    ->name('climb-log.leaderboard.update');
 
 Route::get('/gyms', function (Request $request) {
     Inertia::encryptHistory($request->user() !== null);
@@ -59,6 +70,7 @@ Route::get('/gyms/requests', function (Request $request) {
 
 Route::get('/gyms/{gym}', function (Request $request, Gym $gym) {
     $user = $request->user();
+    $month = CarbonImmutable::now('Europe/London')->startOfMonth();
     Inertia::encryptHistory($user !== null);
     $gym->loadCount('followers');
 
@@ -69,6 +81,10 @@ Route::get('/gyms/{gym}', function (Request $request, Gym $gym) {
             'followed_by_me' => $user !== null && $user->followedGyms()->whereKey($gym->id)->exists(),
         ],
         'canEditGym' => $user?->hasVerifiedEmail() && $user->can('update', $gym),
+        'leaderboard' => [
+            'month' => $month->format('F Y'),
+            'leaders' => $gym->monthlyLeaders($month),
+        ],
     ]);
 })->middleware(HandleInertiaRequests::class)
     ->whereNumber('gym')

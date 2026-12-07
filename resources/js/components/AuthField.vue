@@ -3,12 +3,13 @@ import { computed } from 'vue';
 
 defineOptions({ inheritAttrs: false });
 
-const value = defineModel({ type: String, required: true });
+const value = defineModel({ type: [String, Number], required: true });
 const props = defineProps({
     name: { type: String, required: true },
     label: { type: String, required: true },
     error: { type: String, default: '' },
     hint: { type: String, default: '' },
+    required: { type: Boolean, default: true },
 });
 const description = computed(() => [
     props.hint && `${props.name}-hint`,
@@ -26,7 +27,7 @@ const description = computed(() => [
             v-bind="$attrs"
             :aria-invalid="Boolean(error)"
             :aria-describedby="description"
-            required
+            :required="required"
         />
         <p v-if="hint" :id="`${name}-hint`" class="field-hint">{{ hint }}</p>
         <p v-if="error" :id="`${name}-error`" class="field-error" role="alert">{{ error }}</p>

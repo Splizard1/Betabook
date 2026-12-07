@@ -1,6 +1,6 @@
 <script setup>
 import { useHttp } from "@inertiajs/vue3";
-import { onBeforeUnmount, ref } from "vue";
+import { computed, onBeforeUnmount, ref } from "vue";
 import PostLocationPicker from "./PostLocationPicker.vue";
 
 const props = defineProps({
@@ -18,6 +18,13 @@ const initial = {
 };
 const form = useHttp(initial);
 const error = ref("");
+const maxAttempts = 999;
+// An existing count can stay as it was when editing another field.
+const attemptsLimit = computed(() =>
+    form.attempts === initial.attempts
+        ? Math.max(maxAttempts, initial.attempts)
+        : maxAttempts,
+);
 
 function payload(data) {
     // Keep existing values, when a field was left alone.
@@ -134,7 +141,7 @@ onBeforeUnmount(() => form.cancel());
                 v-model.number="form.attempts"
                 type="number"
                 min="1"
-                max="4294967295"
+                :max="attemptsLimit"
                 step="1"
                 :readonly="form.processing"
                 :aria-invalid="Boolean(form.errors.attempts)"

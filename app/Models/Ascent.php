@@ -14,6 +14,9 @@ class Ascent extends Model
     /** @use HasFactory<AscentFactory> */
     use HasFactory;
 
+    // The maximum number of attempts allowed for an ascent.
+    public const MAX_ATTEMPTS = 999;
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

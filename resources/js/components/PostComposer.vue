@@ -28,6 +28,7 @@ const climbId = ref(initialClimb?.id ?? null);
 const logClimb = ref(false);
 const logDate = ref(props.today);
 const sent = ref(false);
+const attempts = ref("");
 const pickerVersion = ref(0);
 const removedMedia = ref(new Set());
 const keptMedia = computed(() =>
@@ -65,7 +66,10 @@ const canSave = computed(
 );
 const errorMessage = computed(() => {
     const errors = { ...form.errors };
-    if (logClimb.value) delete errors["climb_log.completed_on"];
+    if (logClimb.value) {
+        delete errors["climb_log.completed_on"];
+        delete errors["climb_log.attempts"];
+    }
 
     return (
         Object.values(errors)[0] ||
@@ -105,13 +109,19 @@ watch(
 watch(climbId, resetClimbLog);
 
 function clearLogErrors() {
-    form.clearErrors("climb_log", "climb_log.completed_on", "climb_log.sent");
+    form.clearErrors(
+        "climb_log",
+        "climb_log.completed_on",
+        "climb_log.sent",
+        "climb_log.attempts",
+    );
 }
 
 function resetClimbLog() {
     logClimb.value = false;
     logDate.value = props.today;
     sent.value = false;
+    attempts.value = "";
     clearLogErrors();
 }
 
@@ -219,6 +229,7 @@ async function save() {
                 payload.climb_log = {
                     completed_on: logDate.value,
                     sent: sent.value,
+                    attempts: attempts.value === "" ? null : attempts.value,
                 };
             }
             if (photos.value.length)
@@ -393,6 +404,21 @@ async function save() {
                         :error="form.errors['climb_log.completed_on']"
                         @input="form.clearErrors('climb_log.completed_on')"
                     />
+                    <div class="climb-log-attempts">
+                        <AuthField
+                            v-model="attempts"
+                            :name="`${formId}-log-attempts`"
+                            label="Attempts (optional)"
+                            type="number"
+                            min="1"
+                            max="999"
+                            step="1"
+                            :required="false"
+                            :readonly="form.processing"
+                            :error="form.errors['climb_log.attempts']"
+                            @input="form.clearErrors('climb_log.attempts')"
+                        />
+                    </div>
                     <label class="climb-log-check">
                         <input
                             v-model="sent"
@@ -402,10 +428,7 @@ async function save() {
                         Sent
                     </label>
                 </div>
-                <p class="climb-log-hint">
-                    Saved to your private climb log. Only sends count toward gym
-                    leaderboards.
-                </p>
+                <p class="climb-log-hint">Saved to your private climb log.</p>
             </template>
         </div>
 
@@ -596,6 +619,11 @@ async function save() {
     flex-wrap: wrap;
     align-items: end;
     gap: 8px 16px;
+}
+
+.climb-log-attempts {
+    width: 128px;
+    max-width: 100%;
 }
 
 .climb-log-hint {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Ascent;
 use App\Models\Post;
 use App\Models\PostMedia;
 use App\Services\PhotoOptimizer;
@@ -42,13 +43,15 @@ class PostController extends Controller
             'body' => ['required', 'string', 'max:5000'],
             'gym_id' => ['nullable', 'integer', 'exists:gyms,id'],
             'climb_id' => ['required_with:climb_log', 'nullable', 'integer', 'exists:climbs,id'],
-            'climb_log' => ['sometimes', 'required', 'array:completed_on,sent'],
+            'climb_log' => ['sometimes', 'required', 'array:completed_on,sent,attempts'],
             'climb_log.completed_on' => ['required_with:climb_log', 'date_format:Y-m-d', 'before_or_equal:today'],
             'climb_log.sent' => ['required_with:climb_log', 'boolean'],
+            'climb_log.attempts' => ['nullable', 'integer', 'min:1', 'max:'.Ascent::MAX_ATTEMPTS],
             ...$this->mediaRules(),
         ], [], [
             'climb_log.completed_on' => 'climb log date',
             'climb_log.sent' => 'sent status',
+            'climb_log.attempts' => 'attempts',
         ]);
 
         $uploads = $this->mediaUploads($validated);

@@ -12,6 +12,7 @@ const emit = defineEmits(["saved", "cancel"]);
 const initial = {
     climb_id: props.entry?.climb_id ?? props.fixedClimb?.id ?? null,
     completed_on: props.entry ? (props.entry.completed_on ?? "") : props.today,
+    sent: props.entry?.sent ?? Boolean(props.entry),
     attempts: props.entry?.attempts ?? "",
     notes: props.entry?.notes ?? "",
 };
@@ -38,7 +39,7 @@ async function saveEntry() {
     error.value = "";
     form.clearErrors();
     if (!form.climb_id) {
-        form.setError("climb_id", "Choose the climb you completed.");
+        form.setError("climb_id", "Choose a climb to log.");
         return;
     }
 
@@ -81,8 +82,29 @@ onBeforeUnmount(() => form.cancel());
             </p>
         </div>
 
+        <div class="form-wide">
+            <label for="climb-sent" class="send-option">
+                <input
+                    id="climb-sent"
+                    v-model="form.sent"
+                    type="checkbox"
+                    :disabled="form.processing"
+                    :aria-invalid="Boolean(form.errors.sent)"
+                    :aria-describedby="form.errors.sent ? 'climb-sent-hint climb-sent-error' : 'climb-sent-hint'"
+                    @change="form.clearErrors('sent')"
+                />
+                Sent
+            </label>
+            <p id="climb-sent-hint" class="send-hint">
+                Check this if you completed the climb. Only sends count toward gym leaderboards.
+            </p>
+            <p v-if="form.errors.sent" id="climb-sent-error" class="log-error" role="alert">
+                {{ form.errors.sent }}
+            </p>
+        </div>
+
         <div>
-            <label for="climb-completed-on">Date completed</label>
+            <label for="climb-completed-on">{{ form.sent ? "Date sent" : "Date attempted" }}</label>
             <input
                 id="climb-completed-on"
                 v-model="form.completed_on"
@@ -207,6 +229,27 @@ onBeforeUnmount(() => form.cancel());
 .climb-log-form label span {
     color: var(--pencil);
     font-weight: 400;
+}
+
+.climb-log-form .send-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    width: fit-content;
+    margin-bottom: 0;
+}
+
+.send-option input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--route-ink);
+}
+
+.send-hint {
+    color: var(--pencil);
+    font-size: 14px;
+    text-wrap: pretty;
 }
 
 .climb-log-form > div > :is(input, textarea) {

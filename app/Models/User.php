@@ -65,6 +65,7 @@ class User extends Authenticatable implements MustVerifyEmail
     public function completedClimbs(): BelongsToMany
     {
         return $this->belongsToMany(Climb::class, 'ascents')
+            ->wherePivot('sent', true)
             ->withPivot(['id', 'completed_on', 'attempts', 'notes'])
             ->withTimestamps();
     }

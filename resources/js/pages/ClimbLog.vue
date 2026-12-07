@@ -163,7 +163,7 @@ onBeforeUnmount(() => {
         <header class="log-header">
             <div>
                 <h1 ref="logHeading" tabindex="-1">Climb log</h1>
-                <p class="log-meta">This is a private log of all your sends.</p>
+                <p class="log-meta">Your private log of attempts and sends.</p>
             </div>
             <button
                 v-if="!editing"
@@ -182,7 +182,7 @@ onBeforeUnmount(() => {
             aria-labelledby="climb-editor-heading"
         >
             <h2 id="climb-editor-heading" ref="editorHeading" tabindex="-1">
-                {{ currentEntry ? "Edit log entry" : "Log a completed climb" }}
+                {{ currentEntry ? "Edit log entry" : "Log a climb" }}
             </h2>
             <ClimbLogForm
                 :entry="currentEntry"
@@ -200,7 +200,7 @@ onBeforeUnmount(() => {
             <h2 id="leaderboard-settings-heading">Gym leaderboards</h2>
             <p class="log-meta">
                 Share your name and monthly sends at each gym. This includes
-                climbs you’ve already logged this month.
+                sends you’ve already logged this month.
             </p>
             <div class="entry-actions">
                 <button
@@ -246,7 +246,7 @@ onBeforeUnmount(() => {
         </section>
 
         <section class="log-history" aria-labelledby="climb-history-heading">
-            <h2 id="climb-history-heading">Completed climbs</h2>
+            <h2 id="climb-history-heading">Logged climbs</h2>
             <p v-if="status" class="log-meta" role="status">{{ status }}</p>
 
             <ul v-if="result?.data.length" class="log-entries">
@@ -284,6 +284,7 @@ onBeforeUnmount(() => {
                         {{
                             [
                                 entry.climb?.gym?.name,
+                                entry.sent === false ? "Attempted" : "Sent",
                                 entry.climb?.retired_at && "Retired",
                                 entry.attempts != null &&
                                     `${entry.attempts} ${entry.attempts === 1 ? "attempt" : "attempts"}`,

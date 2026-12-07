@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['completed_on', 'attempts', 'notes'])]
+#[Fillable(['completed_on', 'attempts', 'notes', 'sent'])]
 class Ascent extends Model
 {
     /** @use HasFactory<AscentFactory> */
@@ -30,6 +30,7 @@ class Ascent extends Model
             'climb_id' => 'integer',
             'completed_on' => 'date:Y-m-d',
             'attempts' => 'integer',
+            'sent' => 'boolean',
         ];
     }
 }

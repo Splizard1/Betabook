@@ -43,7 +43,7 @@ class AscentController extends Controller
 
     public function store(StoreAscentRequest $request, Climb $climb): JsonResponse
     {
-        $ascent = new Ascent($request->safe()->only(['completed_on', 'attempts', 'notes']));
+        $ascent = new Ascent($request->safe()->only(['completed_on', 'attempts', 'notes', 'sent']));
         $ascent->climb()->associate($climb);
         $request->user()->ascents()->save($ascent);
 
@@ -52,7 +52,7 @@ class AscentController extends Controller
 
     public function update(UpdateAscentRequest $request, Ascent $ascent): JsonResponse
     {
-        $ascent->fill($request->safe()->only(['completed_on', 'attempts', 'notes']));
+        $ascent->fill($request->safe()->only(['completed_on', 'attempts', 'notes', 'sent']));
 
         if ($request->has('climb_id')) {
             $ascent->climb_id = $request->validated('climb_id');

@@ -16,6 +16,7 @@ class UpdateAscentRequest extends FormRequest
         return [
             'climb_id' => ['sometimes', 'required', 'integer', 'exists:climbs,id'],
             'completed_on' => ['sometimes', 'required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'sent' => ['sometimes', 'boolean'],
             'attempts' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:4294967295'],
             'notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
         ];

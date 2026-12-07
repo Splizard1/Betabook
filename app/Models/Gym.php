@@ -39,11 +39,12 @@ class Gym extends Model
 
     public function monthlyLeaders(CarbonImmutable $month): Collection
     {
-        // Count each climb once per member, even if they logged it several times.
+        // Count each send once per climb, even if a member logged it several times.
         return DB::table('ascents')
             ->join('climbs', 'climbs.id', '=', 'ascents.climb_id')
             ->join('users', 'users.id', '=', 'ascents.user_id')
             ->where('climbs.gym_id', $this->id)
+            ->where('ascents.sent', true)
             ->where('users.show_on_gym_leaderboards', true)
             ->whereNotNull('users.email_verified_at')
             ->where('ascents.completed_on', '>=', $month->toDateString())

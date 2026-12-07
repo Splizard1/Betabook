@@ -259,8 +259,8 @@ onBeforeUnmount(() => followRequest.cancel());
                         {{ countFormat.format(climber.climbs_completed) }}
                         {{
                             Number(climber.climbs_completed) === 1
-                                ? "climb"
-                                : "climbs"
+                                ? "send"
+                                : "sends"
                         }}
                     </span>
                 </li>

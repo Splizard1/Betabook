@@ -49,6 +49,11 @@ class Climb extends Model
         return $this->hasMany(Ascent::class);
     }
 
+    public function sentAscents(): HasMany
+    {
+        return $this->ascents()->where('sent', true);
+    }
+
     public function posts(): HasMany
     {
         return $this->hasMany(Post::class);
@@ -57,6 +62,7 @@ class Climb extends Model
     public function climbers(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'ascents')
+            ->wherePivot('sent', true)
             ->withPivot(['id', 'completed_on', 'attempts', 'notes'])
             ->withTimestamps();
     }

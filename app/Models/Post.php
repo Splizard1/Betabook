@@ -14,6 +14,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
+/**
+ * @property int|null $gym_id
+ * @property int|null $climb_id
+ */
 #[ObservedBy([PostObserver::class])]
 class Post extends Model
 {

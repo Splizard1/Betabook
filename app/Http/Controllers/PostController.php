@@ -161,6 +161,10 @@ class PostController extends Controller
         $hasGym = array_key_exists('gym_id', $validated);
         $hasClimb = array_key_exists('climb_id', $validated);
 
+        if (! $hasGym && ! $hasClimb) {
+            return;
+        }
+
         if ($hasGym) {
             $post->gym_id = $validated['gym_id'];
         }
@@ -168,10 +172,11 @@ class PostController extends Controller
             $post->climb_id = $validated['climb_id'];
         }
 
-        if (
-            (!$hasGym && !$hasClimb) || $post->gym_id === null || $post->climb_id === null
-            || $post->gym_id === (int) $post->climb()->value('gym_id')
-        ) {
+        if ($post->gym_id === null || $post->climb_id === null) {
+            return;
+        }
+
+        if ($post->gym_id === (int) $post->climb()->value('gym_id')) {
             return;
         }
 
@@ -181,14 +186,14 @@ class PostController extends Controller
             ]);
         }
 
-        // A climb-only edit can move the post to another gym without keeping a stale tag.
+        // If the climb is set but the gym is not, we can just clear the gym_id.
         $post->gym_id = null;
     }
 
     private function mediaRules(): array
     {
         return [
-            'photos' => ['sometimes', 'array', 'list', 'max:' . self::MAX_PHOTOS],
+            'photos' => ['sometimes', 'array', 'list', 'max:'.self::MAX_PHOTOS],
             'photos.*' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'video' => ['bail', 'nullable', 'file', 'mimetypes:video/mp4,video/webm', 'max:51200'],
         ];
@@ -252,7 +257,7 @@ class PostController extends Controller
 
         if ($keptMedia->where('type', 'image')->count() + count($validated['photos'] ?? []) > self::MAX_PHOTOS) {
             throw ValidationException::withMessages([
-                'photos' => 'A post can have at most ' . self::MAX_PHOTOS . ' photos.',
+                'photos' => 'A post can have at most '.self::MAX_PHOTOS.' photos.',
             ]);
         }
 
@@ -274,7 +279,7 @@ class PostController extends Controller
     {
         foreach ($uploads as $upload) {
             $file = $upload['file'];
-            $path = Storage::disk('public')->putFile('posts/' . $post->id, $file);
+            $path = Storage::disk('public')->putFile('posts/'.$post->id, $file);
 
             if ($path === false) {
                 throw new RuntimeException('Unable to store the uploaded media.');
@@ -294,7 +299,7 @@ class PostController extends Controller
             if (isset($upload['playback'])) {
                 $playbackPath = $media->playbackPath();
                 $storedPaths[] = $playbackPath;
-                if (!Storage::disk('public')->put($playbackPath, $upload['playback'], 'public')) {
+                if (! Storage::disk('public')->put($playbackPath, $upload['playback'], 'public')) {
                     throw new RuntimeException('Unable to store the video playback copy.');
                 }
             }

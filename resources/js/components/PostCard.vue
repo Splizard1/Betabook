@@ -34,6 +34,7 @@ const user = computed(() => page.props.auth?.user);
 const likePrompt = computed(() => user.value ? 'Verify your email to like this post' : 'Sign in to like this post');
 const likeCount = computed(() => `${props.post.likes_count} ${props.post.likes_count === 1 ? 'like' : 'likes'}`);
 const heart = computed(() => props.post.liked_by_me ? '♥︎' : '♡');
+const climbLabel = computed(() => [props.post.climb?.grade, props.post.climb?.colour].filter(Boolean).join(' · '));
 const gym = computed(() => props.post.gym ?? props.post.climb?.gym);
 const gymLabel = computed(() => [gym.value?.name, gym.value?.city].filter(Boolean).join(' · '));
 
@@ -96,15 +97,12 @@ function closePhoto() {
                 <Link
                     v-if="post.climb"
                     :href="`/climbs/${post.climb.id}`"
-                    class="grade post-climb-link"
+                    class="post-climb-link"
                     :title="post.climb.grade_system"
-                    :aria-label="`View ${post.climb.grade} climb #${post.climb.id}`"
-                >{{ post.climb.grade }}</Link>
-                <span v-if="post.climb?.colour || gymLabel">
-                    <template v-if="post.climb?.colour">{{ post.climb.colour }}{{ gymLabel ? ' · ' : '' }}</template>
-                    <Link v-if="gym?.id && gymLabel" :href="`/gyms/${gym.id}`" class="post-gym-link">{{ gymLabel }}</Link>
-                    <template v-else>{{ gymLabel }}</template>
-                </span>
+                    :aria-label="`View ${climbLabel} climb #${post.climb.id}`"
+                >{{ climbLabel }}</Link>
+                <Link v-if="gym?.id && gymLabel" :href="`/gyms/${gym.id}`" class="post-gym-link">{{ gymLabel }}</Link>
+                <span v-else-if="gymLabel">{{ gymLabel }}</span>
                 <span v-if="post.climb?.retired_at">Retired</span>
             </p>
 
@@ -278,12 +276,13 @@ function closePhoto() {
     gap: 8px;
 }
 
-.grade {
+.post-climb-link {
     padding: 2px 8px;
     border-radius: 4px;
     background: var(--route-tape);
     color: var(--route-tape-ink);
     font-weight: 600;
+    overflow-wrap: anywhere;
 }
 
 .post-link::after {

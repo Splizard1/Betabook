@@ -59,7 +59,7 @@ class AccountController extends Controller
         return $this->show($request);
     }
 
-    // Update the user's preference for appearing on gym leaderboards 
+    // Update the user's preference for appearing on gym leaderboards
     public function updateGymLeaderboardPreference(Request $request): RedirectResponse
     {
         $request->validate(['show_on_gym_leaderboards' => ['required', 'boolean']]);
@@ -67,7 +67,7 @@ class AccountController extends Controller
         $user = $request->user();
 
         // Verification is required to join. Members can always withdraw their consent.
-        if ($show && !$user->hasVerifiedEmail()) {
+        if ($show && ! $user->hasVerifiedEmail()) {
             return back()->withErrors(['show_on_gym_leaderboards' => 'Verify your email to join gym leaderboards.']);
         }
 

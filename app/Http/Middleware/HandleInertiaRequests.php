@@ -17,11 +17,13 @@ class HandleInertiaRequests extends Middleware
             'auth' => function () use ($request): array {
                 $user = $request->user();
                 $emailVerified = $user?->hasVerifiedEmail();
+                $profile = $user?->profile()->first(['main_gym_id', 'profile_picture_path']);
 
                 return ['user' => $user ? [
                     'id' => $user->id,
                     'name' => $user->name,
-                    'mainGymId' => $user->profile()->value('main_gym_id'),
+                    'mainGymId' => $profile?->main_gym_id,
+                    'profilePictureUrl' => $profile?->profile_picture_url,
                     'emailVerified' => $emailVerified,
                     'canDeleteAnyComment' => $emailVerified && $user->can('deleteAny', Comment::class),
                     'canDeleteAnyPost' => $emailVerified && $user->can('deleteAny', Post::class),

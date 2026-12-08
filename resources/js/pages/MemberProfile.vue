@@ -98,6 +98,13 @@ function profileSaved({ bio, climbing_grade, climbing_since, main_gym }) {
     closeEditor();
 }
 
+function profilePhotoSaved(photoUrl) {
+    if (!isOwnProfile.value) return;
+
+    profile.value.profile_picture_url = photoUrl;
+    router.replaceProp("auth.user.profilePictureUrl", photoUrl);
+}
+
 watch(
     [() => props.memberId, retry],
     async ([memberId], _, onCleanup) => {
@@ -144,7 +151,7 @@ watch(
                     :name="profile.name"
                     :photo-url="profile.profile_picture_url"
                     :editable="Boolean(isOwnProfile)"
-                    @photo-saved="profile.profile_picture_url = $event"
+                    @photo-saved="profilePhotoSaved"
                 />
                 <div
                     v-if="isOwnProfile && !editingProfile"

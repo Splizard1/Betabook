@@ -10,6 +10,8 @@ const signOutError = ref('');
 const accountMenu = ref(null);
 const accountTrigger = ref(null);
 const memberInitial = computed(() => Array.from(user.value?.name?.trim() ?? '')[0]?.toLocaleUpperCase() || '?');
+const avatarUrl = computed(() => user.value?.profilePictureUrl);
+const failedAvatar = ref(null);
 const unread = ref(0);
 const notificationRequest = useHttp();
 let notificationTimer;
@@ -127,7 +129,16 @@ function signOut() {
                 </Link>
                 <details v-if="user" ref="accountMenu" class="account-menu" @keydown.esc="handleAccountEscape" @focusout="handleAccountFocusOut">
                     <summary ref="accountTrigger" class="account-trigger" :aria-label="`Account menu for ${user.name}`">
-                        <span class="member-initial" aria-hidden="true">{{ memberInitial }}</span>
+                        <span class="member-avatar" aria-hidden="true">
+                            <img
+                                v-if="avatarUrl && failedAvatar !== avatarUrl"
+                                :key="avatarUrl"
+                                :src="avatarUrl"
+                                alt=""
+                                @error="failedAvatar = avatarUrl"
+                            />
+                            <span v-else>{{ memberInitial }}</span>
+                        </span>
                         <span class="member-name" aria-hidden="true">{{ user.name }}</span>
                         <span class="account-chevron" aria-hidden="true"></span>
                     </summary>
@@ -347,20 +358,27 @@ function signOut() {
     outline-offset: 4px;
 }
 
-.member-initial {
+.member-avatar {
     display: grid;
     flex: 0 0 28px;
     place-items: center;
     width: 28px;
     height: 28px;
+    overflow: hidden;
     border-radius: 50%;
     background: var(--plywood);
     color: var(--graphite);
     font-size: 13px;
 }
 
-.account-menu[open] .member-initial,
-.account-trigger:hover .member-initial {
+.member-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.account-menu[open] .member-avatar,
+.account-trigger:hover .member-avatar {
     background: var(--paper);
 }
 

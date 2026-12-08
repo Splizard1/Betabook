@@ -113,7 +113,10 @@ onBeforeUnmount(() => followRequest.cancel());
     <Head :title="gym.name" />
     <AppHeader />
 
-    <main class="page-width gym-page" :class="{ 'gym-layout-page': section === 'layout' }">
+    <main
+        class="page-width gym-page"
+        :class="{ 'gym-layout-page': section === 'layout' }"
+    >
         <header class="gym-header">
             <div class="gym-heading">
                 <h1>{{ gym.name }}</h1>

@@ -6,6 +6,7 @@ use App\Models\Climb;
 use App\Models\Gym;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -38,12 +39,11 @@ class GymLayoutController extends Controller
             'revision' => ['required', 'integer', 'min:0'],
             'level_id' => ['sometimes', 'required', 'integer', 'min:1'],
             'walls' => ['present', 'array', 'list', 'max:100'],
-            'walls.*' => ['required', 'array:x1,y1,x2,y2,name'],
+            'walls.*' => ['required', 'array:x1,y1,x2,y2'],
             'walls.*.x1' => self::POINT,
             'walls.*.y1' => self::POINT,
             'walls.*.x2' => self::POINT,
             'walls.*.y2' => self::POINT,
-            'walls.*.name' => ['nullable', 'string', 'max:60'],
             'labels' => ['sometimes', 'array', 'list', 'max:100'],
             'labels.*' => ['required', 'array:text,x,y'],
             'labels.*.text' => ['required', 'string', 'max:60'],
@@ -61,7 +61,7 @@ class GymLayoutController extends Controller
 
             $levels = $gym->layoutLevels();
             $index = $this->levelIndex($levels, (int) ($data['level_id'] ?? 1));
-            $walls = array_map($this->normaliseWall(...), $data['walls']);
+            $walls = array_map(fn (array $wall): array => array_map('intval', $wall), $data['walls']);
             if (isset($data['labels'])) {
                 $levels[$index]['labels'] = array_map(fn (array $label): array => [
                     'text' => trim($label['text']),
@@ -137,19 +137,6 @@ class GymLayoutController extends Controller
         return response()->json($climb->only(['id', 'grade', 'colour', 'layout_position']));
     }
 
-    private function normaliseWall(array $wall): array
-    {
-        $name = trim($wall['name'] ?? '');
-        unset($wall['name']);
-
-        $wall = array_map('intval', $wall);
-        if ($name !== '') {
-            $wall['name'] = $name;
-        }
-
-        return $wall;
-    }
-
     private function levelIndex(array $levels, int $id): int
     {
         $index = array_search($id, array_column($levels, 'id'), true);
@@ -176,7 +163,7 @@ class GymLayoutController extends Controller
             'levels' => array_map(fn (array $level): array => [
                 'id' => $level['id'],
                 'name' => $level['name'],
-                'walls' => $level['walls'],
+                'walls' => array_map(fn (array $wall): array => Arr::only($wall, ['x1', 'y1', 'x2', 'y2']), $level['walls']),
                 'labels' => $this->levelLabels($level),
             ], $gym->layoutLevels()),
         ];

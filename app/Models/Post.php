@@ -28,8 +28,8 @@ class Post extends Model
         'user:id,name',
         'user.profile:user_id,profile_picture_path',
         'gym:id,name,city',
-        'climb:id,gym_id,grade,grade_system,colour,retired_at',
-        'climb.gym:id,name,city',
+        'climb:'.Climb::TAG_COLUMNS,
+        'climb.gym:'.Climb::TAG_GYM_COLUMNS,
         'media',
     ];
 

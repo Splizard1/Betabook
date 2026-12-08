@@ -6,6 +6,7 @@ use Database\Factories\ClimbFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -17,6 +18,32 @@ class Climb extends Model
 {
     /** @use HasFactory<ClimbFactory> */
     use HasFactory;
+
+    public const TAG_COLUMNS = 'id,gym_id,grade,grade_system,colour,retired_at,layout_position';
+
+    public const TAG_GYM_COLUMNS = 'id,name,city,wall_layout';
+
+    protected $appends = ['layout_location'];
+
+    protected function layoutLocation(): Attribute
+    {
+        return Attribute::get(function (): ?array {
+            $position = $this->layout_position;
+            // Tag queries eager-load the gym so resolving a location never runs extra queries.
+            if (! $position || ! $this->relationLoaded('gym') || ! $this->gym) {
+                return null;
+            }
+
+            $levelId = $position['level_id'] ?? 1;
+            foreach ($this->gym->layoutLevels() as $level) {
+                if ($level['id'] === $levelId) {
+                    return ['level' => $level['name']];
+                }
+            }
+
+            return null;
+        });
+    }
 
     /**
      * @param  array{gym_id?: int|string|null, grade?: string|null, grade_system?: string|null, colour?: string|null, status?: string|null}  $filters

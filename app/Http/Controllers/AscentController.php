@@ -20,8 +20,8 @@ class AscentController extends Controller
             'climb_id' => ['nullable', 'integer', 'min:1'],
         ]);
         $query = $request->user()->ascents()->with([
-            'climb:id,gym_id,grade,grade_system,colour,retired_at',
-            'climb.gym:id,name,city',
+            'climb:'.Climb::TAG_COLUMNS,
+            'climb.gym:'.Climb::TAG_GYM_COLUMNS,
         ]);
 
         if (isset($filters['climb_id'])) {
@@ -36,8 +36,8 @@ class AscentController extends Controller
         Gate::authorize('view', $ascent);
 
         return response()->json($ascent->load([
-            'climb:id,gym_id,grade,grade_system,colour,retired_at',
-            'climb.gym:id,name,city',
+            'climb:'.Climb::TAG_COLUMNS,
+            'climb.gym:'.Climb::TAG_GYM_COLUMNS,
         ]));
     }
 

@@ -1,6 +1,6 @@
 <script setup>
 import { Head, Link, useHttp, usePage } from "@inertiajs/vue3";
-import { computed, nextTick, onBeforeUnmount, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import AppHeader from "../components/AppHeader.vue";
 import FollowMembersDialog from "../components/FollowMembersDialog.vue";
 import GymClimbs from "../components/GymClimbs.vue";
@@ -14,12 +14,17 @@ const props = defineProps({
     leaderboard: { type: Object, required: true },
 });
 
-const section = ref("climbs");
+const page = usePage();
+const layoutClimbId = computed(() => {
+    const url = new URL(page.url, "http://localhost");
+    const id = Number(url.searchParams.get("climb"));
+    return Number.isSafeInteger(id) && id > 0 ? id : null;
+});
+const section = ref(layoutClimbId.value ? "layout" : "climbs");
 const postsOpened = ref(false);
-const layoutOpened = ref(false);
+const layoutOpened = ref(Boolean(layoutClimbId.value));
 const climbToPlace = ref(null);
 const gym = ref(props.gym);
-const page = usePage();
 const viewer = computed(() => page.props.auth?.user);
 const followRequest = useHttp();
 const followedByMe = ref(props.gym.followed_by_me);
@@ -70,6 +75,10 @@ function showLayout() {
     layoutOpened.value = true;
     section.value = "layout";
 }
+
+watch(layoutClimbId, (id) => {
+    if (id) showLayout();
+});
 
 async function placeClimb(climb) {
     climbToPlace.value = { ...climb };
@@ -252,6 +261,7 @@ onBeforeUnmount(() => followRequest.cancel());
             :active="section === 'layout'"
             :can-manage="canEditGym"
             :climb-to-place="climbToPlace"
+            :highlighted-climb-id="layoutClimbId"
         />
 
         <div v-show="section === 'posts'" id="gym-posts">

@@ -1,6 +1,7 @@
 <script setup>
 import { useHttp } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, ref, useId } from 'vue';
+import { climbLocationLabel } from '../climbLocation.js';
 
 const props = defineProps({
     disabled: Boolean,
@@ -42,7 +43,7 @@ function optionLabel(option) {
 }
 
 function climbLabel(climb) {
-    const label = [climb.colour, [climb.grade, climb.grade_system].filter(Boolean).join(' ')];
+    const label = [climb.colour, [climb.grade, climb.grade_system].filter(Boolean).join(' '), climbLocationLabel(climb)];
     if (climb.retired_at) label.push('Retired');
 
     return `${label.filter(Boolean).join(' · ')} (#${climb.id})`;

@@ -17,12 +17,11 @@ class GymLayoutController extends Controller
 
     public function show(Gym $gym): JsonResponse
     {
-        $levels = $this->levels($gym);
+        $layout = $this->layoutPayload($gym);
 
         return response()->json([
-            'walls' => $levels[0]['walls'],
-            'levels' => $levels,
-            'revision' => $gym->wall_layout['revision'] ?? 0,
+            'walls' => $layout['levels'][0]['walls'],
+            ...$layout,
             'pins' => $gym->climbs()
                 ->whereNull('retired_at')
                 ->whereNotNull('layout_position')
@@ -39,11 +38,17 @@ class GymLayoutController extends Controller
             'revision' => ['required', 'integer', 'min:0'],
             'level_id' => ['sometimes', 'required', 'integer', 'min:1'],
             'walls' => ['present', 'array', 'list', 'max:100'],
-            'walls.*' => ['required', 'array:x1,y1,x2,y2'],
+            'walls.*' => ['required', 'array:x1,y1,x2,y2,name'],
             'walls.*.x1' => self::POINT,
             'walls.*.y1' => self::POINT,
             'walls.*.x2' => self::POINT,
             'walls.*.y2' => self::POINT,
+            'walls.*.name' => ['nullable', 'string', 'max:60'],
+            'labels' => ['sometimes', 'array', 'list', 'max:100'],
+            'labels.*' => ['required', 'array:text,x,y'],
+            'labels.*.text' => ['required', 'string', 'max:60'],
+            'labels.*.x' => self::POINT,
+            'labels.*.y' => self::POINT,
         ]);
 
         $layout = DB::transaction(function () use ($gym, $data): array {
@@ -52,11 +57,20 @@ class GymLayoutController extends Controller
             $revision = $gym->wall_layout['revision'] ?? 0;
 
             // An older draft must not overwrite a layout saved by another editor.
-            abort_if($revision !== (int) $data['revision'], 409, 'The walls changed while you were editing.');
+            abort_if($revision !== (int) $data['revision'], 409, 'The layout changed while you were editing.');
 
-            $levels = $this->levels($gym);
+            $levels = $gym->layoutLevels();
             $index = $this->levelIndex($levels, (int) ($data['level_id'] ?? 1));
-            $walls = array_map(fn(array $wall): array => array_map('intval', $wall), $data['walls']);
+            $walls = array_map($this->normaliseWall(...), $data['walls']);
+            if (isset($data['labels'])) {
+                $levels[$index]['labels'] = array_map(fn (array $label): array => [
+                    'text' => trim($label['text']),
+                    'x' => (int) $label['x'],
+                    'y' => (int) $label['y'],
+                ], $data['labels']);
+            } else {
+                $levels[$index]['labels'] = $this->levelLabels($levels[$index]);
+            }
             $levels[$index]['walls'] = $walls;
 
             return ['walls' => $walls, ...$this->saveLevels($gym, $levels)];
@@ -74,7 +88,7 @@ class GymLayoutController extends Controller
         $layout = DB::transaction(function () use ($gym, $data): array {
             $gym = Gym::query()->lockForUpdate()->findOrFail($gym->id);
             Gate::authorize('update', $gym);
-            $levels = $this->levels($gym);
+            $levels = $gym->layoutLevels();
 
             foreach ($levels as $level) {
                 if (Str::lower($level['name']) === Str::lower($data['name'])) {
@@ -110,7 +124,7 @@ class GymLayoutController extends Controller
             $position = $data['position'];
 
             if ($position !== null) {
-                $this->levelIndex($this->levels($gym), (int) ($position['level_id'] ?? 1));
+                $this->levelIndex($gym->layoutLevels(), (int) ($position['level_id'] ?? 1));
                 $position = array_map('intval', $position);
             }
 
@@ -123,16 +137,17 @@ class GymLayoutController extends Controller
         return response()->json($climb->only(['id', 'grade', 'colour', 'layout_position']));
     }
 
-    private function levels(Gym $gym): array
+    private function normaliseWall(array $wall): array
     {
-        // Return the levels from the gym's wall layout, or a default level if none exist.
-        return $gym->wall_layout['levels'] ?? [
-            [
-                'id' => 1,
-                'name' => 'Ground floor',
-                'walls' => $gym->wall_layout['walls'] ?? [],
-            ]
-        ];
+        $name = trim($wall['name'] ?? '');
+        unset($wall['name']);
+
+        $wall = array_map('intval', $wall);
+        if ($name !== '') {
+            $wall['name'] = $name;
+        }
+
+        return $wall;
     }
 
     private function levelIndex(array $levels, int $id): int
@@ -151,6 +166,40 @@ class GymLayoutController extends Controller
         ];
         $gym->save();
 
-        return $gym->wall_layout;
+        return $this->layoutPayload($gym);
+    }
+
+    private function layoutPayload(Gym $gym): array
+    {
+        return [
+            'revision' => $gym->wall_layout['revision'] ?? 0,
+            'levels' => array_map(fn (array $level): array => [
+                'id' => $level['id'],
+                'name' => $level['name'],
+                'walls' => $level['walls'],
+                'labels' => $this->levelLabels($level),
+            ], $gym->layoutLevels()),
+        ];
+    }
+
+    private function levelLabels(array $level): array
+    {
+        if (isset($level['labels'])) {
+            return $level['labels'];
+        }
+
+        // Start existing wall names at their old positions so they can be moved independently.
+        $labels = [];
+        foreach ($level['walls'] as $wall) {
+            if (($wall['name'] ?? '') !== '') {
+                $labels[] = [
+                    'text' => $wall['name'],
+                    'x' => (int) round(($wall['x1'] + $wall['x2']) / 2),
+                    'y' => (int) round(($wall['y1'] + $wall['y2']) / 2),
+                ];
+            }
+        }
+
+        return $labels;
     }
 }

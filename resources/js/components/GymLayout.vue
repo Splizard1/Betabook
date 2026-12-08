@@ -10,6 +10,7 @@ const props = defineProps({
     active: Boolean,
     canManage: Boolean,
     climbToPlace: { type: Object, default: null },
+    highlightedClimbId: { type: Number, default: null },
 });
 
 const loader = useHttp();
@@ -19,7 +20,11 @@ const layout = ref(null);
 const levelId = ref(1);
 const addingLevel = ref(false);
 const levelName = ref("");
-const wallDraft = ref(null);
+const draft = ref(null);
+const editingLabels = ref(false);
+const labelIndex = ref(null);
+const movingLabel = ref(false);
+const labelInput = ref(null);
 const draftRevision = ref(0);
 const start = ref(null);
 const point = ref({ x: 50, y: 50 });
@@ -34,7 +39,9 @@ const levels = computed(() => layout.value?.levels ?? []);
 const level = computed(() =>
     levels.value.find((floor) => floor.id === levelId.value),
 );
-const walls = computed(() => wallDraft.value ?? level.value?.walls ?? []);
+const walls = computed(() => draft.value?.walls ?? level.value?.walls ?? []);
+const labels = computed(() => draft.value?.labels ?? level.value?.labels ?? []);
+const selectedLabel = computed(() => draft.value?.labels[labelIndex.value]);
 const allPins = computed(() => layout.value?.pins ?? []);
 const pins = computed(() =>
     allPins.value.filter(
@@ -44,14 +51,24 @@ const pins = computed(() =>
 const selectedPin = computed(() =>
     allPins.value.find((pin) => pin.id === selected.value?.id),
 );
-const placing = computed(() => props.canManage && Boolean(selected.value));
-const drawing = computed(
-    () => props.canManage && wallDraft.value !== null && !placing.value,
+const highlightedPin = computed(() =>
+    allPins.value.find((pin) => pin.id === props.highlightedClimbId),
 );
-const usingGrid = computed(() => placing.value || drawing.value);
-const previewPoint = computed(() => (usingGrid.value ? point.value : null));
+const placing = computed(() => props.canManage && Boolean(selected.value));
+const editing = computed(() => props.canManage && draft.value !== null && !placing.value);
+const drawing = computed(() => editing.value && !editingLabels.value);
+const labeling = computed(() => editing.value && editingLabels.value);
+const usingGrid = computed(() => placing.value || drawing.value || labeling.value);
+const gridDisabled = computed(() =>
+    busy.value ||
+    (drawing.value && !start.value && walls.value.length >= 100) ||
+    (labeling.value && !movingLabel.value && labels.value.length >= 100),
+);
+const previewPoint = computed(() => usingGrid.value && !gridDisabled.value ? point.value : null);
 const previewWall = computed(() =>
-    drawing.value && start.value ? segment(start.value, point.value) : null,
+    drawing.value && start.value
+        ? segment(start.value, point.value)
+        : null,
 );
 
 function climbLabel(climb) {
@@ -66,6 +83,11 @@ function positionStyle({ x, y }) {
 
 function segment(from, to) {
     return { x1: from.x, y1: from.y, x2: to.x, y2: to.y };
+}
+
+function labelStyle({ x, y }) {
+    // The anchor shifts near the edges so the text box fits inside the grid.
+    return { ...positionStyle({ x, y }), transform: `translate(-${x}%, -${y}%)` };
 }
 
 function wallStyle({ x1, y1, x2, y2 }) {
@@ -85,6 +107,14 @@ async function focusGrid() {
     gridButton.value?.focus({ preventScroll: true });
 }
 
+async function showHighlightedPin() {
+    if (!highlightedPin.value) return;
+
+    selectLevel(highlightedPin.value.layout_position.level_id ?? 1);
+    await nextTick();
+    viewport.value?.querySelector(".highlighted-pin")?.scrollIntoView({ block: "nearest" });
+}
+
 async function loadLayout() {
     if (busy.value) return;
 
@@ -97,6 +127,8 @@ async function loadLayout() {
             if (placing.value) {
                 if (firstLoad) showSavedPin();
                 focusGrid();
+            } else if (firstLoad) {
+                showHighlightedPin();
             }
         }
     } catch {
@@ -105,7 +137,7 @@ async function loadLayout() {
 }
 
 function selectLevel(id) {
-    if (wallDraft.value || busy.value || levelId.value === id) return;
+    if (draft.value || busy.value || levelId.value === id) return;
 
     levelId.value = id;
     point.value = { x: 50, y: 50 };
@@ -140,8 +172,13 @@ async function addLevel() {
     }
 }
 
-function drawWalls() {
-    wallDraft.value = [...walls.value];
+function editLayout(labelsOnly = false) {
+    draft.value = {
+        walls: [...walls.value],
+        labels: labels.value.map((label) => ({ ...label })),
+    };
+    editingLabels.value = labelsOnly;
+    finishLabel();
     cancelAddLevel();
     draftRevision.value = layout.value.revision;
     start.value = null;
@@ -154,19 +191,62 @@ function undoWall() {
     if (start.value) {
         start.value = null;
     } else {
-        wallDraft.value.pop();
+        draft.value.walls.pop();
     }
 }
 
-function cancelWalls() {
-    wallDraft.value = null;
+function cancelLayout() {
+    finishLabel();
+    draft.value = null;
     start.value = null;
     loadLayout();
 }
 
-async function saveWalls() {
+function finishLabel() {
+    if (selectedLabel.value && !selectedLabel.value.text.trim()) {
+        draft.value.labels.splice(labelIndex.value, 1);
+    }
+
+    labelIndex.value = null;
+    movingLabel.value = false;
+}
+
+async function editLabel(index) {
+    labelIndex.value = index;
+    movingLabel.value = false;
+    await nextTick();
+    labelInput.value?.focus();
+}
+
+function clearLabel() {
+    draft.value.labels.splice(labelIndex.value, 1);
+    labelIndex.value = null;
+    movingLabel.value = false;
+    focusGrid();
+}
+
+function moveLabel() {
+    movingLabel.value = true;
+    point.value = { x: selectedLabel.value.x, y: selectedLabel.value.y };
+    focusGrid();
+}
+
+function placeLabel() {
+    if (movingLabel.value) {
+        Object.assign(selectedLabel.value, point.value);
+        editLabel(labelIndex.value);
+        return;
+    }
+
+    finishLabel();
+    draft.value.labels.push({ ...point.value, text: "" });
+    editLabel(draft.value.labels.length - 1);
+}
+
+async function saveLayout() {
     if (busy.value || start.value) return;
 
+    finishLabel();
     error.value = "";
     notice.value = "";
     try {
@@ -174,22 +254,25 @@ async function saveWalls() {
             .transform(() => ({
                 revision: draftRevision.value,
                 level_id: levelId.value,
-                walls: wallDraft.value,
+                walls: draft.value.walls,
+                labels: draft.value.labels
+                    .map((label) => ({ ...label, text: label.text.trim() }))
+                    .filter((label) => label.text),
             }))
             .put(endpoint);
         if (!saved) {
-            error.value = "Check the walls and try saving again.";
+            error.value = Object.values(request.errors)[0] ?? "Check the layout and try saving again.";
             return;
         }
 
         layout.value = { ...layout.value, ...saved };
-        wallDraft.value = null;
-        notice.value = "Walls saved.";
+        draft.value = null;
+        notice.value = editingLabels.value ? "Labels saved." : "Walls saved.";
     } catch (exception) {
         error.value =
             exception.response?.status === 409
-                ? "Another editor updated the walls. Cancel this draft to load their changes."
-                : "Could not save the walls. Try again.";
+                ? "Another editor updated the layout. Cancel this draft to load their changes."
+                : "Could not save the layout. Try again.";
     }
 }
 
@@ -259,7 +342,7 @@ async function changeZoom(factor) {
 }
 
 function gridCoordinate(value) {
-    const inset = placing.value ? 5 : 1;
+    const inset = placing.value ? 5 : labeling.value ? 0 : 1;
     return Math.min(100 - inset, Math.max(inset, Math.round(value)));
 }
 
@@ -310,7 +393,7 @@ function movePoint(event) {
 }
 
 function placePoint(event) {
-    if (!usingGrid.value || busy.value) return;
+    if (!usingGrid.value || gridDisabled.value) return;
 
     if (event.detail > 0) updatePointer(event);
     if (placing.value) {
@@ -318,14 +401,19 @@ function placePoint(event) {
         return;
     }
 
+    if (labeling.value) {
+        placeLabel();
+        return;
+    }
+
     if (!start.value) {
-        if (wallDraft.value.length < 100) start.value = point.value;
+        start.value = point.value;
         return;
     }
 
     if (start.value.x === point.value.x && start.value.y === point.value.y)
         return;
-    wallDraft.value.push(segment(start.value, point.value));
+    draft.value.walls.push(segment(start.value, point.value));
     start.value = null;
 }
 
@@ -345,6 +433,8 @@ watch(
     { immediate: true },
 );
 
+watch(() => props.highlightedClimbId, showHighlightedPin);
+
 onBeforeUnmount(() => {
     loader.cancel();
     request.cancel();
@@ -359,19 +449,21 @@ onBeforeUnmount(() => {
     >
         <header class="layout-header">
             <h2 id="gym-layout-heading" tabindex="-1">Gym layout</h2>
-            <button
-                v-if="canManage && layout && !wallDraft && !placing"
-                type="button"
-                class="layout-primary"
-                :disabled="busy"
-                @click="drawWalls"
-            >
-                {{ walls.length ? "Edit walls" : "Draw walls" }}
-            </button>
+            <div v-if="canManage && layout && !draft && !placing" class="layout-actions">
+                <button type="button" :disabled="busy" @click="editLayout(true)">
+                    {{ labels.length ? "Edit labels" : "Add labels" }}
+                </button>
+                <button type="button" class="layout-primary" :disabled="busy" @click="editLayout()">
+                    {{ walls.length ? "Edit walls" : "Draw walls" }}
+                </button>
+            </div>
         </header>
 
         <p v-if="error" class="layout-error" role="alert">{{ error }}</p>
         <p v-if="notice" class="layout-copy" role="status">{{ notice }}</p>
+        <p v-if="layout && highlightedClimbId && !highlightedPin" class="layout-copy">
+            This climb no longer has a pin on this layout.
+        </p>
 
         <template v-if="layout">
             <div
@@ -386,7 +478,7 @@ onBeforeUnmount(() => {
                     type="button"
                     :aria-pressed="levelId === floor.id"
                     aria-controls="gym-level-plan"
-                    :disabled="busy || Boolean(wallDraft)"
+                    :disabled="busy || Boolean(draft)"
                     @click="selectLevel(floor.id)"
                 >
                     {{ floor.name }}
@@ -394,7 +486,7 @@ onBeforeUnmount(() => {
                 <button
                     v-if="canManage && !addingLevel"
                     type="button"
-                    :disabled="busy || Boolean(wallDraft)"
+                    :disabled="busy || Boolean(draft)"
                     @click="addingLevel = true"
                 >
                     Add level
@@ -442,25 +534,32 @@ onBeforeUnmount(() => {
                 </div>
             </div>
 
-            <div v-if="drawing" class="layout-tools">
+            <div v-if="drawing || labeling" class="layout-tools">
                 <div class="layout-actions">
                     <button
+                        v-if="drawing"
                         type="button"
                         :disabled="busy || (!walls.length && !start)"
                         @click="undoWall"
                     >
                         {{ start ? "Undo point" : "Undo last wall" }}
                     </button>
-                    <button type="button" :disabled="busy" @click="cancelWalls">
+                    <button v-if="labeling && selectedLabel && !movingLabel" type="button" :disabled="busy" @click="moveLabel">
+                        Move label
+                    </button>
+                    <button v-if="labeling && selectedLabel" type="button" :disabled="busy" @click="clearLabel">
+                        Remove label
+                    </button>
+                    <button type="button" :disabled="busy" @click="cancelLayout">
                         Cancel
                     </button>
                     <button
                         type="button"
                         class="layout-primary"
                         :disabled="busy || Boolean(start)"
-                        @click="saveWalls"
+                        @click="saveLayout"
                     >
-                        Save walls
+                        {{ labeling ? "Save labels" : "Save walls" }}
                     </button>
                 </div>
             </div>
@@ -469,16 +568,20 @@ onBeforeUnmount(() => {
                 {{
                     placing
                         ? "Select a spot on the grid for this climb."
-                        : start
-                          ? "Select the other end of the wall."
-                          : walls.length === 100
-                            ? "This plan has reached 100 wall segments."
+                        : labeling
+                          ? movingLabel
+                            ? "Select a new spot for the label."
+                            : "Select a spot to add a label, or select a label to edit it."
+                          : start
+                            ? "Select the other end of the wall."
                             : "Select two points on the grid to draw a wall."
                 }}
+                <span v-if="drawing && walls.length >= 100">This level has reached the wall limit.</span>
+                <span v-if="labeling && labels.length >= 100">This level has reached the label limit.</span>
                 Use arrow keys and Enter to place a point with the keyboard.
             </p>
 
-            <div v-if="canManage || walls.length || pins.length" id="gym-level-plan">
+            <div v-if="canManage || walls.length || labels.length || pins.length" id="gym-level-plan">
                 <div
                     class="layout-actions layout-zoom"
                     role="group"
@@ -499,7 +602,11 @@ onBeforeUnmount(() => {
                         2×
                     </button>
                 </div>
-                <div ref="viewport" class="layout-viewport">
+                <div
+                    ref="viewport"
+                    class="layout-viewport"
+                    :class="{ 'layout-zoomed': zoom > 1 }"
+                >
                     <div
                         class="layout-plane"
                         :style="{ width: `${zoom * 100}%` }"
@@ -511,6 +618,26 @@ onBeforeUnmount(() => {
                             :style="wallStyle(wall)"
                             aria-hidden="true"
                         ></span>
+                        <template v-for="(label, index) in labels" :key="`label-${index}`">
+                            <template v-if="label.text.trim() && (!labeling || index !== labelIndex || movingLabel)">
+                                <button
+                                    v-if="labeling"
+                                    type="button"
+                                    class="map-label editable-label"
+                                    :style="labelStyle(label)"
+                                    :title="label.text"
+                                    :aria-label="`Edit label ${label.text}`"
+                                    :disabled="busy || movingLabel"
+                                    @click="editLabel(index)"
+                                >{{ label.text }}</button>
+                                <span
+                                    v-else
+                                    class="map-label"
+                                    :style="labelStyle(label)"
+                                    :title="label.text"
+                                >{{ label.text }}</span>
+                            </template>
+                        </template>
                         <span
                             v-if="previewWall"
                             class="wall preview-wall"
@@ -532,6 +659,7 @@ onBeforeUnmount(() => {
                                 v-else
                                 :href="`/climbs/${pin.id}`"
                                 class="pin"
+                                :class="{ 'highlighted-pin': pin.id === highlightedClimbId }"
                                 :style="positionStyle(pin.layout_position)"
                                 :aria-label="`Open climb ${climbLabel(pin)}`"
                                 :title="climbLabel(pin)"
@@ -553,19 +681,29 @@ onBeforeUnmount(() => {
                             type="button"
                             class="layout-target"
                             :aria-label="
-                                placing ? 'Place climb pin' : 'Place wall point'
+                                placing ? 'Place climb pin' : labeling ? 'Place label' : 'Place wall point'
                             "
                             aria-describedby="layout-grid-help"
-                            :disabled="
-                                busy ||
-                                (drawing && !start && walls.length === 100)
-                            "
+                            :disabled="gridDisabled"
                             @pointermove="updatePointer"
                             @keydown="movePoint"
                             @click="placePoint"
                         ></button>
+                        <input
+                            v-if="labeling && selectedLabel && !movingLabel"
+                            ref="labelInput"
+                            v-model="selectedLabel.text"
+                            class="map-label-input"
+                            :style="labelStyle(selectedLabel)"
+                            type="text"
+                            maxlength="60"
+                            aria-label="Label text"
+                            placeholder="e.g. Overhang"
+                            :readonly="busy"
+                            @keydown.enter.prevent="finishLabel(); focusGrid()"
+                        />
                         <p
-                            v-if="!usingGrid && !walls.length && !pins.length"
+                            v-if="!usingGrid && !walls.length && !labels.length && !pins.length"
                             class="layout-empty layout-copy"
                         >
                             Draw walls to start your layout.
@@ -672,7 +810,7 @@ onBeforeUnmount(() => {
     color: var(--error-ink);
 }
 
-.gym-layout button:not(.layout-target) {
+.gym-layout button:not(.layout-target, .map-label) {
     min-height: 44px;
     padding-inline: 12px;
     border-radius: 6px;
@@ -681,7 +819,7 @@ onBeforeUnmount(() => {
     font-weight: 600;
 }
 
-.gym-layout button:not(.layout-target):enabled:hover {
+.gym-layout button:not(.layout-target, .map-label):enabled:hover {
     background: var(--plywood);
     cursor: pointer;
 }
@@ -707,9 +845,13 @@ onBeforeUnmount(() => {
 
 .layout-viewport {
     aspect-ratio: 4 / 3;
-    overflow: auto;
+    overflow: hidden;
     border: 1px solid var(--control-border);
     border-radius: 8px;
+}
+
+.layout-viewport.layout-zoomed {
+    overflow: auto;
 }
 
 .layout-plane {
@@ -747,8 +889,46 @@ onBeforeUnmount(() => {
 
 .wall,
 .pin,
-.grid-point {
+.grid-point,
+.map-label,
+.map-label-input {
     position: absolute;
+}
+
+.map-label,
+.map-label-input {
+    max-width: min(180px, 85%);
+    border: 1px solid var(--control-border);
+    border-radius: 4px;
+    background: var(--paper);
+    color: var(--graphite);
+}
+
+.map-label {
+    overflow: hidden;
+    padding: 2px 6px;
+    font-size: 12px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.editable-label {
+    z-index: 2;
+    cursor: pointer;
+}
+
+.editable-label:hover:enabled {
+    border-color: var(--route-ink);
+    background: var(--plywood);
+}
+
+.map-label-input {
+    z-index: 3;
+    width: 164px;
+    min-height: 44px;
+    padding-inline: 8px;
+    font-size: 16px;
 }
 
 .wall {
@@ -822,6 +1002,15 @@ onBeforeUnmount(() => {
 a.pin:hover .pin-grade {
     background: var(--paper);
     color: var(--route-ink);
+}
+
+.highlighted-pin {
+    z-index: 1;
+}
+
+.highlighted-pin .pin-grade {
+    outline: 2px solid var(--route-ink);
+    outline-offset: 3px;
 }
 
 .pinned-climbs li {

@@ -17,14 +17,14 @@ class ClimbController extends Controller
     public function index(ListClimbsRequest $request): LengthAwarePaginator
     {
         return Climb::query()->filtered($request->validated())
-            ->with('gym:id,name,city')->withCount(['posts', 'sentAscents as ascents_count'])
+            ->with('gym:'.Climb::TAG_GYM_COLUMNS)->withCount(['posts', 'sentAscents as ascents_count'])
             ->latest()->latest('id')->paginate(20)->withQueryString();
     }
 
     public function show(Climb $climb): JsonResponse
     {
         return response()->json(
-            $climb->load('gym:id,name,city')->loadCount(['posts', 'sentAscents as ascents_count'])
+            $climb->load('gym:'.Climb::TAG_GYM_COLUMNS)->loadCount(['posts', 'sentAscents as ascents_count'])
         );
     }
 

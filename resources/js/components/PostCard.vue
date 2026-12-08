@@ -1,6 +1,7 @@
 <script setup>
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import { climbLayoutHref, climbLocationLabel } from '../climbLocation.js';
 import PostClip from './PostClip.vue';
 import PostPhotoViewer from './PostPhotoViewer.vue';
 
@@ -34,7 +35,11 @@ const user = computed(() => page.props.auth?.user);
 const likePrompt = computed(() => user.value ? 'Verify your email to like this post' : 'Sign in to like this post');
 const likeCount = computed(() => `${props.post.likes_count} ${props.post.likes_count === 1 ? 'like' : 'likes'}`);
 const heart = computed(() => props.post.liked_by_me ? '♥︎' : '♡');
-const climbLabel = computed(() => [props.post.climb?.grade, props.post.climb?.colour].filter(Boolean).join(' · '));
+const climbLabel = computed(() => props.post.climb && [
+    props.post.climb.grade, props.post.climb.colour, `#${props.post.climb.id}`,
+].filter(Boolean).join(' · '));
+const locationLabel = computed(() => climbLocationLabel(props.post.climb));
+const layoutHref = computed(() => climbLayoutHref(props.post.climb));
 const gym = computed(() => props.post.gym ?? props.post.climb?.gym);
 const gymLabel = computed(() => [gym.value?.name, gym.value?.city].filter(Boolean).join(' · '));
 
@@ -99,8 +104,10 @@ function closePhoto() {
                     :href="`/climbs/${post.climb.id}`"
                     class="post-climb-link"
                     :title="post.climb.grade_system"
-                    :aria-label="`View ${climbLabel} climb #${post.climb.id}`"
+                    :aria-label="`Open climb ${climbLabel}`"
                 >{{ climbLabel }}</Link>
+                <Link v-if="layoutHref" :href="layoutHref" class="post-location-link" :aria-label="`View ${climbLabel} on layout, ${locationLabel}`">{{ locationLabel }}</Link>
+                <span v-else-if="locationLabel">{{ locationLabel }}</span>
                 <Link v-if="gym?.id && gymLabel" :href="`/gyms/${gym.id}`" class="post-gym-link">{{ gymLabel }}</Link>
                 <span v-else-if="gymLabel">{{ gymLabel }}</span>
                 <span v-if="post.climb?.retired_at">Retired</span>
@@ -302,17 +309,17 @@ function closePhoto() {
     outline-offset: -2px;
 }
 
-.post:not(.post-detail) :is(.post-like, .attachment, .post-clip, .post-gym-link, .post-climb-link) {
+.post:not(.post-detail) :is(.post-like, .attachment, .post-clip, .post-gym-link, .post-climb-link, .post-location-link) {
     position: relative;
     z-index: 2;
 }
 
-.post-gym-link {
+:is(.post-gym-link, .post-location-link) {
     color: var(--route-ink);
     font-weight: 600;
 }
 
-.post-gym-link:hover {
+:is(.post-gym-link, .post-location-link):hover {
     color: var(--graphite);
 }
 

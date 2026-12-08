@@ -1,6 +1,7 @@
 <script setup>
 import { Head, Link, usePage } from "@inertiajs/vue3";
 import { computed, nextTick, ref } from "vue";
+import { climbLayoutHref, climbLocationLabel } from "../climbLocation.js";
 import AppHeader from "../components/AppHeader.vue";
 import ClimbLogForm from "../components/ClimbLogForm.vue";
 import PostComposer from "../components/PostComposer.vue";
@@ -15,6 +16,7 @@ const user = computed(() => page.props.auth?.user);
 const title = computed(() =>
     [props.climb.grade, props.climb.colour].filter(Boolean).join(" · "),
 );
+const layoutHref = computed(() => climbLayoutHref(props.climb));
 const activeForm = ref(null);
 const savedAction = ref(null);
 const savedMessages = {
@@ -72,6 +74,7 @@ function betaPublished(_post, logged) {
                     [
                         climb.grade_system,
                         `Climb #${climb.id}`,
+                        climbLocationLabel(climb),
                         climb.retired_at && "Retired",
                     ]
                         .filter(Boolean)
@@ -80,6 +83,9 @@ function betaPublished(_post, logged) {
             </p>
 
             <div class="climb-actions">
+                <Link v-if="layoutHref" :href="layoutHref" class="climb-action-link">
+                    View on layout
+                </Link>
                 <template v-if="user">
                     <button
                         ref="logButton"

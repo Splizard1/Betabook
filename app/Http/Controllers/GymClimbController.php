@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ListClimbsRequest;
+use App\Models\Climb;
 use App\Models\Gym;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\JsonResponse;
@@ -12,7 +13,8 @@ class GymClimbController extends Controller
     public function index(ListClimbsRequest $request, Gym $gym): LengthAwarePaginator|JsonResponse
     {
         $climbs = $gym->climbs()
-            ->select(['id', 'gym_id', 'grade', 'grade_system', 'colour', 'retired_at', 'created_at'])
+            ->select([...explode(',', Climb::TAG_COLUMNS), 'created_at'])
+            ->with('gym:'.Climb::TAG_GYM_COLUMNS)
             ->filtered($request->safe()->except(['gym_id']))
             ->withCount('posts')
             ->latest()

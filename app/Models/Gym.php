@@ -37,6 +37,16 @@ class Gym extends Model
         return $this->hasMany(Climb::class);
     }
 
+    public function layoutLevels(): array
+    {
+        // Layouts saved before levels were introduced belong to the ground floor.
+        return $this->wall_layout['levels'] ?? [[
+            'id' => 1,
+            'name' => 'Ground floor',
+            'walls' => $this->wall_layout['walls'] ?? [],
+        ]];
+    }
+
     public function monthlyLeaders(CarbonImmutable $month): Collection
     {
         // Count each send once per climb, even if a member logged it several times.

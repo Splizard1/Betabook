@@ -93,10 +93,10 @@ Route::get('/gyms/{gym}', function (Request $request, Gym $gym) {
 // Show a climb's page, with its details and posts.
 Route::get('/climbs/{climb}', function (Request $request, Climb $climb) {
     Inertia::encryptHistory($request->user() !== null);
-    $climb->load('gym:id,name,city');
+    $climb->load('gym:'.Climb::TAG_GYM_COLUMNS);
 
     return Inertia::render('ClimbPage', [
-        'climb' => $climb->only(['id', 'grade', 'grade_system', 'colour', 'retired_at', 'gym']),
+        'climb' => $climb->only(['id', 'grade', 'grade_system', 'colour', 'retired_at', 'gym', 'layout_location']),
         'today' => now()->toDateString(),
     ]);
 })->middleware(HandleInertiaRequests::class)

@@ -9,6 +9,7 @@ import {
     ref,
 } from "vue";
 import GymClimbForm from "./GymClimbForm.vue";
+import { climbLocationLabel } from "../climbLocation.js";
 
 const props = defineProps({
     gymId: { type: Number, required: true },
@@ -353,8 +354,8 @@ onBeforeUnmount(() => {
                     <span v-if="climb.colour" class="climb-colour">{{
                         climb.colour
                     }}</span>
-                    <span v-if="canManage" class="climb-reference"
-                        >{{ climb.grade_system }} · #{{ climb.id }}</span
+                    <span class="climb-reference"
+                        >{{ [canManage && climb.grade_system, `#${climb.id}`, climbLocationLabel(climb)].filter(Boolean).join(" · ") }}</span
                     >
                 </Link>
                 <div class="climb-row-actions">

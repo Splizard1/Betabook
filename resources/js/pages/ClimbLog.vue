@@ -3,6 +3,7 @@ import { Head, Link, useForm, useHttp, usePage } from "@inertiajs/vue3";
 import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import AppHeader from "../components/AppHeader.vue";
 import ClimbLogForm from "../components/ClimbLogForm.vue";
+import { climbLocationLabel } from "../climbLocation.js";
 
 const props = defineProps({
     today: { type: String, required: true },
@@ -118,7 +119,7 @@ async function deleteEntry(entry) {
 }
 
 function climbLabel(climb) {
-    return [climb?.grade, climb?.colour].filter(Boolean).join(" · ") || "Climb";
+    return climb ? [climb.grade, climb.colour, `#${climb.id}`].filter(Boolean).join(" · ") : "Climb";
 }
 
 function showLeaderboardError() {
@@ -284,6 +285,7 @@ onBeforeUnmount(() => {
                         {{
                             [
                                 entry.climb?.gym?.name,
+                                climbLocationLabel(entry.climb),
                                 entry.sent === false ? "Attempted" : "Sent",
                                 entry.climb?.retired_at && "Retired",
                                 entry.attempts != null &&

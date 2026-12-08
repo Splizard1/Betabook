@@ -524,7 +524,9 @@ onBeforeUnmount(() => {
                                 :style="positionStyle(pin.layout_position)"
                                 aria-hidden="true"
                             >
-                                <span>{{ pin.grade }}</span>
+                                <span class="pin-grade">
+                                    <span>{{ pin.grade }}</span>
+                                </span>
                             </span>
                             <Link
                                 v-else
@@ -533,8 +535,11 @@ onBeforeUnmount(() => {
                                 :style="positionStyle(pin.layout_position)"
                                 :aria-label="`Open climb ${climbLabel(pin)}`"
                                 :title="climbLabel(pin)"
-                                ><span>{{ pin.grade }}</span></Link
                             >
+                                <span class="pin-grade">
+                                    <span>{{ pin.grade }}</span>
+                                </span>
+                            </Link>
                         </template>
                         <span
                             v-if="previewPoint"
@@ -788,24 +793,33 @@ onBeforeUnmount(() => {
     min-width: 44px;
     min-height: 44px;
     place-items: center;
-    border-radius: 6px;
+    border-radius: 50%;
 }
 
-.pin span {
-    max-width: 64px;
-    overflow: hidden;
-    padding: 2px 6px;
+.pin-grade {
+    display: flex;
+    width: max-content;
+    min-width: 32px;
+    max-width: 56px;
+    aspect-ratio: 1;
+    align-items: center;
+    justify-content: center;
+    padding-inline: 4px;
     border: 1px solid var(--route-ink);
-    border-radius: 5px;
+    border-radius: 50%;
     background: var(--route-tape);
     color: var(--route-tape-ink);
     font-size: 12px;
     font-weight: 600;
+}
+
+.pin-grade > span {
+    overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-a.pin:hover span {
+a.pin:hover .pin-grade {
     background: var(--paper);
     color: var(--route-ink);
 }

@@ -1,12 +1,44 @@
 <script setup>
-import { Link, useForm, usePage } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { Link, useForm, useHttp, usePage } from '@inertiajs/vue3';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 
 const page = usePage();
 const user = computed(() => page.props.auth?.user);
 const darkMode = ref(document.documentElement.dataset.theme === 'dark');
 const signOutForm = useForm({});
 const signOutError = ref('');
+const unread = ref(0);
+const notificationRequest = useHttp();
+let notificationTimer;
+
+watch(
+    [() => user.value?.id, () => page.url, () => page.props.unreadNotifications],
+    ([, , count]) => {
+        notificationRequest.cancel();
+        unread.value = count ?? 0;
+    },
+    { immediate: true },
+);
+
+async function refreshUnread() {
+    if (!user.value || document.hidden || notificationRequest.processing) return;
+
+    try {
+        const result = await notificationRequest.get('/api/notifications/unread');
+        unread.value = result.count;
+    } catch {
+        // Keep the last known count until the next refresh.
+    }
+}
+
+onMounted(() => {
+    notificationTimer = window.setInterval(refreshUnread, 60_000);
+});
+
+onUnmounted(() => {
+    window.clearInterval(notificationTimer);
+    notificationRequest.cancel();
+});
 
 function toggleTheme() {
     darkMode.value = !darkMode.value;
@@ -42,10 +74,23 @@ function signOut() {
                 <span class="brand-mark" aria-hidden="true"></span>
                 Betabook
             </Link>
-            <button type="button" class="theme-toggle" :aria-pressed="darkMode" @click="toggleTheme">
-                <span class="theme-toggle-track" aria-hidden="true"></span>
-                Dark mode
-            </button>
+            <div class="header-controls">
+                <button type="button" class="theme-toggle" :aria-pressed="darkMode" @click="toggleTheme">
+                    <span class="theme-toggle-track" aria-hidden="true"></span>
+                    Dark mode
+                </button>
+                <Link
+                    v-if="user"
+                    href="/notifications"
+                    class="notification-link"
+                    :aria-label="unread ? `Notifications, ${unread} unread` : 'Notifications'"
+                    :aria-current="page.component === 'Notifications' ? 'page' : undefined"
+                    title="Notifications"
+                >
+                    <span class="notification-bell" aria-hidden="true"></span>
+                    <span v-if="unread" class="notification-count" aria-hidden="true">{{ unread > 99 ? '99+' : unread }}</span>
+                </Link>
+            </div>
             <nav aria-label="Main navigation">
                 <Link href="/" :aria-current="page.component === 'PublicFeed' ? 'page' : undefined">Feed</Link>
                 <Link href="/gyms" :aria-current="page.component === 'GymDiscovery' ? 'page' : undefined">Gyms</Link>
@@ -141,8 +186,14 @@ function signOut() {
     transform: rotate(-34deg);
 }
 
-.theme-toggle {
+.header-controls {
+    display: flex;
+    align-items: center;
     justify-self: end;
+    gap: 4px;
+}
+
+.theme-toggle {
     gap: 8px;
     color: var(--weathered-ink);
     white-space: nowrap;
@@ -186,6 +237,52 @@ function signOut() {
     border-inline-start: 1px solid var(--rule);
 }
 
+.site-header .notification-link {
+    position: relative;
+    justify-content: center;
+    width: 44px;
+    flex: 0 0 44px;
+    color: var(--weathered-ink);
+}
+
+.site-header .notification-link:hover,
+.site-header .notification-link[aria-current='page'] {
+    background: var(--plywood);
+    color: var(--route-ink);
+}
+
+.notification-bell {
+    position: relative;
+    width: 15px;
+    height: 15px;
+    margin-bottom: 3px;
+    border: 1.5px solid currentColor;
+    border-radius: 8px 8px 3px 3px;
+}
+
+.notification-bell::after {
+    position: absolute;
+    inset: auto 3px -5px;
+    height: 3px;
+    border-radius: 0 0 5px 5px;
+    background: currentColor;
+    content: '';
+}
+
+.notification-count {
+    position: absolute;
+    inset: 1px 0 auto auto;
+    min-width: 17px;
+    padding: 1px 4px;
+    border-radius: 999px;
+    background: var(--route-tape);
+    color: var(--route-tape-ink);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    line-height: 15px;
+    text-align: center;
+}
+
 .member-name {
     max-width: min(32vw, 200px);
     color: var(--weathered-ink);
@@ -227,8 +324,15 @@ button.account-action:disabled {
     }
 
     .account {
+        min-width: 0;
+        gap: 6px;
         padding-inline-start: 0;
         border-inline-start: 0;
+    }
+
+    .member-name {
+        max-width: 18vw;
+        min-width: 0;
     }
 }
 </style>

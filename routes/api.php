@@ -13,6 +13,7 @@ use App\Http\Controllers\GymLayoutController;
 use App\Http\Controllers\GymPostController;
 use App\Http\Controllers\GymRequestController;
 use App\Http\Controllers\NearbyGymController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PostCommentController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\PostLikeController;
@@ -40,6 +41,7 @@ Route::get('/users/{user}/posts', [UserPostController::class, 'index']);
 
 // Authenticated routes
 Route::middleware('auth:sanctum')->group(function (): void {
+    Route::get('/notifications/unread', [NotificationController::class, 'unread']);
     Route::apiResource('ascents', AscentController::class)->only(['index', 'show', 'update', 'destroy']);
     Route::post('/climbs/{climb}/ascents', [AscentController::class, 'store'])->name('climbs.ascents.store');
     Route::get('/feed', [FeedController::class, 'index']);

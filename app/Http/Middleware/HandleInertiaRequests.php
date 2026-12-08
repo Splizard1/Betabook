@@ -13,6 +13,7 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
+            'unreadNotifications' => fn (): int => $request->user()?->unreadNotifications()->count() ?? 0,
             'auth' => function () use ($request): array {
                 $user = $request->user();
                 $emailVerified = $user?->hasVerifiedEmail();

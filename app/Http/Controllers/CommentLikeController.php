@@ -3,15 +3,27 @@
 namespace App\Http\Controllers;
 
 use App\Models\Comment;
+use App\Models\CommentLike;
 use App\Models\Post;
+use App\Notifications\SocialActivity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class CommentLikeController extends Controller
 {
     public function store(Request $request, Post $post, Comment $comment): JsonResponse
     {
-        $like = $comment->likes()->firstOrCreate(['user_id' => $request->user()->id]);
+        $actor = $request->user();
+        $like = DB::transaction(function () use ($comment, $post, $actor): CommentLike {
+            $like = $comment->likes()->createOrFirst(['user_id' => $actor->id]);
+
+            if ($like->wasRecentlyCreated) {
+                (new SocialActivity('comment_like', $actor, $post->id))->sendTo($comment->user);
+            }
+
+            return $like;
+        });
 
         return response()->json([
             'liked' => true,

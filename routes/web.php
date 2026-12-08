@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PublicFeedController;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Climb;
@@ -17,6 +18,13 @@ Route::get('/posts/{post}', PublicFeedController::class)
     ->whereNumber('post')
     ->name('posts.show');
 
+
+Route::middleware([HandleInertiaRequests::class, 'auth'])->group(function (): void {
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::patch('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::patch('/notifications/{notification}/open', [NotificationController::class, 'open'])->whereUuid('notification')->name('notifications.open');
+});
+
 Route::get('/members/{member}', function (Request $request, string $member) {
     Inertia::encryptHistory($request->user() !== null);
 
@@ -28,7 +36,7 @@ Route::get('/members/{member}', function (Request $request, string $member) {
 Route::get('/climb-log', function (Request $request) {
     $user = $request->user();
 
-    if (! $user) {
+    if (!$user) {
         return redirect()->guest(route('login.create'));
     }
 
@@ -53,11 +61,11 @@ Route::get('/gyms', function (Request $request) {
 Route::get('/gyms/requests', function (Request $request) {
     $user = $request->user();
 
-    if (! $user) {
+    if (!$user) {
         return redirect()->guest(route('login.create'));
     }
 
-    if (! $user->hasVerifiedEmail()) {
+    if (!$user->hasVerifiedEmail()) {
         return redirect()->guest(route('verification.notice'));
     }
 
@@ -93,7 +101,7 @@ Route::get('/gyms/{gym}', function (Request $request, Gym $gym) {
 // Show a climb's page, with its details and posts.
 Route::get('/climbs/{climb}', function (Request $request, Climb $climb) {
     Inertia::encryptHistory($request->user() !== null);
-    $climb->load('gym:'.Climb::TAG_GYM_COLUMNS);
+    $climb->load('gym:' . Climb::TAG_GYM_COLUMNS);
 
     return Inertia::render('ClimbPage', [
         'climb' => $climb->only(['id', 'grade', 'grade_system', 'colour', 'retired_at', 'gym', 'layout_location']),
@@ -103,4 +111,4 @@ Route::get('/climbs/{climb}', function (Request $request, Climb $climb) {
     ->whereNumber('climb')
     ->name('climbs.page');
 
-require __DIR__.'/auth.php';
+require __DIR__ . '/auth.php';

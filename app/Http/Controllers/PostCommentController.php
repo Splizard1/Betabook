@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Comment;
 use App\Models\Post;
+use App\Notifications\SocialActivity;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -34,21 +35,34 @@ class PostCommentController extends Controller
         ]);
 
         $comment = DB::transaction(function () use ($post, $request, $validated): Comment {
+            $actor = $request->user();
             $parentId = $validated['parent_id'] ?? null;
+            $parent = null;
 
-            // A comment can only be a reply to a top-level comment on the same post.
-            if ($parentId !== null && !$post->comments()->whereNull('parent_id')->lockForUpdate()->find($parentId)) {
-                throw ValidationException::withMessages([
-                    'parent_id' => 'Choose an available top-level comment on this post.',
-                ]);
+            if ($parentId !== null) {
+                $parent = $post->comments()->whereNull('parent_id')->lockForUpdate()->find($parentId);
+                if (! $parent) {
+                    throw ValidationException::withMessages([
+                        'parent_id' => 'Choose an available top-level comment on this post.',
+                    ]);
+                }
             }
 
             $comment = new Comment;
             $comment->body = $validated['body'];
-            $comment->user_id = $request->user()->id;
+            $comment->user_id = $actor->id;
             $comment->parent_id = $parentId;
             $comment->edited_at = null;
             $post->comments()->save($comment);
+
+            if ($parent) {
+                (new SocialActivity('comment_reply', $actor, $post->id))->sendTo($parent->user);
+            }
+
+            // Owners who also wrote the parent comment get the reply notification once.
+            if ($parent?->user_id !== $post->user_id) {
+                (new SocialActivity('post_comment', $actor, $post->id))->sendTo($post->user);
+            }
 
             return $comment;
         });

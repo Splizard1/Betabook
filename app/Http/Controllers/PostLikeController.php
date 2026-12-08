@@ -2,17 +2,27 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Like;
 use App\Models\Post;
+use App\Notifications\SocialActivity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PostLikeController extends Controller
 {
     public function store(Request $request, Post $post): JsonResponse
     {
-        $like = $post->likes()->firstOrCreate([
-            'user_id' => $request->user()->id,
-        ]);
+        $actor = $request->user();
+        $like = DB::transaction(function () use ($post, $actor): Like {
+            $like = $post->likes()->createOrFirst(['user_id' => $actor->id]);
+
+            if ($like->wasRecentlyCreated) {
+                (new SocialActivity('post_like', $actor, $post->id))->sendTo($post->user);
+            }
+
+            return $like;
+        });
 
         return response()->json([
             'liked' => true,

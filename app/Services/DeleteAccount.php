@@ -21,6 +21,7 @@ class DeleteAccount
                 $post->delete();
             }, 100);
 
+            $user->notifications()->delete();
             $user->tokens()->delete();
             Password::broker()->deleteToken($user);
 

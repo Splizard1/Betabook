@@ -8,6 +8,7 @@ use App\Http\Controllers\FeedController;
 use App\Http\Controllers\GymClimbController;
 use App\Http\Controllers\GymController;
 use App\Http\Controllers\GymFollowController;
+use App\Http\Controllers\GymLayoutController;
 use App\Http\Controllers\GymPostController;
 use App\Http\Controllers\GymRequestController;
 use App\Http\Controllers\NearbyGymController;
@@ -25,6 +26,7 @@ Route::apiResource('gyms', GymController::class)->only(['index', 'show']);
 Route::apiResource('climbs', ClimbController::class)->only(['index', 'show']);
 Route::get('/climbs/{climb}/posts', [ClimbPostController::class, 'index']);
 Route::get('/gyms/{gym}/climbs', [GymClimbController::class, 'index']);
+Route::get('/gyms/{gym}/layout', [GymLayoutController::class, 'show']);
 Route::get('/gyms/{gym}/posts', [GymPostController::class, 'index']);
 Route::get('/gyms/{gym}/followers', [GymFollowController::class, 'followers']);
 Route::get('/posts', [PostController::class, 'index']);
@@ -50,6 +52,8 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::middleware('verified')->group(function (): void {
         Route::post('/gyms', [GymRequestController::class, 'store'])->name('gyms.store');
         Route::patch('/gyms/{gym}', [GymController::class, 'update'])->name('gyms.update');
+        Route::put('/gyms/{gym}/layout', [GymLayoutController::class, 'update']);
+        Route::patch('/gyms/{gym}/layout/climbs/{climb}', [GymLayoutController::class, 'pin'])->whereNumber('climb');
         Route::post('/gyms/{gym}/ownership-requests', [GymRequestController::class, 'claim']);
         Route::post('/gyms/{gym}/ownership-transfers', [GymRequestController::class, 'transfer']);
         Route::get('/gym-requests', [GymRequestController::class, 'index']);

@@ -71,6 +71,7 @@ class Climb extends Model
     {
         return [
             'retired_at' => 'datetime',
+            'layout_position' => 'array',
         ];
     }
 }

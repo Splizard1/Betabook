@@ -5,6 +5,7 @@ import AppHeader from "../components/AppHeader.vue";
 import FollowMembersDialog from "../components/FollowMembersDialog.vue";
 import GymClimbs from "../components/GymClimbs.vue";
 import GymDetailsForm from "../components/GymDetailsForm.vue";
+import GymLayout from "../components/GymLayout.vue";
 import PostList from "../components/PostList.vue";
 
 const props = defineProps({
@@ -15,6 +16,8 @@ const props = defineProps({
 
 const section = ref("climbs");
 const postsOpened = ref(false);
+const layoutOpened = ref(false);
+const climbToPlace = ref(null);
 const gym = ref(props.gym);
 const page = usePage();
 const viewer = computed(() => page.props.auth?.user);
@@ -63,6 +66,18 @@ function showPosts() {
     section.value = "posts";
 }
 
+function showLayout() {
+    layoutOpened.value = true;
+    section.value = "layout";
+}
+
+async function placeClimb(climb) {
+    climbToPlace.value = { ...climb };
+    showLayout();
+    await nextTick();
+    document.getElementById("gym-layout-heading")?.focus();
+}
+
 async function openEditor() {
     editStatus.value = "";
     editing.value = true;
@@ -89,7 +104,7 @@ onBeforeUnmount(() => followRequest.cancel());
     <Head :title="gym.name" />
     <AppHeader />
 
-    <main class="page-width gym-page">
+    <main class="page-width gym-page" :class="{ 'gym-layout-page': section === 'layout' }">
         <header class="gym-header">
             <div class="gym-heading">
                 <h1>{{ gym.name }}</h1>
@@ -199,6 +214,14 @@ onBeforeUnmount(() => followRequest.cancel());
             </button>
             <button
                 type="button"
+                aria-controls="gym-layout"
+                :aria-pressed="section === 'layout'"
+                @click="showLayout"
+            >
+                Layout
+            </button>
+            <button
+                type="button"
                 aria-controls="gym-posts"
                 :aria-pressed="section === 'posts'"
                 @click="showPosts"
@@ -219,6 +242,16 @@ onBeforeUnmount(() => followRequest.cancel());
             v-show="section === 'climbs'"
             :gym-id="gym.id"
             :can-manage="canEditGym"
+            @place-climb="placeClimb"
+        />
+
+        <GymLayout
+            v-if="layoutOpened"
+            v-show="section === 'layout'"
+            :gym-id="gym.id"
+            :active="section === 'layout'"
+            :can-manage="canEditGym"
+            :climb-to-place="climbToPlace"
         />
 
         <div v-show="section === 'posts'" id="gym-posts">
@@ -283,6 +316,10 @@ onBeforeUnmount(() => followRequest.cancel());
 .gym-page {
     max-width: 720px;
     padding-block: clamp(24px, 5vw, 48px) 64px;
+}
+
+.gym-layout-page {
+    max-width: 1000px;
 }
 
 .gym-header {

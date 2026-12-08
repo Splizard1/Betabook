@@ -15,7 +15,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 #[Fillable(['name', 'city', 'address', 'website', 'postcode', 'latitude', 'longitude'])]
-#[Hidden(['latitude', 'longitude'])]
+#[Hidden(['latitude', 'longitude', 'wall_layout'])]
 class Gym extends Model
 {
     /** @use HasFactory<GymFactory> */
@@ -73,5 +73,10 @@ class Gym extends Model
     protected function ownerId(): Attribute
     {
         return Attribute::get(fn (): ?int => $this->owners->first()?->id);
+    }
+
+    protected function casts(): array
+    {
+        return ['wall_layout' => 'array'];
     }
 }

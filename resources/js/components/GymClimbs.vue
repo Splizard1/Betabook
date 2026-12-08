@@ -14,6 +14,7 @@ const props = defineProps({
     gymId: { type: Number, required: true },
     canManage: Boolean,
 });
+const emit = defineEmits(["place-climb"]);
 const request = useHttp();
 const statusForm = useHttp({ retired: false });
 const climbs = ref(null);
@@ -144,7 +145,7 @@ function reconcileClimb(saved) {
     }
 }
 
-async function climbSaved(saved) {
+async function climbSaved(saved, place) {
     const adding = selectedClimb.value === null;
     // If the climb was added, switch to the active climbs list and clear any filters that would hide it.
     const page = adding ? 1 : climbs.value?.current_page;
@@ -160,6 +161,7 @@ async function climbSaved(saved) {
     }
 
     await closeEditor();
+    if (place) emit("place-climb", saved);
     await loadClimbs(page, { refreshFilters: true });
 }
 
@@ -361,6 +363,15 @@ onBeforeUnmount(() => {
                         {{ climb.posts_count === 1 ? "post" : "posts" }}</span
                     >
                     <template v-if="canManage">
+                        <button
+                            v-if="!climb.retired_at"
+                            type="button"
+                            :aria-label="`Place ${climbLabel(climb)} on layout`"
+                            :disabled="busy"
+                            @click="emit('place-climb', climb)"
+                        >
+                            Place pin
+                        </button>
                         <button
                             type="button"
                             :aria-label="`Edit ${climbLabel(climb)}`"

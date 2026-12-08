@@ -21,9 +21,10 @@ const changes = computed(() => Object.fromEntries(fields
     .filter(([key, value]) => !props.climb || value !== initial[key])
     .map(([key, value]) => [key, key === 'colour' && value === '' ? null : value])));
 
-async function saveClimb() {
+async function saveClimb(event) {
     if (form.processing) return;
 
+    const place = !props.climb && event.submitter?.value === 'place';
     error.value = '';
     form.clearErrors();
 
@@ -34,7 +35,7 @@ async function saveClimb() {
             ? await request.patch(`/api/climbs/${props.climb.id}`)
             : await request.post(`/api/gyms/${props.gymId}/climbs`);
 
-        if (saved) emit('saved', saved);
+        if (saved) emit('saved', saved, place);
     } catch (exception) {
         const messages = {
             401: 'Sign in again to manage climbs.',
@@ -75,6 +76,7 @@ onBeforeUnmount(() => form.cancel());
                 class="climb-save"
                 :disabled="form.processing || Boolean(climb && !Object.keys(changes).length)"
             >{{ form.processing ? 'Saving…' : climb ? 'Save changes' : 'Add climb' }}</button>
+            <button v-if="!climb" type="submit" value="place" :disabled="form.processing">Add and place</button>
             <button type="button" :disabled="form.processing" @click="emit('cancel')">Cancel</button>
         </div>
     </form>

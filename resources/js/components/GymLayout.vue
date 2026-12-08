@@ -3,6 +3,7 @@
 
 import { Link, useHttp } from "@inertiajs/vue3";
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import AuthField from "./AuthField.vue";
 
 const props = defineProps({
     gymId: { type: Number, required: true },
@@ -15,6 +16,9 @@ const loader = useHttp();
 const request = useHttp();
 const endpoint = `/api/gyms/${props.gymId}/layout`;
 const layout = ref(null);
+const levelId = ref(1);
+const addingLevel = ref(false);
+const levelName = ref("");
 const wallDraft = ref(null);
 const draftRevision = ref(0);
 const start = ref(null);
@@ -26,10 +30,19 @@ const zoom = ref(1);
 const error = ref("");
 const notice = ref("");
 const busy = computed(() => loader.processing || request.processing);
-const walls = computed(() => wallDraft.value ?? layout.value?.walls ?? []);
-const pins = computed(() => layout.value?.pins ?? []);
+const levels = computed(() => layout.value?.levels ?? []);
+const level = computed(() =>
+    levels.value.find((floor) => floor.id === levelId.value),
+);
+const walls = computed(() => wallDraft.value ?? level.value?.walls ?? []);
+const allPins = computed(() => layout.value?.pins ?? []);
+const pins = computed(() =>
+    allPins.value.filter(
+        (pin) => (pin.layout_position.level_id ?? 1) === levelId.value,
+    ),
+);
 const selectedPin = computed(() =>
-    pins.value.find((pin) => pin.id === selected.value?.id),
+    allPins.value.find((pin) => pin.id === selected.value?.id),
 );
 const placing = computed(() => props.canManage && Boolean(selected.value));
 const drawing = computed(
@@ -79,16 +92,57 @@ async function loadLayout() {
     try {
         const result = await loader.get(endpoint);
         if (result) {
+            const firstLoad = layout.value === null;
             layout.value = result;
-            if (placing.value) focusGrid();
+            if (placing.value) {
+                if (firstLoad) showSavedPin();
+                focusGrid();
+            }
         }
     } catch {
         error.value = "Could not load the gym layout. Try again.";
     }
 }
 
+function selectLevel(id) {
+    if (wallDraft.value || busy.value || levelId.value === id) return;
+
+    levelId.value = id;
+    point.value = { x: 50, y: 50 };
+    changeZoom(1);
+    notice.value = "";
+    error.value = "";
+}
+
+function cancelAddLevel() {
+    addingLevel.value = false;
+    levelName.value = "";
+    request.clearErrors("name");
+}
+
+async function addLevel() {
+    if (busy.value) return;
+
+    error.value = "";
+    request.clearErrors("name");
+    try {
+        const saved = await request
+            .transform(() => ({ name: levelName.value.trim() }))
+            .post(`${endpoint}/levels`);
+        if (!saved) return;
+
+        layout.value = { ...layout.value, ...saved };
+        cancelAddLevel();
+        selectLevel(saved.level_id);
+        notice.value = `${level.value.name} added.`;
+    } catch {
+        error.value = "Could not add the level. Try again.";
+    }
+}
+
 function drawWalls() {
-    wallDraft.value = [...layout.value.walls];
+    wallDraft.value = [...walls.value];
+    cancelAddLevel();
     draftRevision.value = layout.value.revision;
     start.value = null;
     notice.value = "";
@@ -119,6 +173,7 @@ async function saveWalls() {
         const saved = await request
             .transform(() => ({
                 revision: draftRevision.value,
+                level_id: levelId.value,
                 walls: wallDraft.value,
             }))
             .put(endpoint);
@@ -138,14 +193,24 @@ async function saveWalls() {
     }
 }
 
+function showSavedPin() {
+    const position = selectedPin.value?.layout_position;
+    if (!position) return;
+
+    const pinLevel = position.level_id ?? 1;
+    selectLevel(pinLevel);
+    if (levelId.value === pinLevel) point.value = position;
+}
+
 function selectClimb(climb) {
     if (!props.canManage) return;
 
     selected.value = climb;
-    point.value = climb.layout_position ?? { x: 50, y: 50 };
+    point.value = { x: 50, y: 50 };
     start.value = null;
     error.value = "";
     notice.value = "";
+    showSavedPin();
     if (props.active) focusGrid();
 }
 
@@ -155,16 +220,19 @@ async function savePin(position) {
     const climb = selected.value;
     error.value = "";
     notice.value = "";
+    const location = position === null
+        ? null
+        : { ...position, level_id: levelId.value };
     try {
         const saved = await request
-            .transform(() => ({ position }))
+            .transform(() => ({ position: location }))
             .patch(`${endpoint}/climbs/${climb.id}`);
         if (!saved) {
             error.value = "Choose a point inside the layout.";
             return;
         }
 
-        const otherPins = pins.value.filter((pin) => pin.id !== saved.id);
+        const otherPins = allPins.value.filter((pin) => pin.id !== saved.id);
         layout.value.pins = saved.layout_position
             ? [...otherPins, saved].sort((a, b) => a.id - b.id)
             : otherPins;
@@ -306,10 +374,54 @@ onBeforeUnmount(() => {
         <p v-if="notice" class="layout-copy" role="status">{{ notice }}</p>
 
         <template v-if="layout">
+            <div
+                v-if="levels.length > 1 || canManage"
+                class="layout-actions layout-levels"
+                role="group"
+                aria-label="Gym levels"
+            >
+                <button
+                    v-for="floor in levels"
+                    :key="floor.id"
+                    type="button"
+                    :aria-pressed="levelId === floor.id"
+                    aria-controls="gym-level-plan"
+                    :disabled="busy || Boolean(wallDraft)"
+                    @click="selectLevel(floor.id)"
+                >
+                    {{ floor.name }}
+                </button>
+                <button
+                    v-if="canManage && !addingLevel"
+                    type="button"
+                    :disabled="busy || Boolean(wallDraft)"
+                    @click="addingLevel = true"
+                >
+                    Add level
+                </button>
+            </div>
+
+            <form v-if="addingLevel" class="layout-tools level-form" @submit.prevent="addLevel">
+                <AuthField
+                    v-model="levelName"
+                    name="gym-level-name"
+                    label="Level name"
+                    placeholder="e.g. Upstairs"
+                    maxlength="60"
+                    :readonly="busy"
+                    :error="request.errors.name"
+                    @input="request.clearErrors('name')"
+                />
+                <div class="layout-actions">
+                    <button type="button" :disabled="busy" @click="cancelAddLevel">Cancel</button>
+                    <button type="submit" class="layout-primary" :disabled="busy || !levelName.trim()">Save level</button>
+                </div>
+            </form>
+
             <div v-if="placing" class="layout-tools">
                 <p class="layout-copy">
-                    Place pin for <strong>{{ climbLabel(selected) }}</strong
-                    >.
+                    Place pin for <strong>{{ climbLabel(selected) }}</strong>
+                    on {{ level.name }}.
                 </p>
                 <div class="layout-actions">
                     <button
@@ -366,7 +478,7 @@ onBeforeUnmount(() => {
                 Use arrow keys and Enter to place a point with the keyboard.
             </p>
 
-            <div v-if="canManage || walls.length || pins.length">
+            <div v-if="canManage || walls.length || pins.length" id="gym-level-plan">
                 <div
                     class="layout-actions layout-zoom"
                     role="group"
@@ -456,8 +568,8 @@ onBeforeUnmount(() => {
                     </div>
                 </div>
             </div>
-            <p v-else class="layout-copy">
-                This gym hasn’t published a layout yet.
+            <p v-else id="gym-level-plan" class="layout-copy">
+                {{ levels.length > 1 ? "There’s no layout for this level yet." : "This gym hasn’t published a layout yet." }}
             </p>
 
             <p
@@ -536,6 +648,21 @@ onBeforeUnmount(() => {
     text-wrap: pretty;
 }
 
+.layout-levels {
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 4px;
+}
+
+.layout-levels button {
+    overflow-wrap: anywhere;
+}
+
+.level-form {
+    align-items: end;
+    justify-content: flex-start;
+    gap: 8px 12px;
+}
+
 .layout-error {
     color: var(--error-ink);
 }
@@ -567,7 +694,8 @@ onBeforeUnmount(() => {
     margin-bottom: 8px;
 }
 
-.layout-zoom button[aria-pressed="true"] {
+.layout-zoom button[aria-pressed="true"],
+.layout-levels button[aria-pressed="true"] {
     background: var(--plywood);
     color: var(--graphite);
 }

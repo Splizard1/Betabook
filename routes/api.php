@@ -53,6 +53,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('/gyms', [GymRequestController::class, 'store'])->name('gyms.store');
         Route::patch('/gyms/{gym}', [GymController::class, 'update'])->name('gyms.update');
         Route::put('/gyms/{gym}/layout', [GymLayoutController::class, 'update']);
+        Route::post('/gyms/{gym}/layout/levels', [GymLayoutController::class, 'addLevel']);
         Route::patch('/gyms/{gym}/layout/climbs/{climb}', [GymLayoutController::class, 'pin'])->whereNumber('climb');
         Route::post('/gyms/{gym}/ownership-requests', [GymRequestController::class, 'claim']);
         Route::post('/gyms/{gym}/ownership-transfers', [GymRequestController::class, 'transfer']);

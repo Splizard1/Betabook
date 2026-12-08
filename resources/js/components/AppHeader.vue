@@ -7,6 +7,9 @@ const user = computed(() => page.props.auth?.user);
 const darkMode = ref(document.documentElement.dataset.theme === 'dark');
 const signOutForm = useForm({});
 const signOutError = ref('');
+const accountMenu = ref(null);
+const accountTrigger = ref(null);
+const memberInitial = computed(() => Array.from(user.value?.name?.trim() ?? '')[0]?.toLocaleUpperCase() || '?');
 const unread = ref(0);
 const notificationRequest = useHttp();
 let notificationTimer;
@@ -31,13 +34,41 @@ async function refreshUnread() {
     }
 }
 
+function closeAccountMenu() {
+    if (accountMenu.value) accountMenu.value.open = false;
+}
+
+function dismissAccountMenu(event) {
+    if (accountMenu.value?.open && !accountMenu.value.contains(event.target)) {
+        closeAccountMenu();
+    }
+}
+
+function handleAccountFocusOut(event) {
+    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+        closeAccountMenu();
+    }
+}
+
+function handleAccountEscape(event) {
+    if (!accountMenu.value?.open) return;
+
+    event.preventDefault();
+    closeAccountMenu();
+    accountTrigger.value?.focus();
+}
+
+watch(() => page.url, closeAccountMenu);
+
 onMounted(() => {
     notificationTimer = window.setInterval(refreshUnread, 60_000);
+    document.addEventListener('pointerdown', dismissAccountMenu);
 });
 
 onUnmounted(() => {
     window.clearInterval(notificationTimer);
     notificationRequest.cancel();
+    document.removeEventListener('pointerdown', dismissAccountMenu);
 });
 
 function toggleTheme() {
@@ -74,11 +105,12 @@ function signOut() {
                 <span class="brand-mark" aria-hidden="true"></span>
                 Betabook
             </Link>
+            <nav aria-label="Main navigation">
+                <Link href="/" :aria-current="page.component === 'PublicFeed' ? 'page' : undefined">Feed</Link>
+                <Link href="/gyms" :aria-current="page.component === 'GymDiscovery' ? 'page' : undefined">Gyms</Link>
+                <Link v-if="user" href="/climb-log" :aria-current="page.component === 'ClimbLog' ? 'page' : undefined">Climb log</Link>
+            </nav>
             <div class="header-controls">
-                <button type="button" class="theme-toggle" :aria-pressed="darkMode" @click="toggleTheme">
-                    <span class="theme-toggle-track" aria-hidden="true"></span>
-                    Dark mode
-                </button>
                 <Link
                     v-if="user"
                     href="/notifications"
@@ -87,34 +119,45 @@ function signOut() {
                     :aria-current="page.component === 'Notifications' ? 'page' : undefined"
                     title="Notifications"
                 >
-                    <span class="notification-bell" aria-hidden="true"></span>
+                    <svg class="notification-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M6 10a6 6 0 0 1 12 0v2.5a5 5 0 0 0 2 4V18H4v-1.5a5 5 0 0 0 2-4V10Z" />
+                        <path d="M10 21h4" />
+                    </svg>
                     <span v-if="unread" class="notification-count" aria-hidden="true">{{ unread > 99 ? '99+' : unread }}</span>
                 </Link>
-            </div>
-            <nav aria-label="Main navigation">
-                <Link href="/" :aria-current="page.component === 'PublicFeed' ? 'page' : undefined">Feed</Link>
-                <Link href="/gyms" :aria-current="page.component === 'GymDiscovery' ? 'page' : undefined">Gyms</Link>
-                <Link v-if="user" href="/climb-log" :aria-current="page.component === 'ClimbLog' ? 'page' : undefined">Climb log</Link>
-            </nav>
-            <div class="account" role="group" aria-label="Account">
-                <template v-if="user">
-                    <Link
-                        :href="`/members/${user.id}`"
-                        class="member-name"
-                        :title="user.name"
-                        aria-label="Your profile"
-                        :aria-current="page.component === 'MemberProfile' && page.props.memberId === String(user.id) ? 'page' : undefined"
-                    ><span>{{ user.name }}</span></Link>
-                    <button type="button" class="account-action" :disabled="signOutForm.processing" @click="signOut">
-                        {{ signOutForm.processing ? 'Signing out…' : 'Sign out' }}
+                <details v-if="user" ref="accountMenu" class="account-menu" @keydown.esc="handleAccountEscape" @focusout="handleAccountFocusOut">
+                    <summary ref="accountTrigger" class="account-trigger" :aria-label="`Account menu for ${user.name}`">
+                        <span class="member-initial" aria-hidden="true">{{ memberInitial }}</span>
+                        <span class="member-name" aria-hidden="true">{{ user.name }}</span>
+                        <span class="account-chevron" aria-hidden="true"></span>
+                    </summary>
+                    <div class="account-panel">
+                        <p class="account-name">{{ user.name }}</p>
+                        <Link
+                            :href="`/members/${user.id}`"
+                            :aria-current="page.component === 'MemberProfile' && String(page.props.memberId) === String(user.id) ? 'page' : undefined"
+                        >Your profile</Link>
+                        <button type="button" class="theme-toggle" :aria-pressed="darkMode" @click="toggleTheme">
+                            Dark mode
+                            <span class="theme-toggle-track" aria-hidden="true"></span>
+                        </button>
+                        <button type="button" class="sign-out" :disabled="signOutForm.processing" @click="signOut">
+                            {{ signOutForm.processing ? 'Signing out…' : 'Sign out' }}
+                        </button>
+                    </div>
+                </details>
+                <template v-else>
+                    <button type="button" class="theme-toggle guest-theme-toggle" aria-label="Dark mode" title="Dark mode" :aria-pressed="darkMode" @click="toggleTheme">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M20.5 15.2A8.5 8.5 0 0 1 8.8 3.5a8.8 8.8 0 1 0 11.7 11.7Z" />
+                        </svg>
                     </button>
+                    <Link
+                        href="/login"
+                        class="sign-in"
+                        :aria-current="page.component === 'Login' ? 'page' : undefined"
+                    >Sign in</Link>
                 </template>
-                <Link
-                    v-else
-                    href="/login"
-                    class="account-action"
-                    :aria-current="page.component === 'Login' ? 'page' : undefined"
-                >Sign in</Link>
             </div>
         </div>
         <p v-if="signOutError" class="page-width sign-out-error" role="alert">{{ signOutError }}</p>
@@ -128,18 +171,19 @@ function signOut() {
 
 .site-header-inner {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
     gap: 16px;
     min-height: 64px;
 }
 
 .site-header a,
-.site-header button {
+.site-header button,
+.account-trigger {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    border-radius: 4px;
+    border-radius: 6px;
     font-size: 14px;
     font-weight: 600;
 }
@@ -151,14 +195,24 @@ function signOut() {
 
 .site-header nav {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0 16px;
+    gap: 4px;
     white-space: nowrap;
+}
+
+.site-header nav a {
+    padding-inline: 10px;
+    color: var(--weathered-ink);
 }
 
 .site-header a[aria-current='page'] {
     color: var(--route-ink);
     font-weight: 700;
+}
+
+.site-header nav a:hover,
+.site-header nav a[aria-current='page'] {
+    background: var(--plywood);
+    color: var(--route-ink);
 }
 
 .site-header .wordmark {
@@ -190,7 +244,7 @@ function signOut() {
     display: flex;
     align-items: center;
     justify-self: end;
-    gap: 4px;
+    gap: 8px;
 }
 
 .theme-toggle {
@@ -228,15 +282,6 @@ function signOut() {
     background: var(--route-tape-ink);
 }
 
-.account {
-    display: flex;
-    align-items: center;
-    justify-self: end;
-    gap: 12px;
-    padding-inline-start: 16px;
-    border-inline-start: 1px solid var(--rule);
-}
-
 .site-header .notification-link {
     position: relative;
     justify-content: center;
@@ -252,26 +297,13 @@ function signOut() {
 }
 
 .notification-bell {
-    position: relative;
-    width: 15px;
-    height: 15px;
-    margin-bottom: 3px;
-    border: 1.5px solid currentColor;
-    border-radius: 8px 8px 3px 3px;
-}
-
-.notification-bell::after {
-    position: absolute;
-    inset: auto 3px -5px;
-    height: 3px;
-    border-radius: 0 0 5px 5px;
-    background: currentColor;
-    content: '';
+    width: 22px;
+    height: 22px;
 }
 
 .notification-count {
     position: absolute;
-    inset: 1px 0 auto auto;
+    inset: 2px 0 auto auto;
     min-width: 17px;
     padding: 1px 4px;
     border-radius: 999px;
@@ -283,29 +315,121 @@ function signOut() {
     text-align: center;
 }
 
-.member-name {
-    max-width: min(32vw, 200px);
-    color: var(--weathered-ink);
-    font-size: 14px;
+.account-menu {
+    position: relative;
 }
 
-.member-name span {
+.account-trigger {
+    gap: 8px;
+    padding-inline: 6px 9px;
+    color: var(--weathered-ink);
+    cursor: pointer;
+    list-style: none;
+}
+
+.account-trigger::-webkit-details-marker {
+    display: none;
+}
+
+.account-trigger:hover,
+.account-menu[open] .account-trigger {
+    background: var(--plywood);
+    color: var(--graphite);
+}
+
+.account-trigger:focus-visible {
+    outline: 2px solid var(--route-ink);
+    outline-offset: 4px;
+}
+
+.member-initial {
+    display: grid;
+    flex: 0 0 28px;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--plywood);
+    color: var(--graphite);
+    font-size: 13px;
+}
+
+.account-menu[open] .member-initial,
+.account-trigger:hover .member-initial {
+    background: var(--paper);
+}
+
+.member-name {
+    max-width: 104px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.account-action {
+.account-chevron {
+    width: 6px;
+    height: 6px;
+    margin-block-start: -3px;
+    border-inline-end: 1.5px solid currentColor;
+    border-block-end: 1.5px solid currentColor;
+    transform: rotate(45deg);
+}
+
+.account-panel {
+    position: absolute;
+    z-index: 5;
+    inset: calc(100% + 4px) 0 auto auto;
+    display: grid;
+    width: 208px;
+    padding: 4px;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: var(--paper);
+}
+
+.account-name {
+    display: none;
+    padding: 8px 10px;
+    color: var(--pencil);
+    font-size: 13px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.account-panel :is(a, button) {
+    width: 100%;
+    justify-content: space-between;
+    padding-inline: 10px;
+    text-align: start;
+}
+
+.account-panel :is(a, button:enabled):hover {
+    background: var(--plywood);
+}
+
+.account-panel .sign-out {
+    border-top: 1px solid var(--rule);
+    cursor: pointer;
+}
+
+.account-panel .sign-out:disabled {
+    opacity: 0.65;
+    cursor: wait;
+}
+
+.sign-in {
     color: var(--route-ink);
     white-space: nowrap;
 }
 
-button.account-action:enabled {
-    cursor: pointer;
+.site-header .guest-theme-toggle {
+    justify-content: center;
+    width: 44px;
 }
 
-button.account-action:disabled {
-    opacity: 0.65;
+.guest-theme-toggle svg {
+    width: 20px;
+    height: 20px;
 }
 
 .sign-out-error {
@@ -315,7 +439,7 @@ button.account-action:disabled {
     text-align: end;
 }
 
-@media (max-width: 639px) {
+@media (max-width: 719px) {
     .site-header-inner {
         grid-template-columns: minmax(0, 1fr) auto;
         column-gap: 12px;
@@ -323,16 +447,21 @@ button.account-action:disabled {
         padding-block: 4px;
     }
 
-    .account {
-        min-width: 0;
-        gap: 6px;
-        padding-inline-start: 0;
-        border-inline-start: 0;
+    .site-header nav {
+        grid-column: 1 / -1;
+        grid-row: 2;
     }
 
     .member-name {
-        max-width: 18vw;
-        min-width: 0;
+        display: none;
+    }
+
+    .account-name {
+        display: block;
+    }
+
+    .header-controls {
+        gap: 4px;
     }
 }
 </style>

@@ -1,5 +1,5 @@
 <script setup>
-import { Link, useHttp, usePage } from "@inertiajs/vue3";
+import { http, Link, useHttp, usePage } from "@inertiajs/vue3";
 import {
     computed,
     nextTick,
@@ -50,19 +50,37 @@ const cancelPostDeleteButton = ref(null);
 const draft = ref("");
 const submitError = ref("");
 const action = ref(null);
-const editDraft = ref("");
+const actionDraft = ref("");
 const actionError = ref("");
+const likingCommentId = ref(null);
+const commentLikeErrors = reactive(new Map());
 const commentPending = computed(() => Boolean(props.pendingCommentMethod));
 const commentBusy = computed(
-    () => commentPending.value || commentRequest.processing,
+    () => commentPending.value || commentRequest.processing || likingCommentId.value !== null,
 );
-const orderedComments = computed(() =>
-    [...comments.values()].sort(
+const replying = computed(() => action.value?.mode === "reply");
+const orderedComments = computed(() => {
+    const chronological = [...comments.values()].sort(
         (left, right) =>
             (left.created_at ?? "").localeCompare(right.created_at ?? "") ||
             left.id - right.id,
-    ),
-);
+    );
+    const roots = [];
+    const replies = new Map();
+
+    // The API paginates all comments together. Group the replies we've loaded under their parents.
+    for (const comment of chronological) {
+        if (!comments.has(comment.parent_id)) {
+            roots.push(comment);
+            continue;
+        }
+
+        if (!replies.has(comment.parent_id)) replies.set(comment.parent_id, []);
+        replies.get(comment.parent_id).push(comment);
+    }
+
+    return roots.flatMap((comment) => [comment, ...(replies.get(comment.id) ?? [])]);
+});
 
 watch(
     () => props.commentChange,
@@ -71,6 +89,10 @@ watch(
 
         if (change.method === "delete") {
             comments.delete(change.id);
+            commentLikeErrors.delete(change.id);
+            for (const comment of comments.values()) {
+                if (comment.parent_id === change.id) comment.parent_id = null;
+            }
             nextPage.value =
                 comments.size < props.post.comments_count
                     ? Math.max(lastLoadedPage.value, 1)
@@ -206,26 +228,66 @@ function commentWriteError(error, fallback) {
     return messages[error.response?.status] ?? fallback;
 }
 
-async function postComment() {
-    const body = draft.value.trim();
-    if (!body || commentPending.value) return;
+async function postComment(parentId = null) {
+    const input = parentId === null ? draft : actionDraft;
+    const message = parentId === null ? submitError : actionError;
+    const body = input.value.trim();
+    if (!body || commentBusy.value) return;
 
-    submitError.value = "";
+    message.value = "";
 
     try {
-        const change = await props.changeComment("post", { body });
+        const change = await props.changeComment("post", { body, parentId });
         if (!change) return;
 
-        draft.value = "";
+        input.value = "";
+        if (parentId !== null) action.value = null;
         await nextTick();
-        const reply = dialog.value?.querySelector(`#comment-${change.id}`);
-        reply?.focus({ preventScroll: true });
-        reply?.scrollIntoView({ block: "nearest" });
+        const entry = dialog.value?.querySelector(`#comment-${change.id}`);
+        entry?.focus({ preventScroll: true });
+        entry?.scrollIntoView({ block: "nearest" });
     } catch (error) {
-        submitError.value = commentWriteError(
+        if (parentId !== null && error.response?.status === 422) {
+            message.value = "This comment may no longer be available for replies. Reopen the post and try again.";
+            return;
+        }
+
+        message.value = commentWriteError(
             error,
-            "Could not post your comment. Please try again.",
+            parentId === null
+                ? "Could not post your comment. Please try again."
+                : "Could not post your reply. Please try again.",
         );
+    }
+}
+
+// Toggle the like on a comment, and update the comment in place. If the request fails, revert the change and show an error.
+async function toggleCommentLike(comment) {
+    if (!user.value?.emailVerified || commentBusy.value) return;
+
+    const wasLiked = comment.liked_by_me;
+    const previousCount = comment.likes_count;
+    const liking = !wasLiked;
+    likingCommentId.value = comment.id;
+    commentLikeErrors.delete(comment.id);
+    comment.liked_by_me = liking;
+    comment.likes_count = Math.max(0, previousCount + (liking ? 1 : -1));
+
+    try {
+        const response = await http.getClient().request({
+            method: liking ? "post" : "delete",
+            url: `/api/posts/${props.post.id}/comments/${comment.id}/likes`,
+            headers: { Accept: "application/json" },
+        });
+        const result = JSON.parse(response.data);
+        comment.liked_by_me = result.liked;
+        comment.likes_count = result.likes_count;
+    } catch (error) {
+        comment.liked_by_me = wasLiked;
+        comment.likes_count = previousCount;
+        commentLikeErrors.set(comment.id, commentWriteError(error, "Could not update this like. Please try again."));
+    } finally {
+        likingCommentId.value = null;
     }
 }
 
@@ -242,11 +304,11 @@ function canDelete(comment) {
 
 async function beginAction(mode, comment) {
     action.value = { mode, id: comment.id };
-    editDraft.value = comment.body;
+    actionDraft.value = mode === "edit" ? comment.body : "";
     actionError.value = "";
     await nextTick();
     const target =
-        mode === "edit" ? "#comment-edit-draft" : "#cancel-comment-delete";
+        mode === "delete" ? "#cancel-comment-delete" : "#comment-action-draft";
     dialog.value?.querySelector(target)?.focus();
 }
 
@@ -261,7 +323,7 @@ async function cancelAction() {
 }
 
 async function saveEdit() {
-    const body = editDraft.value.trim();
+    const body = actionDraft.value.trim();
     if (!body || commentBusy.value) return;
 
     actionError.value = "";
@@ -418,7 +480,7 @@ onBeforeUnmount(() => {
                 <form
                     v-if="user?.emailVerified"
                     class="comment-composer"
-                    @submit.prevent="postComment"
+                    @submit.prevent="postComment()"
                 >
                     <label for="comment-draft">Write a comment</label>
                     <textarea
@@ -443,11 +505,11 @@ onBeforeUnmount(() => {
                     <button
                         type="submit"
                         class="comment-submit"
-                        :disabled="commentPending || !draft.trim()"
-                        :aria-busy="pendingCommentMethod === 'post'"
+                        :disabled="commentBusy || !!action || !draft.trim()"
+                        :aria-busy="!replying && pendingCommentMethod === 'post'"
                     >
                         {{
-                            pendingCommentMethod === "post"
+                            !replying && pendingCommentMethod === "post"
                                 ? "Posting…"
                                 : "Post comment"
                         }}
@@ -457,10 +519,10 @@ onBeforeUnmount(() => {
                     v-else-if="user"
                     href="/verify-email"
                     class="comment-prompt"
-                    >Verify your email to comment</Link
+                    >Verify your email to join the conversation</Link
                 >
                 <Link v-else href="/login" class="comment-prompt"
-                    >Sign in to comment</Link
+                    >Sign in to join the conversation</Link
                 >
 
                 <ul v-if="comments.size" class="comment-list">
@@ -468,10 +530,14 @@ onBeforeUnmount(() => {
                         v-for="comment in orderedComments"
                         :id="`comment-${comment.id}`"
                         :key="comment.id"
+                        :class="{ 'comment-reply': comments.has(comment.parent_id) }"
                         tabindex="-1"
                     >
                         <div class="comment-header">
                             <p class="comment-author">
+                                <span v-if="comments.has(comment.parent_id)" class="sr-only">
+                                    Reply to {{ comments.get(comment.parent_id).user?.name || "Climber" }} by
+                                </span>
                                 <Link
                                     v-if="comment.user?.id"
                                     :href="`/members/${comment.user.id}`"
@@ -514,18 +580,61 @@ onBeforeUnmount(() => {
                             </div>
                         </div>
 
+                        <p v-if="action?.id !== comment.id || action.mode !== 'edit'" class="comment-body">
+                            {{ comment.body }}
+                        </p>
+
+                        <div
+                            v-if="(user?.emailVerified || comment.likes_count > 0) && action?.id !== comment.id"
+                            class="comment-social"
+                        >
+                            <button
+                                v-if="user?.emailVerified"
+                                type="button"
+                                class="comment-action comment-like"
+                                :aria-label="`Like comment by ${comment.user?.name || 'Climber'}`"
+                                :aria-description="`${comment.likes_count} ${comment.likes_count === 1 ? 'like' : 'likes'}`"
+                                :aria-pressed="comment.liked_by_me"
+                                :aria-disabled="commentBusy || undefined"
+                                :aria-busy="likingCommentId === comment.id"
+                                :title="comment.liked_by_me ? 'Unlike comment' : 'Like comment'"
+                                @click="toggleCommentLike(comment)"
+                            >
+                                <span aria-hidden="true">{{ comment.liked_by_me ? "♥" : "♡" }}</span>
+                                <span aria-hidden="true">{{ comment.likes_count }}</span>
+                            </button>
+                            <span v-else class="comment-like-count">
+                                {{ comment.likes_count }} {{ comment.likes_count === 1 ? "like" : "likes" }}
+                            </span>
+                            <button
+                                v-if="user?.emailVerified && comment.parent_id === null"
+                                type="button"
+                                class="comment-action"
+                                data-action="reply"
+                                :disabled="!!action || commentBusy"
+                                @click="beginAction('reply', comment)"
+                            >
+                                Reply
+                            </button>
+                        </div>
+                        <p v-if="commentLikeErrors.has(comment.id)" class="dialog-error" role="alert">
+                            {{ commentLikeErrors.get(comment.id) }}
+                        </p>
+
                         <form
                             v-if="
                                 action?.id === comment.id &&
-                                action.mode === 'edit'
+                                (action.mode === 'edit' || replying)
                             "
-                            class="comment-composer comment-edit"
-                            @submit.prevent="saveEdit"
+                            class="comment-composer comment-inline-form"
+                            @submit.prevent="replying ? postComment(comment.id) : saveEdit()"
                         >
-                            <label for="comment-edit-draft">Edit comment</label>
+                            <label for="comment-action-draft">
+                                {{ replying ? `Reply to ${comment.user?.name || 'Climber'}` : "Edit comment" }}
+                            </label>
                             <textarea
-                                id="comment-edit-draft"
-                                v-model="editDraft"
+                                id="comment-action-draft"
+                                v-model="actionDraft"
                                 rows="3"
                                 maxlength="5000"
                                 :readonly="commentPending"
@@ -558,22 +667,21 @@ onBeforeUnmount(() => {
                                     class="comment-submit"
                                     :disabled="
                                         commentBusy ||
-                                        !editDraft.trim() ||
-                                        editDraft.trim() === comment.body
+                                        !actionDraft.trim() ||
+                                        (!replying && actionDraft.trim() === comment.body)
                                     "
                                     :aria-busy="
-                                        pendingCommentMethod === 'patch'
+                                        pendingCommentMethod === (replying ? 'post' : 'patch')
                                     "
                                 >
                                     {{
-                                        pendingCommentMethod === "patch"
-                                            ? "Saving…"
-                                            : "Save changes"
+                                        replying
+                                            ? (commentPending ? "Posting…" : "Post reply")
+                                            : (commentPending ? "Saving…" : "Save changes")
                                     }}
                                 </button>
                             </div>
                         </form>
-                        <p v-else class="comment-body">{{ comment.body }}</p>
 
                         <div
                             v-if="
@@ -842,6 +950,11 @@ onBeforeUnmount(() => {
     outline: 2px solid var(--route-ink);
 }
 
+.comment-list .comment-reply {
+    margin-inline-start: clamp(12px, 4vw, 28px);
+    border-inline-start: 2px solid var(--control-border);
+}
+
 .comment-author,
 .comment-status,
 .dialog-error {
@@ -864,6 +977,7 @@ onBeforeUnmount(() => {
 
 .comment-header,
 .comment-tools,
+.comment-social,
 .comment-buttons {
     display: flex;
     flex-wrap: wrap;
@@ -888,11 +1002,35 @@ onBeforeUnmount(() => {
     font-weight: 600;
 }
 
-.comment-action:hover:enabled {
+.comment-action:hover:enabled:not([aria-disabled="true"]) {
     background: var(--plywood);
 }
 
-.comment-edit,
+.comment-like {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 44px;
+    color: var(--pencil);
+    font-variant-numeric: tabular-nums;
+}
+
+.comment-like span:first-child {
+    font-size: 18px;
+    line-height: 1;
+}
+
+.comment-like[aria-pressed="true"] {
+    color: var(--route-ink);
+}
+
+.comment-like-count {
+    margin-top: 6px;
+    color: var(--pencil);
+    font-size: 13px;
+}
+
+.comment-inline-form,
 .comment-confirm {
     margin-top: 12px;
 }

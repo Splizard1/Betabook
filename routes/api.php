@@ -4,6 +4,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AscentController;
 use App\Http\Controllers\ClimbController;
 use App\Http\Controllers\ClimbPostController;
+use App\Http\Controllers\CommentLikeController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\GymClimbController;
 use App\Http\Controllers\GymController;
@@ -68,6 +69,8 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('/posts/{post}/comments', [PostCommentController::class, 'store']);
         Route::patch('/posts/{post}/comments/{comment}', [PostCommentController::class, 'update'])->scopeBindings();
         Route::delete('/posts/{post}/comments/{comment}', [PostCommentController::class, 'destroy'])->scopeBindings();
+        Route::post('/posts/{post}/comments/{comment}/likes', [CommentLikeController::class, 'store'])->scopeBindings();
+        Route::delete('/posts/{post}/comments/{comment}/likes', [CommentLikeController::class, 'destroy'])->scopeBindings();
         Route::post('/posts/{post}/likes', [PostLikeController::class, 'store']);
         Route::delete('/posts/{post}/likes', [PostLikeController::class, 'destroy']);
         Route::post('/users/{user}/follow', [UserFollowController::class, 'store']);

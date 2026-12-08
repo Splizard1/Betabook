@@ -112,7 +112,7 @@ export function usePostActivity() {
         }
     }
 
-    async function changeComment(post, method, { id, body }) {
+    async function changeComment(post, method, { id, body, parentId }) {
         const postId = post.id;
         if (pendingComments.has(postId)) return;
 
@@ -127,7 +127,7 @@ export function usePostActivity() {
                     id == null
                         ? `/api/posts/${postId}/comments`
                         : `/api/posts/${postId}/comments/${id}`,
-                data: body === undefined ? undefined : { body },
+                data: body === undefined ? undefined : { body, parent_id: parentId },
                 headers: { Accept: "application/json" },
             });
             const comment =

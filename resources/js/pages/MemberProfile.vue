@@ -1,5 +1,5 @@
 <script setup>
-import { Head, Link, useHttp, usePage } from "@inertiajs/vue3";
+import { Head, Link, router, useHttp, usePage } from "@inertiajs/vue3";
 import { computed, nextTick, ref, watch } from "vue";
 import AppHeader from "../components/AppHeader.vue";
 import FollowMembersDialog from "../components/FollowMembersDialog.vue";
@@ -90,6 +90,10 @@ function profileSaved({ bio, climbing_grade, climbing_since, main_gym }) {
     profile.value.climbing_grade = climbing_grade;
     profile.value.climbing_since = climbing_since;
     profile.value.main_gym = main_gym;
+    const gymId = main_gym?.id ?? null;
+    if (isOwnProfile.value && viewer.value.mainGymId !== gymId) {
+        router.replaceProp("auth.user.mainGymId", gymId);
+    }
     profileStatus.value = "Profile updated.";
     closeEditor();
 }

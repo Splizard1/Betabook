@@ -34,9 +34,14 @@ class NotificationController extends Controller
         $entry->markAsRead();
 
         $postId = $entry->data['post_id'];
+        $commentId = $entry->data['comment_id'] ?? null;
+        $destination = ['post' => $postId];
+        if ($commentId !== null) {
+            $destination['comment'] = $commentId;
+        }
 
         return Post::whereKey($postId)->exists()
-            ? to_route('posts.show', $postId)
+            ? to_route('posts.show', $destination)
             : back(fallback: route('notifications.index'));
     }
 

@@ -19,7 +19,7 @@ class CommentLikeController extends Controller
             $like = $comment->likes()->createOrFirst(['user_id' => $actor->id]);
 
             if ($like->wasRecentlyCreated) {
-                (new SocialActivity('comment_like', $actor, $post->id))->sendTo($comment->user);
+                (new SocialActivity('comment_like', $actor, $post->id, $comment->id))->sendTo($comment->user);
             }
 
             return $like;

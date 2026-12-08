@@ -137,6 +137,11 @@ function signOut() {
                             :href="`/members/${user.id}`"
                             :aria-current="page.component === 'MemberProfile' && String(page.props.memberId) === String(user.id) ? 'page' : undefined"
                         >Your profile</Link>
+                        <Link
+                            v-if="user.mainGymId"
+                            :href="`/gyms/${user.mainGymId}`"
+                            :aria-current="page.component === 'GymPage' && String(page.props.gym?.id) === String(user.mainGymId) ? 'page' : undefined"
+                        >Your gym</Link>
                         <button type="button" class="theme-toggle" :aria-pressed="darkMode" @click="toggleTheme">
                             Dark mode
                             <span class="theme-toggle-track" aria-hidden="true"></span>

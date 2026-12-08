@@ -14,6 +14,7 @@ import PostComposer from "./PostComposer.vue";
 
 const props = defineProps({
     post: { type: Object, required: true },
+    focusCommentId: { type: Number, default: null },
     likePending: { type: Boolean, default: false },
     likeError: { type: String, default: "" },
     postDeletePending: { type: Boolean, default: false },
@@ -59,6 +60,9 @@ const commentBusy = computed(
     () => commentPending.value || commentRequest.processing || likingCommentId.value !== null,
 );
 const replying = computed(() => action.value?.mode === "reply");
+const focusedCommentMissing = computed(
+    () => props.focusCommentId !== null && lastLoadedPage.value > 0 && !comments.has(props.focusCommentId),
+);
 const orderedComments = computed(() => {
     const chronological = [...comments.values()].sort(
         (left, right) =>
@@ -195,12 +199,15 @@ async function loadComments() {
 
     commentError.value = false;
     const previousChange = props.commentChange;
+    const params = new URLSearchParams({ page: String(nextPage.value) });
+    const focusId = lastLoadedPage.value === 0 ? props.focusCommentId : null;
+    if (focusId !== null) params.set("focus", String(focusId));
 
     try {
         const result = await commentRequest.get(
-            `/api/posts/${props.post.id}/comments?page=${nextPage.value}`,
+            `/api/posts/${props.post.id}/comments?${params}`,
         );
-        for (const comment of result.data) {
+        for (const comment of [...result.data, ...(result.focused_comments ?? [])]) {
             comments.set(comment.id, comment);
         }
         lastLoadedPage.value = result.current_page;
@@ -210,6 +217,14 @@ async function loadComments() {
                 : null;
         if (!commentPending.value && props.commentChange === previousChange) {
             emit("comment-count", result.total);
+        }
+        if (focusId !== null) {
+            await nextTick();
+            const target = dialog.value?.querySelector(
+                focusedCommentMissing.value ? "#post-comments-title" : `#comment-${focusId}`,
+            );
+            target?.focus({ preventScroll: true });
+            target?.scrollIntoView({ block: "center" });
         }
     } catch {
         commentError.value = true;
@@ -475,7 +490,10 @@ onBeforeUnmount(() => {
             />
 
             <section v-show="!editingPost" class="comments" aria-labelledby="post-comments-title">
-                <h3 id="post-comments-title">Comments</h3>
+                <h3 id="post-comments-title" tabindex="-1">Comments</h3>
+                <p v-if="focusedCommentMissing" class="comment-status" role="status">
+                    This comment is no longer available.
+                </p>
 
                 <form
                     v-if="user?.emailVerified"
@@ -530,9 +548,13 @@ onBeforeUnmount(() => {
                         v-for="comment in orderedComments"
                         :id="`comment-${comment.id}`"
                         :key="comment.id"
-                        :class="{ 'comment-reply': comments.has(comment.parent_id) }"
+                        :class="{
+                            'comment-reply': comments.has(comment.parent_id),
+                            'comment-highlighted': comment.id === focusCommentId,
+                        }"
                         tabindex="-1"
                     >
+                        <span v-if="comment.id === focusCommentId" class="sr-only">Highlighted comment</span>
                         <div class="comment-header">
                             <p class="comment-author">
                                 <span v-if="comments.has(comment.parent_id)" class="sr-only">
@@ -953,6 +975,11 @@ onBeforeUnmount(() => {
 .comment-list .comment-reply {
     margin-inline-start: clamp(12px, 4vw, 28px);
     border-inline-start: 2px solid var(--control-border);
+}
+
+.comment-list .comment-highlighted {
+    background: color-mix(in srgb, var(--route-tape) 25%, var(--chalk));
+    box-shadow: inset 0 0 0 1px var(--route-ink);
 }
 
 .comment-author,

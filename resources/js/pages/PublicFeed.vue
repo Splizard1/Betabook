@@ -19,6 +19,11 @@ const props = defineProps({
 
 const page = usePage();
 const user = computed(() => page.props.auth?.user);
+const focusCommentId = computed(() => {
+    const url = new URL(page.url, window.location.origin);
+    const id = Number(url.searchParams.get("comment"));
+    return Number.isSafeInteger(id) && id > 0 ? id : null;
+});
 const {
     withCurrentActivity,
     postEdited,
@@ -371,8 +376,9 @@ async function deletePost(postId) {
 
     <PostDialog
         v-if="dialogPost"
-        :key="dialogPost.id"
+        :key="`${dialogPost.id}:${focusCommentId ?? ''}`"
         :post="dialogPost"
+        :focus-comment-id="focusCommentId"
         :like-pending="pendingLikes.has(likeKey(dialogPost.id))"
         :like-error="likeErrors.get(likeKey(dialogPost.id))"
         :post-delete-pending="pendingPostDeletes.has(dialogPost.id)"

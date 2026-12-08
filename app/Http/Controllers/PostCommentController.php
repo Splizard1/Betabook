@@ -15,16 +15,34 @@ use Illuminate\Validation\ValidationException;
 
 class PostCommentController extends Controller
 {
-    public function index(Request $request, Post $post): LengthAwarePaginator
+    public function index(Request $request, Post $post): LengthAwarePaginator|JsonResponse
     {
-        return $post->comments()
+        $query = $post->comments()
             ->select(['id', 'post_id', 'user_id', 'parent_id', 'body', 'created_at', 'edited_at'])
             ->with('user:id,name')
             ->withCount('likes')
-            ->withLikedByMe($request->user('sanctum'))
+            ->withLikedByMe($request->user('sanctum'));
+
+        $comments = (clone $query)
             ->oldest()
             ->oldest('id')
             ->paginate(20);
+
+        $focusId = $request->integer('focus');
+        if ($focusId < 1 || $comments->currentPage() !== 1) {
+            return $comments;
+        }
+
+        // Include the target and its parent even if normal pagination hasn't reached them yet.
+        $loaded = $comments->getCollection()->keyBy('id');
+        $target = $loaded->get($focusId) ?? (clone $query)->find($focusId);
+        $parentId = $target?->parent_id;
+        $parent = $parentId === null ? null : ($loaded->get($parentId) ?? $query->find($parentId));
+
+        return response()->json([
+            ...$comments->toArray(),
+            'focused_comments' => array_values(array_filter([$target, $parent])),
+        ]);
     }
 
     public function store(Request $request, Post $post): JsonResponse
@@ -56,12 +74,12 @@ class PostCommentController extends Controller
             $post->comments()->save($comment);
 
             if ($parent) {
-                (new SocialActivity('comment_reply', $actor, $post->id))->sendTo($parent->user);
+                (new SocialActivity('comment_reply', $actor, $post->id, $comment->id))->sendTo($parent->user);
             }
 
             // Owners who also wrote the parent comment get the reply notification once.
             if ($parent?->user_id !== $post->user_id) {
-                (new SocialActivity('post_comment', $actor, $post->id))->sendTo($post->user);
+                (new SocialActivity('post_comment', $actor, $post->id, $comment->id))->sendTo($post->user);
             }
 
             return $comment;

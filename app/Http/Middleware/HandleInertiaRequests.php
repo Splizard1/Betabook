@@ -21,6 +21,7 @@ class HandleInertiaRequests extends Middleware
                 return ['user' => $user ? [
                     'id' => $user->id,
                     'name' => $user->name,
+                    'mainGymId' => $user->profile()->value('main_gym_id'),
                     'emailVerified' => $emailVerified,
                     'canDeleteAnyComment' => $emailVerified && $user->can('deleteAny', Comment::class),
                     'canDeleteAnyPost' => $emailVerified && $user->can('deleteAny', Post::class),

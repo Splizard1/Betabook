@@ -20,9 +20,9 @@ const layoutClimbId = computed(() => {
     const id = Number(url.searchParams.get("climb"));
     return Number.isSafeInteger(id) && id > 0 ? id : null;
 });
-const section = ref(layoutClimbId.value ? "layout" : "climbs");
+const section = ref("layout");
+const climbsOpened = ref(false);
 const postsOpened = ref(false);
-const layoutOpened = ref(Boolean(layoutClimbId.value));
 const climbToPlace = ref(null);
 const gym = ref(props.gym);
 const viewer = computed(() => page.props.auth?.user);
@@ -66,23 +66,23 @@ async function toggleFollow() {
     }
 }
 
+function showClimbs() {
+    climbsOpened.value = true;
+    section.value = "climbs";
+}
+
 function showPosts() {
     postsOpened.value = true;
     section.value = "posts";
 }
 
-function showLayout() {
-    layoutOpened.value = true;
-    section.value = "layout";
-}
-
 watch(layoutClimbId, (id) => {
-    if (id) showLayout();
+    if (id) section.value = "layout";
 });
 
 async function placeClimb(climb) {
     climbToPlace.value = { ...climb };
-    showLayout();
+    section.value = "layout";
     await nextTick();
     document.getElementById("gym-layout-heading")?.focus();
 }
@@ -220,7 +220,7 @@ onBeforeUnmount(() => followRequest.cancel());
                 type="button"
                 aria-controls="gym-climbs"
                 :aria-pressed="section === 'climbs'"
-                @click="section = 'climbs'"
+                @click="showClimbs"
             >
                 Climbs
             </button>
@@ -228,7 +228,7 @@ onBeforeUnmount(() => followRequest.cancel());
                 type="button"
                 aria-controls="gym-layout"
                 :aria-pressed="section === 'layout'"
-                @click="showLayout"
+                @click="section = 'layout'"
             >
                 Layout
             </button>
@@ -251,6 +251,7 @@ onBeforeUnmount(() => followRequest.cancel());
         </div>
 
         <GymClimbs
+            v-if="climbsOpened"
             v-show="section === 'climbs'"
             :gym-id="gym.id"
             :can-manage="canEditGym"
@@ -258,7 +259,6 @@ onBeforeUnmount(() => followRequest.cancel());
         />
 
         <GymLayout
-            v-if="layoutOpened"
             v-show="section === 'layout'"
             :gym-id="gym.id"
             :active="section === 'layout'"

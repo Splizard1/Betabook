@@ -1,6 +1,6 @@
 <script setup>
-import { Head, Link, router, usePage, useRemember } from "@inertiajs/vue3";
-import { computed, nextTick, onUnmounted, ref } from "vue";
+import { Head, InfiniteScroll, Link, router, usePage, useRemember } from "@inertiajs/vue3";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import climbingWall from "../../images/climbing-wall.jpg";
 import AppHeader from "../components/AppHeader.vue";
 import PostComposer from "../components/PostComposer.vue";
@@ -19,9 +19,15 @@ const props = defineProps({
 
 const page = usePage();
 const user = computed(() => page.props.auth?.user);
+const query = computed(() => new URL(page.url, window.location.origin).searchParams);
+const startingPage = computed(() => {
+    const number = Number(query.value.get("page"));
+    return Number.isSafeInteger(number) && number > 1 ? number : null;
+});
+const startingCursor = computed(() => query.value.get("cursor"));
+const startsAtNewest = computed(() => !startingPage.value && !startingCursor.value);
 const focusCommentId = computed(() => {
-    const url = new URL(page.url, window.location.origin);
-    const id = Number(url.searchParams.get("comment"));
+    const id = Number(query.value.get("comment"));
     return Number.isSafeInteger(id) && id > 0 ? id : null;
 });
 const {
@@ -48,13 +54,50 @@ const dialogPost = computed(() =>
 const composerOpen = ref(false);
 const composerTrigger = ref(null);
 const feedHeading = ref(null);
+const pageHeading = ref(null);
 const postMessage = ref("");
+const loadMoreError = ref(false);
+const showBackToTop = ref(false);
+const resetFeedHeaders = { "X-Inertia-Reset": "posts" };
+let loadedPostCount = null;
+
+function showLoadMoreError() {
+    loadMoreError.value = true;
+    return false;
+}
+
+const scrollParams = {
+    onStart: () => {
+        loadedPostCount = props.posts.data.length;
+        loadMoreError.value = false;
+    },
+    onFinish: () => { loadedPostCount = null; },
+    onHttpException: showLoadMoreError,
+    onNetworkError: showLoadMoreError,
+};
+
+function updateBackToTop() {
+    showBackToTop.value = window.scrollY > 500;
+}
+
+function backToTop() {
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    pageHeading.value?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
+}
+
+onMounted(() => {
+    updateBackToTop();
+    window.addEventListener("scroll", updateBackToTop, { passive: true });
+});
+
+watch(() => props.feedMode, () => { loadMoreError.value = false; });
 // Keep saved posts in feed history if someone opens one before the refresh finishes.
 const newlyPublished = useRemember([], "PublicFeed:recentlyPublished");
 
-// Show saved posts on page one while Laravel refreshes more data.
+// Keep new posts at the top while the older pages stay in place.
 const addedPosts = computed(() =>
-    props.posts.current_page === 1
+    startsAtNewest.value
         ? newlyPublished.value.filter(
               (post) => !props.posts.data.some((entry) => entry.id === post.id),
           )
@@ -62,29 +105,34 @@ const addedPosts = computed(() =>
 );
 const feedPosts = computed(() =>
     [...addedPosts.value, ...props.posts.data]
-        .filter((post) => !deletedPosts.has(post.id))
-        .slice(0, props.posts.per_page),
+        .filter((post) => !deletedPosts.has(post.id)),
 );
 
 const stopRefreshingLikes = router.on("success", ({ detail }) => {
     const current = detail.page.props;
     if (detail.page.component !== "PublicFeed") return;
 
-    syncPosts(
-        [...current.posts.data, current.activePost],
-        current.auth?.user?.id,
-    );
+    // Only sync fresh entries. Inertia also returns the already-loaded posts after a merge.
+    const refreshedPosts = loadedPostCount === null
+        ? [...current.posts.data, current.activePost]
+        : current.posts.data.slice(loadedPostCount);
+    syncPosts(refreshedPosts, current.auth?.user?.id);
 });
 
-onUnmounted(stopRefreshingLikes);
+onUnmounted(() => {
+    stopRefreshingLikes();
+    window.removeEventListener("scroll", updateBackToTop);
+});
 
-// Refresh the feed when the user changes, so that the following feed is accurate.
-function feedUrl(pageNumber = 1, path = "/") {
-    const query = new URLSearchParams();
-    if (props.feedMode === "following") query.set("feed", "following");
-    if (pageNumber > 1) query.set("page", pageNumber);
+function feedUrl(path = "/", newest = false) {
+    const params = new URLSearchParams();
+    if (props.feedMode === "following") params.set("feed", "following");
+    if (!newest) {
+        if (startingCursor.value) params.set("cursor", startingCursor.value);
+        if (startingPage.value) params.set("page", startingPage.value);
+    }
 
-    return query.size ? `${path}?${query}` : path;
+    return params.size ? `${path}?${params}` : path;
 }
 
 function openComposer() {
@@ -104,31 +152,19 @@ function postPublished(post, logged) {
     postMessage.value = message;
     closeComposer();
 
-    const publishedIds = new Set(newlyPublished.value.map((entry) => entry.id));
+    if (startsAtNewest.value) return;
+
     const showRefreshError = () => {
         postMessage.value = `${message} Refresh the feed to update the list.`;
         return false;
     };
-    const refresh = {
+    router.visit(`${feedUrl("/", true)}#recent-posts`, {
         only: ["posts"],
-        onSuccess: () => {
-            newlyPublished.value = newlyPublished.value.filter(
-                (entry) => !publishedIds.has(entry.id),
-            );
-        },
+        reset: ["posts"],
+        preserveState: true,
         onHttpException: showRefreshError,
         onNetworkError: showRefreshError,
-    };
-
-    if (props.posts.current_page === 1) {
-        router.reload(refresh);
-    } else {
-        router.visit(`${feedUrl()}#recent-posts`, {
-            ...refresh,
-            async: true,
-            preserveState: true,
-        });
-    }
+    });
 }
 
 function openPost(event, post) {
@@ -143,7 +179,7 @@ function openPost(event, post) {
 
     event.preventDefault();
     router.push({
-        url: feedUrl(props.posts.current_page, `/posts/${post.id}`),
+        url: feedUrl(`/posts/${post.id}`),
         props: (current) => ({
             ...current,
             activePost: post,
@@ -163,9 +199,8 @@ function closePost() {
                 detail.page.component === "PublicFeed" &&
                 !detail.page.props.activePost
             ) {
-                document
-                    .querySelector(`.post-list a[href="${postHref}"]`)
-                    ?.focus({ preventScroll: true });
+                const opener = document.querySelector(`.post-list a[href="${postHref}"]`);
+                (opener ?? feedHeading.value)?.focus({ preventScroll: true });
             }
         });
         window.history.back();
@@ -173,7 +208,7 @@ function closePost() {
     }
 
     router.replace({
-        url: feedUrl(props.posts.current_page),
+        url: feedUrl(),
         props: (current) => ({ ...current, activePost: null }),
         preserveState: true,
         preserveScroll: true,
@@ -191,28 +226,7 @@ async function deletePost(postId) {
     if (page.component !== "PublicFeed" || page.props.activePost?.id !== postId)
         return;
 
-    const previousPage = props.posts.current_page;
-    const lastPage = Math.max(
-        1,
-        Math.ceil((props.posts.total - 1) / props.posts.per_page),
-    );
-    const feedPage = Math.min(previousPage, lastPage);
-    router.replace({
-        url: `${feedUrl(feedPage)}${feedPage > 1 ? "#recent-posts" : ""}`,
-        props: (current) => ({
-            ...current,
-            activePost: null,
-            postOpenedFromFeed: false,
-        }),
-        preserveState: true,
-        preserveScroll: true,
-        preserveFlash: true,
-        onSuccess: async () => {
-            await nextTick();
-            feedHeading.value?.focus({ preventScroll: true });
-            router.reload({ only: ["posts"] });
-        },
-    });
+    closePost();
 }
 </script>
 
@@ -224,7 +238,7 @@ async function deletePost(postId) {
     <main class="page-width feed-page">
         <div class="masthead">
             <div class="masthead-copy">
-                <h1>Community feed</h1>
+                <h1 ref="pageHeading" tabindex="-1">Community feed</h1>
                 <p>
                     Beta, sends and session updates from your climbing
                     community.
@@ -286,6 +300,7 @@ async function deletePost(postId) {
                 <Link
                     href="/#recent-posts"
                     :aria-current="feedMode === 'all' ? 'true' : undefined"
+                    :headers="resetFeedHeaders"
                     preserve-state
                     >All posts</Link
                 >
@@ -294,6 +309,7 @@ async function deletePost(postId) {
                     :aria-current="
                         feedMode === 'following' ? 'true' : undefined
                     "
+                    :headers="resetFeedHeaders"
                     preserve-state
                     >Following</Link
                 >
@@ -310,7 +326,26 @@ async function deletePost(postId) {
                 {{ postMessage }}
             </p>
 
-            <div v-if="feedPosts.length" class="post-list grid gap-3">
+            <Link
+                v-if="!startsAtNewest"
+                :href="`${feedUrl('/', true)}#recent-posts`"
+                :headers="resetFeedHeaders"
+                class="profile-link mb-2 inline-flex min-h-11 items-center text-sm"
+            >
+                Back to recent posts
+            </Link>
+
+            <InfiniteScroll
+                v-if="feedPosts.length || posts.next_page_url"
+                :key="feedMode"
+                data="posts"
+                class="post-list grid gap-3"
+                :buffer="280"
+                :manual="loadMoreError || Boolean(dialogPost)"
+                :params="scrollParams"
+                only-next
+                preserve-url
+            >
                 <PostCard
                     v-for="post in feedPosts"
                     :key="post.id"
@@ -321,12 +356,29 @@ async function deletePost(postId) {
                     @open="openPost($event, post)"
                     @toggle-like="toggleLike(post)"
                 />
-            </div>
+
+                <template #next="{ loading, fetch, hasMore }">
+                    <div v-if="hasMore" class="mt-4 grid justify-items-center gap-2">
+                        <p v-if="loadMoreError" class="text-sm text-error-ink" role="status">
+                            Could not load more posts.
+                        </p>
+                        <button
+                            type="button"
+                            class="min-h-11 rounded-md border border-rule bg-paper px-4 text-sm font-semibold text-route-ink enabled:cursor-pointer enabled:hover:bg-plywood disabled:opacity-65"
+                            :disabled="loading"
+                            :aria-busy="loading"
+                            @click="fetch()"
+                        >
+                            {{ loading ? "Loading posts…" : loadMoreError ? "Try again" : "Load more" }}
+                        </button>
+                    </div>
+                </template>
+            </InfiniteScroll>
 
             <div v-else class="empty-feed">
                 <p>
                     {{
-                        posts.total
+                        !startsAtNewest
                             ? "No posts on this page."
                             : feedMode === "following"
                               ? "No posts in your following feed yet."
@@ -334,45 +386,20 @@ async function deletePost(postId) {
                     }}
                 </p>
                 <Link
-                    v-if="posts.current_page > 1"
-                    :href="`${feedUrl()}#recent-posts`"
-                    >Back to recent posts</Link
-                >
-                <Link
-                    v-else-if="feedMode === 'following'"
+                    v-if="startsAtNewest && feedMode === 'following'"
                     href="/#recent-posts"
+                    :headers="resetFeedHeaders"
                     preserve-state
                     >Browse all posts</Link
                 >
             </div>
-
-            <nav
-                v-if="posts.last_page > 1 && posts.data.length"
-                class="pagination"
-                aria-label="Feed pages"
-            >
-                <Link
-                    v-if="posts.prev_page_url"
-                    :href="`${posts.prev_page_url}#recent-posts`"
-                    >Newer posts</Link
-                >
-                <span v-else class="muted text-pencil text-[13px] tabular-nums" aria-disabled="true"
-                    >Newer posts</span
-                >
-                <span class="muted text-pencil text-[13px] tabular-nums"
-                    >{{ posts.current_page }} of {{ posts.last_page }}</span
-                >
-                <Link
-                    v-if="posts.next_page_url"
-                    :href="`${posts.next_page_url}#recent-posts`"
-                    >Older posts</Link
-                >
-                <span v-else class="muted text-pencil text-[13px] tabular-nums" aria-disabled="true"
-                    >Older posts</span
-                >
-            </nav>
         </section>
     </main>
+
+    <button v-if="showBackToTop && !dialogPost" type="button" class="back-to-top" @click="backToTop">
+        <span aria-hidden="true">↑</span>
+        Back to top
+    </button>
 
     <PostDialog
         v-if="dialogPost"
@@ -398,7 +425,6 @@ async function deletePost(postId) {
 <style scoped>
 @reference "../../css/app.css";
 
-.pagination a:hover,
 .empty-feed a:hover {
     color: var(--route-ink);
 }
@@ -505,25 +531,11 @@ async function deletePost(postId) {
     @apply inline-flex items-center min-h-11 text-route-ink font-semibold;
 }
 
-.pagination {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    @apply items-center gap-3 mt-3 text-[14px];
+.back-to-top {
+    @apply fixed right-4 bottom-4 z-10 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-rule bg-paper px-3 text-sm font-semibold text-route-ink shadow-sm hover:bg-plywood;
 }
 
-.pagination > :first-child {
-    justify-self: start;
-}
-
-.pagination > :last-child {
-    justify-self: end;
-}
-
-.pagination a {
-    @apply inline-flex items-center min-h-11 text-route-ink font-semibold;
-}
-
-:is(.verification-note, .empty-feed, .pagination) a:hover {
+:is(.verification-note, .empty-feed) a:hover {
     color: var(--graphite);
 }
 

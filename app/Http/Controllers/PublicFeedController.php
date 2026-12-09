@@ -25,9 +25,12 @@ class PublicFeedController extends Controller
         }
 
         return Inertia::render('PublicFeed', [
-            'posts' => fn () => $posts->paginate(10)
+            'posts' => Inertia::scroll(fn() => ($request->integer('page', 1) > 1
+            ? $posts->paginate(10)
+            : $posts->cursorPaginate(10))
                 ->withPath(route('home', absolute: false))
-                ->appends($feedMode === 'following' ? ['feed' => 'following'] : []),
+                ->appends($feedMode === 'following' ? ['feed' => 'following'] : []))
+                ->matchOn('data.id'),
             'feedMode' => $feedMode,
             'activePost' => $activePost,
             'today' => now()->toDateString(),

@@ -1,7 +1,7 @@
 <script setup>
 import { useHttp } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, ref, useId } from 'vue';
-import { climbLocationLabel } from '../climbLocation.js';
+import { climbLabel, climbLocationLabel } from '../climbLocation.js';
 
 const props = defineProps({
     disabled: Boolean,
@@ -42,11 +42,10 @@ function optionLabel(option) {
     return [option.name, miles, option.city].filter(Boolean).join(' · ');
 }
 
-function climbLabel(climb) {
-    const label = [climb.colour, [climb.grade, climb.grade_system].filter(Boolean).join(' '), climbLocationLabel(climb)];
-    if (climb.retired_at) label.push('Retired');
-
-    return `${label.filter(Boolean).join(' · ')} (#${climb.id})`;
+function climbOptionLabel(climb) {
+    return [climbLabel(climb), climb.grade_system, climbLocationLabel(climb), climb.retired_at && 'Retired']
+        .filter(Boolean)
+        .join(' · ');
 }
 
 async function loadGyms(page = 1) {
@@ -211,8 +210,8 @@ onBeforeUnmount(() => {
                 <label :for="`${id}-climb`">{{ climbRequired ? 'Climb' : 'Climb (optional)' }}</label>
                 <select :id="`${id}-climb`" v-model="climbId" :disabled="disabled || climbRequest.processing">
                     <option :value="null">{{ climbId ? 'No climb' : 'Choose a climb' }}</option>
-                    <option v-if="pinnedClimb" :value="pinnedClimb.id">{{ climbLabel(pinnedClimb) }}</option>
-                    <option v-for="climb in climbs" :key="climb.id" :value="climb.id">{{ climbLabel(climb) }}</option>
+                    <option v-if="pinnedClimb" :value="pinnedClimb.id">{{ climbOptionLabel(pinnedClimb) }}</option>
+                    <option v-for="climb in climbs" :key="climb.id" :value="climb.id">{{ climbOptionLabel(climb) }}</option>
                 </select>
                 <p v-if="climbRequest.processing" role="status">Loading climbs…</p>
                 <p v-else-if="climbError" class="picker-error" role="alert">{{ climbError }}</p>

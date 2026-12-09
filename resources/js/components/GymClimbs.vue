@@ -9,7 +9,7 @@ import {
     ref,
 } from "vue";
 import GymClimbForm from "./GymClimbForm.vue";
-import { climbLocationLabel } from "../climbLocation.js";
+import { climbLabel, climbLocationLabel } from "../climbLocation.js";
 
 const props = defineProps({
     gymId: { type: Number, required: true },
@@ -201,10 +201,8 @@ async function changeClimbStatus(climb) {
     }
 }
 
-function climbLabel(climb) {
-    return [climb.grade, climb.colour, `#${climb.id}`]
-        .filter(Boolean)
-        .join(" ");
+function climbDescription(climb) {
+    return [climbLabel(climb), climbLocationLabel(climb)].filter(Boolean).join(" · ");
 }
 
 onMounted(() => loadClimbs(filters.page));
@@ -314,7 +312,7 @@ onBeforeUnmount(() => {
             <h3 id="climb-edit-heading" ref="editorHeading" tabindex="-1">
                 {{
                     selectedClimb
-                        ? `Edit climb #${selectedClimb.id}`
+                        ? `Edit ${climbLabel(selectedClimb)}`
                         : "Add a climb"
                 }}
             </h3>
@@ -346,7 +344,7 @@ onBeforeUnmount(() => {
                 <Link
                     :href="`/climbs/${climb.id}`"
                     class="climb-link flex min-w-0 flex-wrap items-center gap-y-1 gap-x-2 wrap-anywhere"
-                    :aria-label="`View climb ${climbLabel(climb)}`"
+                    :aria-label="`View climb ${climbDescription(climb)}`"
                 >
                     <span class="py-0.5 px-2 rounded-sm bg-route-tape text-route-tape-ink font-semibold" :title="climb.grade_system">{{
                         climb.grade
@@ -354,8 +352,8 @@ onBeforeUnmount(() => {
                     <span v-if="climb.colour" class="climb-colour">{{
                         climb.colour
                     }}</span>
-                    <span class="climb-reference"
-                        >{{ [canManage && climb.grade_system, `#${climb.id}`, climbLocationLabel(climb)].filter(Boolean).join(" · ") }}</span
+                    <span v-if="canManage || climbLocationLabel(climb)" class="climb-location"
+                        >{{ [canManage && climb.grade_system, climbLocationLabel(climb)].filter(Boolean).join(" · ") }}</span
                     >
                 </Link>
                 <div class="climb-row-actions">
@@ -367,7 +365,7 @@ onBeforeUnmount(() => {
                         <button
                             v-if="!climb.retired_at"
                             type="button"
-                            :aria-label="`Place ${climbLabel(climb)} on layout`"
+                            :aria-label="`Place pin for ${climbDescription(climb)}`"
                             :disabled="busy"
                             @click="emit('place-climb', climb)"
                         >
@@ -375,7 +373,7 @@ onBeforeUnmount(() => {
                         </button>
                         <button
                             type="button"
-                            :aria-label="`Edit ${climbLabel(climb)}`"
+                            :aria-label="`Edit ${climbDescription(climb)}`"
                             :disabled="busy"
                             @click="openEditor($event, climb)"
                         >
@@ -383,7 +381,7 @@ onBeforeUnmount(() => {
                         </button>
                         <button
                             type="button"
-                            :aria-label="`${climb.retired_at ? 'Reactivate' : 'Retire'} ${climbLabel(climb)}`"
+                            :aria-label="`${climb.retired_at ? 'Reactivate' : 'Retire'} ${climbDescription(climb)}`"
                             :disabled="busy"
                             @click="changeClimbStatus(climb)"
                         >
@@ -527,7 +525,7 @@ onBeforeUnmount(() => {
     text-transform: capitalize;
 }
 
-.climb-reference,
+.climb-location,
 .climb-post-count,
 .climb-state,
 .climb-pagination span {

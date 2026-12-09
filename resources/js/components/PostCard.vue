@@ -1,7 +1,7 @@
 <script setup>
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
-import { climbLayoutHref, climbLocationLabel } from '../climbLocation.js';
+import { climbHoldColour, climbLabel, climbLayoutHref, climbLocationLabel } from '../climbLocation.js';
 import { usePostActivity } from '../usePostActivity.js';
 import PostClip from './PostClip.vue';
 import PostPhotoViewer from './PostPhotoViewer.vue';
@@ -41,9 +41,7 @@ const saveError = computed(() => saveErrors.get(likeKey(props.post.id)));
 const likePrompt = computed(() => user.value ? 'Verify your email to like this post' : 'Sign in to like this post');
 const likeCount = computed(() => `${props.post.likes_count} ${props.post.likes_count === 1 ? 'like' : 'likes'}`);
 const heart = computed(() => props.post.liked_by_me ? '♥︎' : '♡');
-const climbLabel = computed(() => props.post.climb && [
-    props.post.climb.grade, props.post.climb.colour,
-].filter(Boolean).join(' '));
+const holdColour = computed(() => climbHoldColour(props.post.climb));
 const locationLabel = computed(() => climbLocationLabel(props.post.climb));
 const layoutHref = computed(() => climbLayoutHref(props.post.climb));
 const gym = computed(() => props.post.gym ?? props.post.climb?.gym);
@@ -120,10 +118,15 @@ function closePhoto() {
                         :href="`/climbs/${post.climb.id}`"
                         class="post-climb-link"
                         :title="post.climb.grade_system"
-                        :aria-label="`Open climb #${post.climb.id}, ${climbLabel}`"
+                        :aria-label="`Open climb ${climbLabel(post.climb)}`"
                     >
-                        {{ climbLabel }}
-                        <span class="font-medium">#{{ post.climb.id }}</span>
+                        <span
+                            v-if="holdColour"
+                            class="size-2.5 shrink-0 rounded-full border border-current/60"
+                            :style="{ backgroundColor: holdColour }"
+                            aria-hidden="true"
+                        ></span>
+                        {{ climbLabel(post.climb) }}
                     </Link>
                     <span v-if="gymLabel || locationLabel" class="wrap-anywhere">
                         <Link v-if="gym?.id && gymLabel" :href="`/gyms/${gym.id}`" class="post-gym-link">{{ gymLabel }}</Link>
@@ -134,7 +137,7 @@ function closePhoto() {
                             :href="layoutHref"
                             class="post-location-link"
                             title="View on layout"
-                            :aria-label="`View climb #${post.climb.id} on layout, ${locationLabel}`"
+                            :aria-label="`View ${climbLabel(post.climb)} on layout, ${locationLabel}`"
                         >{{ locationLabel }}</Link>
                         <span v-else-if="locationLabel">{{ locationLabel }}</span>
                     </span>
@@ -326,7 +329,7 @@ function closePhoto() {
 }
 
 .post-climb-link {
-    @apply inline-flex flex-wrap items-baseline gap-x-1.5 py-0.5 px-2 rounded-sm bg-route-tape text-route-tape-ink font-semibold wrap-anywhere;
+    @apply inline-flex items-center gap-x-1.5 py-0.5 px-2 rounded-sm bg-route-tape text-route-tape-ink font-semibold wrap-anywhere;
 }
 
 .post-link::after {

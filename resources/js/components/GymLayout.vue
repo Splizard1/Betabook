@@ -4,6 +4,7 @@
 import { Link, useHttp } from "@inertiajs/vue3";
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import AuthField from "./AuthField.vue";
+import { climbHoldColour, climbLabel, climbPinArea } from "../climbLocation.js";
 
 const props = defineProps({
     gymId: { type: Number, required: true },
@@ -71,14 +72,16 @@ const previewWall = computed(() =>
         : null,
 );
 
-function climbLabel(climb) {
-    return [climb.grade, climb.colour, `#${climb.id}`]
-        .filter(Boolean)
-        .join(" · ");
+function pinLabel(pin) {
+    return [climbLabel(pin), climbPinArea(pin)].filter(Boolean).join(" · ");
 }
 
 function positionStyle({ x, y }) {
     return { left: `${x}%`, top: `${y}%` };
+}
+
+function pinStyle(pin) {
+    return { ...positionStyle(pin.layout_position), "--hold-colour": climbHoldColour(pin) };
 }
 
 function segment(from, to) {
@@ -648,7 +651,7 @@ onBeforeUnmount(() => {
                             <span
                                 v-if="usingGrid"
                                 class="pin"
-                                :style="positionStyle(pin.layout_position)"
+                                :style="pinStyle(pin)"
                                 aria-hidden="true"
                             >
                                 <span class="pin-grade">
@@ -660,8 +663,8 @@ onBeforeUnmount(() => {
                                 :href="`/climbs/${pin.id}`"
                                 class="pin"
                                 :class="{ 'highlighted-pin': pin.id === highlightedClimbId }"
-                                :style="positionStyle(pin.layout_position)"
-                                :aria-label="`Open climb ${climbLabel(pin)}`"
+                                :style="pinStyle(pin)"
+                                :aria-label="`Open climb ${pinLabel(pin)}`"
                                 :title="climbLabel(pin)"
                             >
                                 <span class="pin-grade">
@@ -729,13 +732,13 @@ onBeforeUnmount(() => {
                 aria-label="Pinned climbs"
             >
                 <li v-for="pin in pins" :key="pin.id">
-                    <Link :href="`/climbs/${pin.id}`" class="profile-link">{{
+                    <Link :href="`/climbs/${pin.id}`" class="profile-link" :aria-label="pinLabel(pin)">{{
                         climbLabel(pin)
                     }}</Link>
                     <button
                         v-if="canManage"
                         type="button"
-                        :aria-label="`Move pin for ${climbLabel(pin)}`"
+                        :aria-label="`Move pin for ${pinLabel(pin)}`"
                         :disabled="busy"
                         @click="selectClimb(pin)"
                     >
@@ -916,6 +919,7 @@ onBeforeUnmount(() => {
 .pin-grade {
     @apply flex w-max min-w-8 max-w-14 aspect-square items-center justify-center px-1 border border-route-ink;
     @apply rounded-[50%] bg-route-tape text-route-tape-ink text-[12px] font-semibold;
+    box-shadow: inset 0 0 0 3px var(--hold-colour, transparent);
 }
 
 .pin-grade > span {

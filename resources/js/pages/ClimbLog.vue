@@ -3,7 +3,7 @@ import { Head, Link, useForm, useHttp, usePage } from "@inertiajs/vue3";
 import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import AppHeader from "../components/AppHeader.vue";
 import ClimbLogForm from "../components/ClimbLogForm.vue";
-import { climbLocationLabel } from "../climbLocation.js";
+import { climbLabel, climbLocationLabel } from "../climbLocation.js";
 
 const props = defineProps({
     today: { type: String, required: true },
@@ -116,10 +116,6 @@ async function deleteEntry(entry) {
                 ? "Sign in again to delete this entry."
                 : "Could not delete this entry. Try again.";
     }
-}
-
-function climbLabel(climb) {
-    return climb ? [climb.grade, climb.colour, `#${climb.id}`].filter(Boolean).join(" · ") : "Climb";
 }
 
 function showLeaderboardError() {

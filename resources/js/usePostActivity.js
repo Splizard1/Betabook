@@ -38,6 +38,7 @@ export function usePostActivity() {
         gym_id,
         climb,
         climb_id,
+        is_beta_request,
         media,
         updated_at,
     }) {
@@ -47,6 +48,7 @@ export function usePostActivity() {
             gym_id,
             climb,
             climb_id,
+            is_beta_request,
             media,
             updated_at,
         });

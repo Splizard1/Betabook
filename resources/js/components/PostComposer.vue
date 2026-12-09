@@ -8,6 +8,7 @@ const props = defineProps({
     open: { type: Boolean, required: true },
     post: { type: Object, default: null },
     fixedClimb: { type: Object, default: null },
+    betaRequest: { type: Boolean, default: false },
     today: { type: String, default: "" },
 });
 const emit = defineEmits(["cancel", "saved", "processing"]);
@@ -15,6 +16,7 @@ const originalPost = props.post;
 const editing = originalPost !== null;
 const formId = editing ? "edit-post-composer" : "new-post-composer";
 const fixedClimb = editing ? null : props.fixedClimb;
+const askingForBeta = fixedClimb !== null && props.betaRequest;
 const initialClimb = originalPost?.climb ?? fixedClimb;
 const initialGym = originalPost?.gym ?? initialClimb?.gym ?? null;
 const form = useHttp({ body: originalPost?.body ?? "" });
@@ -78,7 +80,10 @@ const errorMessage = computed(() => {
     );
 });
 const saveLabel = computed(() => {
-    if (!form.processing) return editing ? "Save changes" : "Publish post";
+    if (!form.processing) {
+        if (editing) return "Save changes";
+        return askingForBeta ? "Post request" : "Publish post";
+    }
     if (form.progress && form.progress.percentage < 100 && hasUploads.value) {
         return `Uploading ${form.progress.percentage}%…`;
     }
@@ -220,6 +225,7 @@ async function save() {
         form.transform(({ body }) => {
             const payload = {};
             if (!editing || bodyChanged.value) payload.body = body.trim();
+            if (askingForBeta) payload.is_beta_request = true;
             if (fixedClimb || locationChanged.value) {
                 // Explicit nulls clear tags. Omitted tags retain their saved values.
                 payload.gym_id = gymId.value;
@@ -275,7 +281,7 @@ async function save() {
 <template>
     <form v-show="open" :id="formId" class="composer" @submit.prevent="save">
         <label :for="`${formId}-body`" class="text-[16px] font-semibold">{{
-            editing ? "Post text" : "Write a post"
+            askingForBeta ? "What would you like help with?" : editing ? "Post text" : "Write a post"
         }}</label>
         <textarea
             :id="`${formId}-body`"
@@ -283,6 +289,7 @@ async function save() {
             v-model="form.body"
             rows="4"
             maxlength="5000"
+            :placeholder="askingForBeta ? 'Which move are you stuck on?' : undefined"
             :readonly="form.processing"
             :aria-invalid="Boolean(form.errors.body)"
             :aria-describedby="form.errors.body ? `${formId}-error` : undefined"
@@ -389,7 +396,7 @@ async function save() {
                     :disabled="form.processing"
                     @change="clearLogErrors"
                 />
-                Log this climb
+                {{ askingForBeta ? "Also log my attempt privately" : "Log this climb" }}
             </label>
 
             <template v-if="logClimb">

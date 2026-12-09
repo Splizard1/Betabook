@@ -19,19 +19,13 @@ const title = computed(() =>
 const layoutHref = computed(() => climbLayoutHref(props.climb));
 const activeForm = ref(null);
 const savedAction = ref(null);
-const savedMessages = {
-    log: "Climb logged.",
-    beta: "Beta posted.",
-    "beta-and-log": "Beta posted and climb logged.",
-};
 const postListVersion = ref(0);
-const logButton = ref(null);
-const postButton = ref(null);
 const logHeading = ref(null);
+let formTrigger = null;
 
-// Open the log or beta form, and focus the heading.
-async function openForm(action) {
+async function openForm(action, event) {
     savedAction.value = null;
+    formTrigger = event.currentTarget;
     activeForm.value = action;
     if (action === "log") {
         await nextTick();
@@ -40,19 +34,23 @@ async function openForm(action) {
 }
 
 async function closeForm() {
-    const trigger = activeForm.value === "log" ? logButton : postButton;
     activeForm.value = null;
     await nextTick();
-    trigger.value?.focus({ preventScroll: true });
+    formTrigger?.focus({ preventScroll: true });
+    formTrigger = null;
 }
 
 function logSaved() {
-    savedAction.value = "log";
+    savedAction.value = { message: "Climb logged.", logged: true };
     closeForm();
 }
 
-function betaPublished(_post, logged) {
-    savedAction.value = logged ? "beta-and-log" : "beta";
+function postPublished(_post, logged) {
+    const message = activeForm.value === "ask" ? "Beta request posted" : "Beta shared";
+    savedAction.value = {
+        message: logged ? `${message} and climb logged.` : `${message}.`,
+        logged,
+    };
     postListVersion.value++;
     closeForm();
 }
@@ -88,37 +86,43 @@ function betaPublished(_post, logged) {
                 </Link>
                 <template v-if="user">
                     <button
-                        ref="logButton"
                         type="button"
                         class="climb-primary"
                         :disabled="activeForm !== null"
-                        @click="openForm('log')"
+                        @click="openForm('log', $event)"
                     >
                         Log climb
                     </button>
-                    <button
-                        v-if="user.emailVerified"
-                        ref="postButton"
-                        type="button"
-                        :disabled="activeForm !== null"
-                        @click="openForm('beta')"
-                    >
-                        Post beta
-                    </button>
+                    <template v-if="user.emailVerified">
+                        <button
+                            type="button"
+                            :disabled="activeForm !== null"
+                            @click="openForm('ask', $event)"
+                        >
+                            Ask for beta
+                        </button>
+                        <button
+                            type="button"
+                            :disabled="activeForm !== null"
+                            @click="openForm('share', $event)"
+                        >
+                            Share beta
+                        </button>
+                    </template>
                     <Link v-else href="/verify-email" class="climb-action-link"
-                        >Verify email to post beta</Link
+                        >Verify email to ask for or share beta</Link
                     >
                 </template>
                 <Link v-else href="/login" class="climb-action-link"
-                    >Sign in to log this climb or post beta</Link
+                    >Sign in to log this climb or join the discussion</Link
                 >
             </div>
         </header>
 
         <p v-if="savedAction" class="text-pencil text-[14px] mt-4" role="status">
-            {{ savedMessages[savedAction] }}
+            {{ savedAction.message }}
             <Link
-                v-if="savedAction !== 'beta'"
+                v-if="savedAction.logged"
                 href="/climb-log"
                 class="profile-link"
                 >View your climb log</Link
@@ -143,16 +147,20 @@ function betaPublished(_post, logged) {
         </section>
 
         <section
-            v-if="activeForm === 'beta'"
+            v-if="activeForm === 'ask' || activeForm === 'share'"
             class="mt-4 grid gap-3"
             aria-labelledby="climb-beta-heading"
         >
-            <h2 id="climb-beta-heading">Post beta</h2>
+            <h2 id="climb-beta-heading">{{ activeForm === "ask" ? "Ask for beta" : "Share beta" }}</h2>
+            <p v-if="activeForm === 'ask'" class="text-pencil text-[14px]">
+                Add a video or photo of your attempt to show where you’re stuck.
+            </p>
             <PostComposer
                 :open="true"
                 :fixed-climb="climb"
+                :beta-request="activeForm === 'ask'"
                 :today="today"
-                @saved="betaPublished"
+                @saved="postPublished"
                 @cancel="closeForm"
             />
         </section>
@@ -160,8 +168,8 @@ function betaPublished(_post, logged) {
         <PostList
             :key="postListVersion"
             :endpoint="`/api/climbs/${climb.id}/posts`"
-            title="Beta posts"
-            empty-message="No beta posts yet."
+            title="Beta and questions"
+            empty-message="No posts about this climb yet."
         />
     </main>
 </template>

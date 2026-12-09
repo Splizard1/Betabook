@@ -16,6 +16,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Throwable;
@@ -42,13 +43,16 @@ class PostController extends Controller
         $validated = $request->validate([
             'body' => ['required', 'string', 'max:5000'],
             'gym_id' => ['nullable', 'integer', 'exists:gyms,id'],
-            'climb_id' => ['required_with:climb_log', 'nullable', 'integer', 'exists:climbs,id'],
+            'climb_id' => [Rule::requiredIf($request->boolean('is_beta_request')), 'required_with:climb_log', 'nullable', 'integer', 'exists:climbs,id'],
+            'is_beta_request' => ['sometimes', 'boolean'],
             'climb_log' => ['sometimes', 'required', 'array:completed_on,sent,attempts'],
             'climb_log.completed_on' => ['required_with:climb_log', 'date_format:Y-m-d', 'before_or_equal:today'],
             'climb_log.sent' => ['required_with:climb_log', 'boolean'],
             'climb_log.attempts' => ['nullable', 'integer', 'min:1', 'max:'.Ascent::MAX_ATTEMPTS],
             ...$this->mediaRules(),
-        ], [], [
+        ], [
+            'climb_id.required' => 'Choose the climb you want help with.',
+        ], [
             'climb_log.completed_on' => 'climb log date',
             'climb_log.sent' => 'sent status',
             'climb_log.attempts' => 'attempts',
@@ -62,6 +66,7 @@ class PostController extends Controller
                 $post = new Post;
                 $post->body = $validated['body'];
                 $post->user_id = $request->user()->id;
+                $post->is_beta_request = (bool) ($validated['is_beta_request'] ?? false);
                 $this->setLocation($post, ['gym_id' => null, 'climb_id' => null, ...$validated]);
                 $post->save();
 
@@ -115,6 +120,11 @@ class PostController extends Controller
                 $post->body = $validated['body'] ?? $post->body;
 
                 $this->setLocation($post, $validated);
+
+                // A request only applies while the post has a climb tag.
+                if ($post->is_beta_request && $post->climb_id === null) {
+                    $post->is_beta_request = false;
+                }
 
                 $removedMedia = $this->updateMedia($post, $validated, $uploads, $storedPaths);
 

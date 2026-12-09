@@ -99,6 +99,10 @@ function closePhoto() {
 
         <div class="grid min-w-0 gap-2">
             <p v-if="post.climb || gymLabel" class="climb">
+                <span
+                    v-if="post.is_beta_request && post.climb"
+                    class="rounded-sm bg-plywood px-2 py-0.5 font-semibold text-route-ink"
+                >Beta request</span>
                 <Link
                     v-if="post.climb"
                     :href="`/climbs/${post.climb.id}`"

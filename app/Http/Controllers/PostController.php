@@ -48,7 +48,7 @@ class PostController extends Controller
             'climb_log' => ['sometimes', 'required', 'array:completed_on,sent,attempts'],
             'climb_log.completed_on' => ['required_with:climb_log', 'date_format:Y-m-d', 'before_or_equal:today'],
             'climb_log.sent' => ['required_with:climb_log', 'boolean'],
-            'climb_log.attempts' => ['nullable', 'integer', 'min:1', 'max:' . Ascent::MAX_ATTEMPTS],
+            'climb_log.attempts' => ['nullable', 'integer', 'min:1', 'max:'.Ascent::MAX_ATTEMPTS],
             ...$this->mediaRules(),
         ], [
             'climb_id.required' => 'Choose the climb you want help with.',
@@ -190,7 +190,7 @@ class PostController extends Controller
         $hasGym = array_key_exists('gym_id', $validated);
         $hasClimb = array_key_exists('climb_id', $validated);
 
-        if (!$hasGym && !$hasClimb) {
+        if (! $hasGym && ! $hasClimb) {
             return;
         }
 
@@ -222,7 +222,7 @@ class PostController extends Controller
     private function mediaRules(): array
     {
         return [
-            'photos' => ['sometimes', 'array', 'list', 'max:' . self::MAX_PHOTOS],
+            'photos' => ['sometimes', 'array', 'list', 'max:'.self::MAX_PHOTOS],
             'photos.*' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'video' => ['bail', 'nullable', 'file', 'mimetypes:video/mp4,video/webm', 'max:51200'],
             'youtube_url' => ['sometimes', 'nullable', 'string', 'max:2048', 'prohibits:video'],
@@ -242,7 +242,7 @@ class PostController extends Controller
         $path = $parts['path'] ?? '';
         $id = null;
 
-        if (in_array($scheme, ['http', 'https'], true) && !isset($parts['user']) && !isset($parts['port'])) {
+        if (in_array($scheme, ['http', 'https'], true) && ! isset($parts['user']) && ! isset($parts['port'])) {
             if ($host === 'youtu.be') {
                 $id = trim($path, '/');
             } elseif (in_array($host, ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtube-nocookie.com', 'www.youtube-nocookie.com'], true)) {
@@ -255,7 +255,7 @@ class PostController extends Controller
             }
         }
 
-        if (!is_string($id) || !preg_match('/^[A-Za-z0-9_-]{11}$/D', $id)) {
+        if (! is_string($id) || ! preg_match('/^[A-Za-z0-9_-]{11}$/D', $id)) {
             throw ValidationException::withMessages([
                 'youtube_url' => 'Enter a link to a YouTube video or Short.',
             ]);
@@ -322,7 +322,7 @@ class PostController extends Controller
 
         if ($keptMedia->where('type', 'image')->count() + count($validated['photos'] ?? []) > self::MAX_PHOTOS) {
             throw ValidationException::withMessages([
-                'photos' => 'A post can have at most ' . self::MAX_PHOTOS . ' photos.',
+                'photos' => 'A post can have at most '.self::MAX_PHOTOS.' photos.',
             ]);
         }
 
@@ -344,7 +344,7 @@ class PostController extends Controller
     {
         foreach ($uploads as $upload) {
             $file = $upload['file'];
-            $path = Storage::disk('public')->putFile('posts/' . $post->id, $file);
+            $path = Storage::disk('public')->putFile('posts/'.$post->id, $file);
 
             if ($path === false) {
                 throw new RuntimeException('Unable to store the uploaded media.');
@@ -364,7 +364,7 @@ class PostController extends Controller
             if (isset($upload['playback'])) {
                 $playbackPath = $media->playbackPath();
                 $storedPaths[] = $playbackPath;
-                if (!Storage::disk('public')->put($playbackPath, $upload['playback'], 'public')) {
+                if (! Storage::disk('public')->put($playbackPath, $upload['playback'], 'public')) {
                     throw new RuntimeException('Unable to store the video playback copy.');
                 }
             }

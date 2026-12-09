@@ -25,7 +25,7 @@ class PublicFeedController extends Controller
         }
 
         return Inertia::render('PublicFeed', [
-            'posts' => Inertia::scroll(fn() => ($request->integer('page', 1) > 1
+            'posts' => Inertia::scroll(fn () => ($request->integer('page', 1) > 1
             ? $posts->paginate(10)
             : $posts->cursorPaginate(10))
                 ->withPath(route('home', absolute: false))

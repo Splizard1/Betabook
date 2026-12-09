@@ -125,6 +125,7 @@ onBeforeUnmount(() => {
 <template>
     <div
         class="clip"
+        :class="{ 'clip-portrait': aspectRatio < 1 }"
         role="group"
         :aria-label="label"
         :style="{ '--clip-ratio': aspectRatio }"

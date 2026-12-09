@@ -10,8 +10,13 @@ class ClimbPostController extends Controller
 {
     public function index(Request $request, Climb $climb): LengthAwarePaginator
     {
-        return $climb->posts()
-            ->forPublicFeed($request->user('sanctum'))
-            ->paginate(20);
+        $sort = $request->query('sort') === 'newest' ? 'newest' : 'most-liked';
+        $posts = $climb->posts()->forPublicFeed($request->user('sanctum'));
+
+        if ($sort === 'most-liked') {
+            $posts->reorder()->orderByDesc('likes_count')->latest()->latest('id');
+        }
+
+        return $posts->paginate(20)->appends(['sort' => $sort]);
     }
 }

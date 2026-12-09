@@ -48,7 +48,7 @@ class PostController extends Controller
             'climb_log' => ['sometimes', 'required', 'array:completed_on,sent,attempts'],
             'climb_log.completed_on' => ['required_with:climb_log', 'date_format:Y-m-d', 'before_or_equal:today'],
             'climb_log.sent' => ['required_with:climb_log', 'boolean'],
-            'climb_log.attempts' => ['nullable', 'integer', 'min:1', 'max:'.Ascent::MAX_ATTEMPTS],
+            'climb_log.attempts' => ['nullable', 'integer', 'min:1', 'max:' . Ascent::MAX_ATTEMPTS],
             ...$this->mediaRules(),
         ], [
             'climb_id.required' => 'Choose the climb you want help with.',
@@ -58,15 +58,17 @@ class PostController extends Controller
             'climb_log.attempts' => 'attempts',
         ]);
 
+        $youtubeVideoId = $this->youtubeVideoId($validated['youtube_url'] ?? null);
         $uploads = $this->mediaUploads($validated);
         $storedPaths = [];
 
         try {
-            $post = DB::transaction(function () use ($request, $validated, $uploads, &$storedPaths): Post {
+            $post = DB::transaction(function () use ($request, $validated, $youtubeVideoId, $uploads, &$storedPaths): Post {
                 $post = new Post;
                 $post->body = $validated['body'];
                 $post->user_id = $request->user()->id;
                 $post->is_beta_request = (bool) ($validated['is_beta_request'] ?? false);
+                $post->youtube_video_id = $youtubeVideoId;
                 $this->setLocation($post, ['gym_id' => null, 'climb_id' => null, ...$validated]);
                 $post->save();
 
@@ -99,7 +101,7 @@ class PostController extends Controller
 
         $validated = $request->validate([
             'body' => [
-                $request->hasAny(['gym_id', 'climb_id']) ? 'sometimes' : 'required_without_all:photos,video,remove_media_ids',
+                $request->hasAny(['gym_id', 'climb_id', 'youtube_url']) ? 'sometimes' : 'required_without_all:photos,video,remove_media_ids',
                 'filled',
                 'string',
                 'max:5000',
@@ -111,11 +113,12 @@ class PostController extends Controller
             ...$this->mediaRules(),
         ]);
 
+        $youtubeVideoId = $this->youtubeVideoId($validated['youtube_url'] ?? null);
         $uploads = $this->mediaUploads($validated);
         $storedPaths = [];
 
         try {
-            [$post, $removedMedia] = DB::transaction(function () use ($post, $validated, $uploads, &$storedPaths): array {
+            [$post, $removedMedia] = DB::transaction(function () use ($post, $validated, $youtubeVideoId, $uploads, &$storedPaths): array {
                 $post = Post::query()->lockForUpdate()->findOrFail($post->id);
                 $post->body = $validated['body'] ?? $post->body;
 
@@ -124,6 +127,22 @@ class PostController extends Controller
                 // A request only applies while the post has a climb tag.
                 if ($post->is_beta_request && $post->climb_id === null) {
                     $post->is_beta_request = false;
+                }
+
+                if (array_key_exists('youtube_url', $validated)) {
+                    $post->youtube_video_id = $youtubeVideoId;
+                }
+
+                // Check the videos that will remain after the edit, including any new upload. Make sure only one video is present, either a YouTube link or an uploaded video.
+                if (
+                    $post->youtube_video_id !== null && (isset($validated['video']) || $post->media()
+                        ->where('type', 'video')
+                        ->whereNotIn('id', $validated['remove_media_ids'] ?? [])
+                        ->exists())
+                ) {
+                    throw ValidationException::withMessages([
+                        'youtube_url' => 'Remove the existing video before adding another.',
+                    ]);
                 }
 
                 $removedMedia = $this->updateMedia($post, $validated, $uploads, $storedPaths);
@@ -171,7 +190,7 @@ class PostController extends Controller
         $hasGym = array_key_exists('gym_id', $validated);
         $hasClimb = array_key_exists('climb_id', $validated);
 
-        if (! $hasGym && ! $hasClimb) {
+        if (!$hasGym && !$hasClimb) {
             return;
         }
 
@@ -203,10 +222,46 @@ class PostController extends Controller
     private function mediaRules(): array
     {
         return [
-            'photos' => ['sometimes', 'array', 'list', 'max:'.self::MAX_PHOTOS],
+            'photos' => ['sometimes', 'array', 'list', 'max:' . self::MAX_PHOTOS],
             'photos.*' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'video' => ['bail', 'nullable', 'file', 'mimetypes:video/mp4,video/webm', 'max:51200'],
+            'youtube_url' => ['sometimes', 'nullable', 'string', 'max:2048', 'prohibits:video'],
         ];
+    }
+
+    private function youtubeVideoId(?string $url): ?string
+    {
+        if ($url === null) {
+            return null;
+        }
+
+        // Only keep a video ID. Youtube builds the URL.
+        $parts = parse_url($url);
+        $scheme = strtolower($parts['scheme'] ?? '');
+        $host = strtolower($parts['host'] ?? '');
+        $path = $parts['path'] ?? '';
+        $id = null;
+
+        if (in_array($scheme, ['http', 'https'], true) && !isset($parts['user']) && !isset($parts['port'])) {
+            if ($host === 'youtu.be') {
+                $id = trim($path, '/');
+            } elseif (in_array($host, ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtube-nocookie.com', 'www.youtube-nocookie.com'], true)) {
+                if ($path === '/watch') {
+                    parse_str($parts['query'] ?? '', $query);
+                    $id = $query['v'] ?? null;
+                } elseif (preg_match('~^/(?:shorts|embed|live)/([^/]+)/?$~D', $path, $matches)) {
+                    $id = $matches[1];
+                }
+            }
+        }
+
+        if (!is_string($id) || !preg_match('/^[A-Za-z0-9_-]{11}$/D', $id)) {
+            throw ValidationException::withMessages([
+                'youtube_url' => 'Enter a link to a YouTube video or Short.',
+            ]);
+        }
+
+        return $id;
     }
 
     private function mediaUploads(array $validated): array
@@ -267,7 +322,7 @@ class PostController extends Controller
 
         if ($keptMedia->where('type', 'image')->count() + count($validated['photos'] ?? []) > self::MAX_PHOTOS) {
             throw ValidationException::withMessages([
-                'photos' => 'A post can have at most '.self::MAX_PHOTOS.' photos.',
+                'photos' => 'A post can have at most ' . self::MAX_PHOTOS . ' photos.',
             ]);
         }
 
@@ -289,7 +344,7 @@ class PostController extends Controller
     {
         foreach ($uploads as $upload) {
             $file = $upload['file'];
-            $path = Storage::disk('public')->putFile('posts/'.$post->id, $file);
+            $path = Storage::disk('public')->putFile('posts/' . $post->id, $file);
 
             if ($path === false) {
                 throw new RuntimeException('Unable to store the uploaded media.');
@@ -309,7 +364,7 @@ class PostController extends Controller
             if (isset($upload['playback'])) {
                 $playbackPath = $media->playbackPath();
                 $storedPaths[] = $playbackPath;
-                if (! Storage::disk('public')->put($playbackPath, $upload['playback'], 'public')) {
+                if (!Storage::disk('public')->put($playbackPath, $upload['playback'], 'public')) {
                     throw new RuntimeException('Unable to store the video playback copy.');
                 }
             }

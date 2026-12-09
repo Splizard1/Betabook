@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import { climbLayoutHref, climbLocationLabel } from '../climbLocation.js';
 import PostClip from './PostClip.vue';
 import PostPhotoViewer from './PostPhotoViewer.vue';
+import PostYouTube from './PostYouTube.vue';
 
 const props = defineProps({
     post: { type: Object, required: true },
@@ -97,29 +98,30 @@ function closePhoto() {
             </div>
         </header>
 
-        <div class="grid min-w-0 gap-2">
-            <p v-if="post.climb || gymLabel" class="climb">
-                <span
-                    v-if="post.is_beta_request && post.climb"
-                    class="rounded-sm bg-plywood px-2 py-0.5 font-semibold text-route-ink"
-                >Beta request</span>
-                <Link
-                    v-if="post.climb"
-                    :href="`/climbs/${post.climb.id}`"
-                    class="post-climb-link"
-                    :title="post.climb.grade_system"
-                    :aria-label="`Open climb ${climbLabel}`"
-                >{{ climbLabel }}</Link>
-                <Link v-if="layoutHref" :href="layoutHref" class="post-location-link" :aria-label="`View ${climbLabel} on layout, ${locationLabel}`">{{ locationLabel }}</Link>
-                <span v-else-if="locationLabel">{{ locationLabel }}</span>
-                <Link v-if="gym?.id && gymLabel" :href="`/gyms/${gym.id}`" class="post-gym-link">{{ gymLabel }}</Link>
-                <span v-else-if="gymLabel">{{ gymLabel }}</span>
-                <span v-if="post.climb?.retired_at">Retired</span>
-            </p>
+        <div class="post-content grid min-w-0 gap-2">
+            <div class="grid min-w-0 gap-2">
+                <p v-if="post.climb || gymLabel" class="climb">
+                    <span
+                        v-if="post.is_beta_request && post.climb"
+                        class="rounded-sm bg-plywood px-2 py-0.5 font-semibold text-route-ink"
+                    >Beta request</span>
+                    <Link
+                        v-if="post.climb"
+                        :href="`/climbs/${post.climb.id}`"
+                        class="post-climb-link"
+                        :title="post.climb.grade_system"
+                        :aria-label="`Open climb ${climbLabel}`"
+                    >{{ climbLabel }}</Link>
+                    <Link v-if="layoutHref" :href="layoutHref" class="post-location-link" :aria-label="`View ${climbLabel} on layout, ${locationLabel}`">{{ locationLabel }}</Link>
+                    <span v-else-if="locationLabel">{{ locationLabel }}</span>
+                    <Link v-if="gym?.id && gymLabel" :href="`/gyms/${gym.id}`" class="post-gym-link">{{ gymLabel }}</Link>
+                    <span v-else-if="gymLabel">{{ gymLabel }}</span>
+                    <span v-if="post.climb?.retired_at">Retired</span>
+                </p>
+                <p class="text-graphite text-[16px] leading-[1.55] wrap-anywhere whitespace-pre-wrap">{{ post.body }}</p>
+            </div>
 
-            <p class="text-graphite text-[16px] leading-[1.55] wrap-anywhere whitespace-pre-wrap">{{ post.body }}</p>
-
-            <div v-if="post.media.length" class="attachments grid gap-2 my-1" :class="{ 'attachments-grid': post.media.length > 1 }">
+            <div v-if="post.media.length || post.youtube_video_id" class="attachments grid gap-2 my-1" :class="{ 'attachments-grid': post.media.length > 1 }">
                 <template v-for="attachment in post.media" :key="attachment.id">
                     <p v-if="failedAttachments.has(attachment.id)" class="p-4 rounded-lg bg-plywood text-weathered-ink text-[14px]">
                         {{ attachment.type === 'image' ? 'Photo' : 'Video' }} unavailable
@@ -150,6 +152,14 @@ function closePhoto() {
                         @error="failedAttachments.add(attachment.id)"
                     />
                 </template>
+                <PostYouTube
+                    v-if="post.youtube_video_id"
+                    :key="post.youtube_video_id"
+                    :video-id="post.youtube_video_id"
+                    :author="author"
+                    :inactive="clipsPaused || viewingPhoto !== null"
+                    class="post-youtube col-span-full"
+                />
             </div>
 
             <footer class="post-meta">
@@ -223,6 +233,25 @@ function closePhoto() {
     @apply grid-cols-1 gap-4;
 }
 
+@media (min-width: 640px) {
+    
+    .post:where(:not(.post-detail):has(.clip-portrait)) {
+        @apply gap-y-2;
+
+        > .post-content {
+            display: contents;
+        }
+
+        > .post-content > .attachments {
+            @apply col-span-full min-w-0;
+        }
+
+        > .post-content > :not(.attachments) {
+            @apply col-start-2;
+        }
+    }
+}
+
 .avatar {
     display: grid;
     flex: 0 0 40px;
@@ -268,7 +297,7 @@ function closePhoto() {
     outline-offset: -2px;
 }
 
-.post:not(.post-detail) :is(.post-like, .attachment, .post-clip, .post-gym-link, .post-climb-link, .post-location-link) {
+.post:not(.post-detail) :is(.post-like, .attachment, .post-clip, .post-youtube, .post-gym-link, .post-climb-link, .post-location-link) {
     @apply relative z-2;
 }
 

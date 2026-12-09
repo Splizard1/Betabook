@@ -39,6 +39,7 @@ export function usePostActivity() {
         climb,
         climb_id,
         is_beta_request,
+        youtube_video_id,
         media,
         updated_at,
     }) {
@@ -49,6 +50,7 @@ export function usePostActivity() {
             climb,
             climb_id,
             is_beta_request,
+            youtube_video_id,
             media,
             updated_at,
         });

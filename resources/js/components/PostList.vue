@@ -1,6 +1,6 @@
 <script setup>
 import { useHttp } from '@inertiajs/vue3';
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import { usePostActivity } from '../usePostActivity.js';
 import PostCard from './PostCard.vue';
 import PostDialog from './PostDialog.vue';
@@ -11,6 +11,7 @@ const props = defineProps({
     title: { type: String, default: 'Posts' },
     emptyMessage: { type: String, default: 'No posts yet.' },
 });
+const sort = defineModel('sort', { type: String, default: null });
 const emit = defineEmits(['post-count']);
 const headingId = useId();
 const request = useHttp();
@@ -50,7 +51,9 @@ async function loadPosts(page = 1, scrollToPosts = false) {
     failure.value = false;
 
     try {
-        const postsPage = await request.get(`${props.endpoint}?page=${page}`);
+        const query = new URLSearchParams({ page });
+        if (sort.value) query.set('sort', sort.value);
+        const postsPage = await request.get(`${props.endpoint}?${query}`);
         if (!active) return;
         if (!postsPage) {
             failure.value = true;
@@ -72,6 +75,11 @@ async function loadPosts(page = 1, scrollToPosts = false) {
         if (active) failure.value = true;
     }
 }
+
+watch(sort, () => {
+    result.value = null;
+    loadPosts();
+});
 
 function openPost(event, post) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -114,7 +122,20 @@ onBeforeUnmount(() => {
 
 <template>
     <section class="post-list-section grid gap-3 mt-7" :aria-labelledby="headingId">
-        <h2 :id="headingId" ref="heading" tabindex="-1">{{ title }}</h2>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 :id="headingId" ref="heading" tabindex="-1">{{ title }}</h2>
+            <label v-if="sort !== null">
+                <span class="sr-only">Sort posts</span>
+                <select
+                    v-model="sort"
+                    class="form-control min-h-11 p-2 text-[14px]"
+                    :disabled="request.processing"
+                >
+                    <option value="most-liked">Most liked</option>
+                    <option value="newest">Newest</option>
+                </select>
+            </label>
+        </div>
         <p v-if="status" class="posts-status" role="status">{{ status }}</p>
         <div v-if="posts.length" class="post-list grid gap-3">
             <PostCard
@@ -136,11 +157,11 @@ onBeforeUnmount(() => {
         </div>
         <nav v-if="result?.last_page > 1" class="posts-pagination flex justify-between items-center gap-2" aria-label="Post pages">
             <button type="button" :disabled="request.processing || result.current_page === 1" @click="loadPosts(result.current_page - 1, true)">
-                Newer posts
+                {{ sort === 'most-liked' ? 'Previous page' : 'Newer posts' }}
             </button>
             <span aria-live="polite">{{ result.current_page }} of {{ result.last_page }}</span>
             <button type="button" :disabled="request.processing || result.current_page === result.last_page" @click="loadPosts(result.current_page + 1, true)">
-                Older posts
+                {{ sort === 'most-liked' ? 'Next page' : 'Older posts' }}
             </button>
         </nav>
     </section>

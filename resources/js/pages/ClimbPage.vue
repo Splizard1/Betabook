@@ -20,6 +20,7 @@ const layoutHref = computed(() => climbLayoutHref(props.climb));
 const activeForm = ref(null);
 const savedAction = ref(null);
 const postListVersion = ref(0);
+const postSort = ref("most-liked");
 const logHeading = ref(null);
 let formTrigger = null;
 
@@ -51,6 +52,7 @@ function postPublished(_post, logged) {
         message: logged ? `${message} and climb logged.` : `${message}.`,
         logged,
     };
+    postSort.value = "newest";
     postListVersion.value++;
     closeForm();
 }
@@ -167,6 +169,7 @@ function postPublished(_post, logged) {
 
         <PostList
             :key="postListVersion"
+            v-model:sort="postSort"
             :endpoint="`/api/climbs/${climb.id}/posts`"
             title="Beta and questions"
             empty-message="No posts about this climb yet."

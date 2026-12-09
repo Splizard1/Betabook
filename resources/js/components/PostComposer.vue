@@ -25,6 +25,12 @@ const submitError = ref("");
 const mediaError = ref("");
 const photos = ref([]);
 const video = ref(null);
+const initialYoutubeUrl = originalPost?.youtube_video_id
+    ? `https://www.youtube.com/watch?v=${originalPost.youtube_video_id}`
+    : "";
+const youtubeUrl = ref(initialYoutubeUrl);
+const showYoutube = ref(Boolean(initialYoutubeUrl));
+const youtubeButton = ref(null);
 const gymId = ref(initialGym?.id ?? null);
 const climbId = ref(initialClimb?.id ?? null);
 const logClimb = ref(false);
@@ -46,6 +52,7 @@ const savedVideo = computed(() =>
     keptMedia.value.find((media) => media.type === "video"),
 );
 const videoPreview = computed(() => video.value ?? savedVideo.value);
+const youtubeChanged = computed(() => youtubeUrl.value.trim() !== initialYoutubeUrl);
 const bodyChanged = computed(
     () => form.body.trim() !== (originalPost?.body ?? "").trim(),
 );
@@ -60,14 +67,17 @@ const hasUploads = computed(
 const canSave = computed(
     () =>
         form.body.trim() &&
+        (!showYoutube.value || youtubeUrl.value.trim()) &&
         (!editing ||
             bodyChanged.value ||
             locationChanged.value ||
+            youtubeChanged.value ||
             hasUploads.value ||
             removedMedia.value.size > 0),
 );
 const errorMessage = computed(() => {
     const errors = { ...form.errors };
+    if (showYoutube.value) delete errors.youtube_url;
     if (logClimb.value) {
         delete errors["climb_log.completed_on"];
         delete errors["climb_log.attempts"];
@@ -199,6 +209,21 @@ function removeVideo() {
     form.clearErrors("video", "remove_media_ids");
 }
 
+async function addYoutube(event) {
+    const composer = event.currentTarget.form;
+    showYoutube.value = true;
+    await nextTick();
+    composer.elements.namedItem(`${formId}-youtube-url`)?.focus();
+}
+
+async function removeYoutube() {
+    showYoutube.value = false;
+    youtubeUrl.value = "";
+    form.clearErrors("youtube_url");
+    await nextTick();
+    youtubeButton.value?.focus();
+}
+
 function clearDraftVideo() {
     if (video.value) URL.revokeObjectURL(video.value.url);
     video.value = null;
@@ -241,6 +266,7 @@ async function save() {
             if (photos.value.length)
                 payload.photos = photos.value.map((photo) => photo.file);
             if (video.value) payload.video = video.value.file;
+            if (youtubeChanged.value) payload.youtube_url = youtubeUrl.value.trim() || null;
             if (removedMedia.value.size)
                 payload.remove_media_ids = [...removedMedia.value];
             return payload;
@@ -254,6 +280,8 @@ async function save() {
             form.body = "";
             form.defaults();
             clearMedia();
+            showYoutube.value = false;
+            youtubeUrl.value = "";
             resetClimbLog();
             gymId.value = initialGym?.id ?? null;
             climbId.value = initialClimb?.id ?? null;
@@ -314,23 +342,56 @@ async function save() {
                         : ""
                 }}</label
             >
-            <input
-                :id="`${formId}-video`"
-                class="sr-only"
-                type="file"
-                accept=".mp4,.webm"
-                :disabled="form.processing"
-                :aria-describedby="`${formId}-media-help`"
-                @change="addVideo"
-            />
-            <label :for="`${formId}-video`" class="media-control">{{
-                videoPreview ? "Replace video" : "Add video"
-            }}</label>
+            <template v-if="!showYoutube">
+                <input
+                    :id="`${formId}-video`"
+                    class="sr-only"
+                    type="file"
+                    accept=".mp4,.webm"
+                    :disabled="form.processing"
+                    :aria-describedby="`${formId}-media-help`"
+                    @change="addVideo"
+                />
+                <label :for="`${formId}-video`" class="media-control">{{
+                    videoPreview ? "Replace video" : "Add video"
+                }}</label>
+                <button
+                    v-if="!videoPreview"
+                    ref="youtubeButton"
+                    type="button"
+                    class="media-control hover:bg-plywood disabled:opacity-65"
+                    :disabled="form.processing"
+                    @click="addYoutube"
+                >
+                    Add YouTube link
+                </button>
+            </template>
         </div>
         <p :id="`${formId}-media-help`" class="text-pencil text-[13px]">
-            Up to 5 photos (5 MB each) and 1 MP4 or WebM video (50 MB, 60
-            seconds).
+            Upload up to 5 photos (5 MB each) and one MP4 or WebM video (50 MB, 60 seconds).
         </p>
+
+        <div v-if="showYoutube" class="grid gap-2">
+            <AuthField
+                v-model="youtubeUrl"
+                :name="`${formId}-youtube-url`"
+                label="YouTube video link"
+                type="url"
+                maxlength="2048"
+                placeholder="https://youtu.be/…"
+                :readonly="form.processing"
+                :error="form.errors.youtube_url"
+                @input="form.clearErrors('youtube_url')"
+            />
+            <button
+                type="button"
+                class="media-control justify-self-start hover:bg-plywood disabled:opacity-65"
+                :disabled="form.processing"
+                @click="removeYoutube"
+            >
+                Remove YouTube link
+            </button>
+        </div>
 
         <ul
             v-if="photoPreviews.length"

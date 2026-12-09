@@ -24,7 +24,7 @@ const props = defineProps({
     changeComment: { type: Function, required: true },
 });
 
-const emit = defineEmits(["close", "toggle-like", "comment-count", "post-saved"]);
+const emit = defineEmits(["close", "toggle-like", "comment-count", "post-saved", "bookmark-changed"]);
 const dialog = ref(null);
 const closing = ref(false);
 const comments = reactive(new Map());
@@ -487,6 +487,7 @@ onBeforeUnmount(() => {
                 :like-error="likeError"
                 detail
                 @toggle-like="emit('toggle-like')"
+                @bookmark-changed="(saved, trigger) => emit('bookmark-changed', saved, trigger)"
             />
 
             <section v-show="!editingPost" class="comments" aria-labelledby="post-comments-title">

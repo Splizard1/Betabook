@@ -38,10 +38,10 @@ class Post extends Model
     #[Scope]
     protected function forPublicFeed(Builder $query, ?User $viewer): void
     {
-        $query->select(['id', 'user_id', 'gym_id', 'climb_id', 'body', 'is_beta_request', 'youtube_video_id', 'created_at', 'updated_at'])
+        $query->select(['posts.id', 'posts.user_id', 'posts.gym_id', 'posts.climb_id', 'posts.body', 'posts.is_beta_request', 'posts.youtube_video_id', 'posts.created_at', 'posts.updated_at'])
             ->with(self::PUBLIC_RELATIONS)
             ->withCount(['likes', 'comments'])
-            ->withLikedByMe($viewer)
+            ->withExists(self::viewerActivity($viewer))
             ->latest()
             ->latest('id');
     }
@@ -67,19 +67,17 @@ class Post extends Model
             ->orWhereHas('climb', fn (Builder $climbs) => $climbs->whereIn('gym_id', $gymIds)));
     }
 
-    #[Scope]
-    protected function withLikedByMe(Builder $query, ?User $viewer): void
+    private static function viewerActivity(?User $viewer): array
     {
-        $query->withExists([
+        return [
             'likes as liked_by_me' => fn (Builder $likes): Builder => $likes->where('user_id', $viewer?->id),
-        ]);
+            'saves as saved_by_me' => fn (Builder $saves): Builder => $saves->where('user_id', $viewer?->id),
+        ];
     }
 
-    public function loadLikedByMe(?User $viewer): static
+    public function loadViewerActivity(?User $viewer): static
     {
-        return $this->loadExists([
-            'likes as liked_by_me' => fn (Builder $likes): Builder => $likes->where('user_id', $viewer?->id),
-        ]);
+        return $this->loadExists(self::viewerActivity($viewer));
     }
 
     public function user(): BelongsTo
@@ -112,6 +110,11 @@ class Post extends Model
         return $this->hasMany(Like::class);
     }
 
+    public function saves(): HasMany
+    {
+        return $this->hasMany(PostSave::class);
+    }
+
     public function likedBy(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'likes')->withTimestamps();
@@ -124,6 +127,7 @@ class Post extends Model
             'gym_id' => 'integer',
             'is_beta_request' => 'boolean',
             'liked_by_me' => 'boolean',
+            'saved_by_me' => 'boolean',
         ];
     }
 }

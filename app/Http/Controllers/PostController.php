@@ -35,7 +35,7 @@ class PostController extends Controller
     public function show(Request $request, Post $post): JsonResponse
     {
         return response()->json($post->load(Post::PUBLIC_RELATIONS)
-            ->loadCount(['likes', 'comments'])->loadLikedByMe($request->user('sanctum')));
+            ->loadCount(['likes', 'comments'])->loadViewerActivity($request->user('sanctum')));
     }
 
     public function store(Request $request): JsonResponse
@@ -92,7 +92,7 @@ class PostController extends Controller
         }
 
         return response()->json($post->load(Post::PUBLIC_RELATIONS)
-            ->loadCount(['likes', 'comments'])->loadLikedByMe($request->user('sanctum')), 201);
+            ->loadCount(['likes', 'comments'])->loadViewerActivity($request->user('sanctum')), 201);
     }
 
     public function update(Request $request, Post $post): JsonResponse
@@ -173,7 +173,7 @@ class PostController extends Controller
         });
 
         return response()->json($post->load(Post::PUBLIC_RELATIONS)
-            ->loadCount(['likes', 'comments'])->loadLikedByMe($request->user('sanctum')));
+            ->loadCount(['likes', 'comments'])->loadViewerActivity($request->user('sanctum')));
     }
 
     public function destroy(Post $post): Response

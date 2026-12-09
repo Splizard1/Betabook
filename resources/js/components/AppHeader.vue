@@ -234,6 +234,11 @@ function signOut() {
                             >Your gym</Link
                         >
                         <Link
+                            href="/saved"
+                            :aria-current="page.component === 'SavedPosts' ? 'page' : undefined"
+                            >Saved</Link
+                        >
+                        <Link
                             href="/account/settings"
                             :aria-current="page.component === 'AccountSettings' ? 'page' : undefined"
                             >Account settings</Link

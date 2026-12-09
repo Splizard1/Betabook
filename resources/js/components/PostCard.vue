@@ -2,6 +2,7 @@
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import { climbLayoutHref, climbLocationLabel } from '../climbLocation.js';
+import { usePostActivity } from '../usePostActivity.js';
 import PostClip from './PostClip.vue';
 import PostPhotoViewer from './PostPhotoViewer.vue';
 import PostYouTube from './PostYouTube.vue';
@@ -14,7 +15,7 @@ const props = defineProps({
     clipsPaused: Boolean,
 });
 
-defineEmits(['open', 'toggle-like']);
+const emit = defineEmits(['open', 'toggle-like', 'bookmark-changed']);
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
     day: 'numeric',
@@ -33,6 +34,10 @@ const viewingPhoto = ref(null);
 let photoTrigger = null;
 const page = usePage();
 const user = computed(() => page.props.auth?.user);
+const { isSaved, likeKey, pendingSaves, saveErrors, toggleSave } = usePostActivity();
+const saved = computed(() => isSaved(props.post));
+const savePending = computed(() => pendingSaves.has(likeKey(props.post.id)));
+const saveError = computed(() => saveErrors.get(likeKey(props.post.id)));
 const likePrompt = computed(() => user.value ? 'Verify your email to like this post' : 'Sign in to like this post');
 const likeCount = computed(() => `${props.post.likes_count} ${props.post.likes_count === 1 ? 'like' : 'likes'}`);
 const heart = computed(() => props.post.liked_by_me ? '♥︎' : '♡');
@@ -46,6 +51,11 @@ const gymLabel = computed(() => gym.value?.name ?? '');
 
 function photoIndex(attachment) {
     return photos.value.findIndex((photo) => photo.id === attachment.id);
+}
+
+function toggleBookmark(event) {
+    const trigger = event.currentTarget;
+    toggleSave(props.post, (bookmarked) => emit('bookmark-changed', bookmarked, trigger));
 }
 
 function openPhoto(attachment, event) {
@@ -202,8 +212,31 @@ function closePhoto() {
                     <span v-if="detail" class="like-prompt">{{ user ? 'Verify email to like' : 'Sign in to like' }}</span>
                 </Link>
                 <span>{{ post.comments_count }} {{ post.comments_count === 1 ? 'comment' : 'comments' }}</span>
+                <button
+                    v-if="user"
+                    type="button"
+                    class="post-bookmark ml-auto"
+                    aria-label="Save post"
+                    :aria-pressed="saved"
+                    :aria-disabled="savePending || undefined"
+                    :title="saved ? 'Remove from saved' : 'Save post'"
+                    @click="toggleBookmark"
+                >
+                    <svg
+                        class="size-5"
+                        viewBox="0 0 24 24"
+                        :fill="saved ? 'currentColor' : 'none'"
+                        stroke="currentColor"
+                        stroke-width="1.7"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                    >
+                        <path d="M6 4h12v17l-6-4-6 4z" />
+                    </svg>
+                </button>
             </footer>
             <p v-if="likeError" class="like-error text-error-ink text-[14px]" role="alert">{{ likeError }}</p>
+            <p v-if="saveError" class="text-[14px] text-error-ink" role="alert">{{ saveError }}</p>
         </div>
         <PostPhotoViewer
             v-if="viewingPhoto !== null"
@@ -312,7 +345,7 @@ function closePhoto() {
     outline-offset: -2px;
 }
 
-.post:not(.post-detail) :is(.post-like, .attachment, .post-clip, .post-youtube, .post-gym-link, .post-climb-link, .post-location-link) {
+.post:not(.post-detail) :is(.post-like, .post-bookmark, .attachment, .post-clip, .post-youtube, .post-gym-link, .post-climb-link, .post-location-link) {
     @apply relative z-2;
 }
 
@@ -332,17 +365,23 @@ function closePhoto() {
     @apply inline-flex items-center justify-center gap-1.5 min-w-11 min-h-11 px-1.5 rounded-md cursor-pointer;
 }
 
-.post-like:hover {
+.post-bookmark {
+    @apply grid size-11 cursor-pointer place-items-center rounded-md;
+}
+
+.post-like:hover,
+.post-bookmark:hover {
     @apply bg-plywood text-route-ink;
 }
 
 .post-like[aria-pressed='true'],
+.post-bookmark[aria-pressed='true'],
 .post-like.liked,
 .like-prompt {
     @apply text-route-ink font-semibold;
 }
 
-.post-like[aria-disabled='true'] {
+:is(.post-like, .post-bookmark)[aria-disabled='true'] {
     cursor: wait;
 }
 

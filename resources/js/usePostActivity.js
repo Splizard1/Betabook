@@ -1,10 +1,13 @@
 import { http, usePage } from "@inertiajs/vue3";
 import { reactive } from "vue";
 
-// This file is used to track the current state of posts, likes, and comments on the client side.
+// Share post changes across the feed, lists, and open discussions.
 const changedLikes = reactive(new Map());
 const pendingLikes = reactive(new Set());
 const likeErrors = reactive(new Map());
+const changedSaves = reactive(new Map());
+const pendingSaves = reactive(new Set());
+const saveErrors = reactive(new Map());
 const commentUpdates = reactive(new Map());
 const pendingComments = reactive(new Map());
 const deletedPosts = reactive(new Set());
@@ -15,6 +18,10 @@ export function usePostActivity() {
     const page = usePage();
     const likeKey = (postId, viewerId = page.props.auth?.user?.id) =>
         `${viewerId}:${postId}`;
+
+    function isSaved(post) {
+        return changedSaves.get(likeKey(post.id)) ?? Boolean(post.saved_by_me);
+    }
 
     function withCurrentActivity(post) {
         const saved = editedPosts.get(post.id);
@@ -116,6 +123,34 @@ export function usePostActivity() {
         }
     }
 
+    async function toggleSave(post, onChange) {
+        const key = likeKey(post.id);
+        if (!page.props.auth?.user || pendingSaves.has(key)) return;
+
+        const saved = !isSaved(post);
+        pendingSaves.add(key);
+        saveErrors.delete(key);
+
+        try {
+            await http.getClient().request({
+                method: saved ? "put" : "delete",
+                url: `/api/posts/${post.id}/save`,
+                headers: { Accept: "application/json" },
+            });
+            changedSaves.set(key, saved);
+            onChange(saved);
+        } catch (error) {
+            saveErrors.set(
+                key,
+                error.response?.status === 401
+                    ? "Sign in again to update your saved posts."
+                    : "Could not update your saved posts. Try again.",
+            );
+        } finally {
+            pendingSaves.delete(key);
+        }
+    }
+
     async function changeComment(post, method, { id, body, parentId }) {
         const postId = post.id;
         if (pendingComments.has(postId)) return;
@@ -179,12 +214,16 @@ export function usePostActivity() {
         postEdited,
         syncPosts,
         toggleLike,
+        isSaved,
+        toggleSave,
         changeComment,
         updateCommentCount,
         removePost,
         likeKey,
         pendingLikes,
         likeErrors,
+        pendingSaves,
+        saveErrors,
         pendingComments,
         commentUpdates,
         deletedPosts,

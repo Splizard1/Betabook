@@ -19,6 +19,12 @@ Route::get('/posts/{post}', PublicFeedController::class)
     ->name('posts.show');
 
 Route::middleware([HandleInertiaRequests::class, 'auth'])->group(function (): void {
+    Route::get('/saved', function () {
+        Inertia::encryptHistory();
+
+        return Inertia::render('SavedPosts');
+    })->name('saved-posts');
+
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::patch('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::patch('/notifications/{notification}/open', [NotificationController::class, 'open'])->whereUuid('notification')->name('notifications.open');

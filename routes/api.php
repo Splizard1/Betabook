@@ -17,6 +17,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PostCommentController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\PostLikeController;
+use App\Http\Controllers\SavedPostController;
 use App\Http\Controllers\UserCommentController;
 use App\Http\Controllers\UserFollowController;
 use App\Http\Controllers\UserPostController;
@@ -44,6 +45,9 @@ Route::get('/users/{user}/comments', [UserCommentController::class, 'index']);
 // Authenticated routes
 Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/notifications/unread', [NotificationController::class, 'unread']);
+    Route::get('/saved-posts', [SavedPostController::class, 'index']);
+    Route::put('/posts/{post}/save', [SavedPostController::class, 'store']);
+    Route::delete('/posts/{post}/save', [SavedPostController::class, 'destroy']);
     Route::apiResource('ascents', AscentController::class)->only(['index', 'show', 'update', 'destroy']);
     Route::post('/climbs/{climb}/ascents', [AscentController::class, 'store'])->name('climbs.ascents.store');
     Route::get('/feed', [FeedController::class, 'index']);

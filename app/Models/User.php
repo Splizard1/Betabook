@@ -57,6 +57,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->belongsToMany(Post::class, 'likes')->withTimestamps();
     }
 
+    public function savedPosts(): BelongsToMany
+    {
+        return $this->belongsToMany(Post::class, 'post_saves');
+    }
+
     public function ascents(): HasMany
     {
         return $this->hasMany(Ascent::class);

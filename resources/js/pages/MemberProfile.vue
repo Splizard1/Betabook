@@ -1,8 +1,9 @@
 <script setup>
-import { Head, Link, router, useHttp, usePage } from "@inertiajs/vue3";
+import { Head, Link, router, useHttp, usePage, useRemember } from "@inertiajs/vue3";
 import { computed, nextTick, ref, watch } from "vue";
 import AppHeader from "../components/AppHeader.vue";
 import FollowMembersDialog from "../components/FollowMembersDialog.vue";
+import MemberCommentList from "../components/MemberCommentList.vue";
 import PostList from "../components/PostList.vue";
 import ProfileDetailsEditor from "../components/ProfileDetailsEditor.vue";
 import ProfileIdentity from "../components/ProfileIdentity.vue";
@@ -22,6 +23,7 @@ const profileStatus = ref("");
 const followError = ref("");
 const followList = ref(null);
 const retry = ref(0);
+const activity = useRemember({ tab: "posts", commentsOpened: false }, "MemberProfile:activity");
 const countFormat = new Intl.NumberFormat("en-GB");
 const dateFormat = new Intl.DateTimeFormat("en-GB", {
     month: "long",
@@ -105,6 +107,11 @@ function profilePhotoSaved(photoUrl) {
     router.replaceProp("auth.user.profilePictureUrl", photoUrl);
 }
 
+function showComments() {
+    activity.value.commentsOpened = true;
+    activity.value.tab = "comments";
+}
+
 watch(
     [() => props.memberId, retry],
     async ([memberId], _, onCleanup) => {
@@ -165,9 +172,6 @@ watch(
                     >
                         Edit profile
                     </button>
-                    <Link href="/account/settings" class="profile-action"
-                        >Account settings</Link
-                    >
                 </div>
                 <template v-else-if="!isOwnProfile">
                     <Link v-if="!viewer" href="/login" class="profile-action"
@@ -324,13 +328,42 @@ watch(
             <p v-else role="status">Loading profile…</p>
         </section>
 
-        <PostList
-            v-if="profile"
-            :key="profile.id"
-            :endpoint="`/api/users/${profile.id}/posts`"
-            :author-photo-url="profile.profile_picture_url"
-            @post-count="profile.posts_count = $event"
-        />
+        <div v-if="profile" class="mt-7">
+            <div class="profile-tabs flex flex-wrap gap-2 border-b border-b-rule" role="group" aria-label="Profile activity">
+                <button
+                    type="button"
+                    aria-controls="profile-posts"
+                    :aria-pressed="activity.tab === 'posts'"
+                    @click="activity.tab = 'posts'"
+                >
+                    Posts
+                </button>
+                <button
+                    type="button"
+                    aria-controls="profile-comments"
+                    :aria-pressed="activity.tab === 'comments'"
+                    @click="showComments"
+                >
+                    Comments
+                </button>
+            </div>
+            <div v-show="activity.tab === 'posts'" id="profile-posts">
+                <PostList
+                    :key="profile.id"
+                    :endpoint="`/api/users/${profile.id}/posts`"
+                    :author-photo-url="profile.profile_picture_url"
+                    @post-count="profile.posts_count = $event"
+                />
+            </div>
+            <div v-show="activity.tab === 'comments'" id="profile-comments">
+                <MemberCommentList
+                    v-if="activity.commentsOpened"
+                    :key="profile.id"
+                    :member-id="profile.id"
+                    :active="activity.tab === 'comments'"
+                />
+            </div>
+        </div>
     </main>
 </template>
 
@@ -405,5 +438,22 @@ button.profile-count:focus-visible {
 
 .profile-action:hover {
     color: var(--graphite);
+}
+
+.profile-tabs button {
+    @apply min-h-11 cursor-pointer border-b-2 border-transparent px-3 text-[14px] font-semibold text-pencil;
+}
+
+.profile-tabs button:hover,
+.profile-tabs button[aria-pressed="true"] {
+    @apply text-route-ink;
+}
+
+.profile-tabs button[aria-pressed="true"] {
+    @apply border-b-route-ink;
+}
+
+#profile-posts :deep(.post-list-section) {
+    @apply mt-3;
 }
 </style>

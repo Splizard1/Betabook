@@ -39,6 +39,12 @@ const editStatus = ref("");
 const website = computed(() =>
     /^https?:\/\//i.test(gym.value.website) ? gym.value.website : null,
 );
+const mapsUrl = computed(() => {
+    const { name, address, city, postcode } = gym.value;
+    const query = [name, address, city, postcode].filter(Boolean).join(", ");
+    const params = new URLSearchParams({ api: "1", query });
+    return `https://www.google.com/maps/search/?${params}`;
+});
 
 async function toggleFollow() {
     if (!viewer.value?.emailVerified || followRequest.processing) return;
@@ -166,6 +172,7 @@ onBeforeUnmount(() => followRequest.cancel());
                 {{ gym.address }}
             </p>
             <div class="gym-links mt-1">
+                <a :href="mapsUrl" class="gym-link">Open in Google Maps</a>
                 <a
                     v-if="website"
                     :href="website"

@@ -233,6 +233,11 @@ function signOut() {
                             "
                             >Your gym</Link
                         >
+                        <Link
+                            href="/account/settings"
+                            :aria-current="page.component === 'AccountSettings' ? 'page' : undefined"
+                            >Account settings</Link
+                        >
                         <button
                             type="button"
                             class="theme-toggle gap-2 text-weathered-ink whitespace-nowrap cursor-pointer"

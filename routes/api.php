@@ -17,6 +17,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PostCommentController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\PostLikeController;
+use App\Http\Controllers\UserCommentController;
 use App\Http\Controllers\UserFollowController;
 use App\Http\Controllers\UserPostController;
 use App\Http\Controllers\UserProfileController;
@@ -38,6 +39,7 @@ Route::get('/users/{user}', [UserProfileController::class, 'show']);
 Route::get('/users/{user}/followers', [UserFollowController::class, 'followers']);
 Route::get('/users/{user}/following', [UserFollowController::class, 'following']);
 Route::get('/users/{user}/posts', [UserPostController::class, 'index']);
+Route::get('/users/{user}/comments', [UserCommentController::class, 'index']);
 
 // Authenticated routes
 Route::middleware('auth:sanctum')->group(function (): void {

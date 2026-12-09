@@ -37,12 +37,12 @@ const likePrompt = computed(() => user.value ? 'Verify your email to like this p
 const likeCount = computed(() => `${props.post.likes_count} ${props.post.likes_count === 1 ? 'like' : 'likes'}`);
 const heart = computed(() => props.post.liked_by_me ? '♥︎' : '♡');
 const climbLabel = computed(() => props.post.climb && [
-    props.post.climb.grade, props.post.climb.colour, `#${props.post.climb.id}`,
-].filter(Boolean).join(' · '));
+    props.post.climb.grade, props.post.climb.colour,
+].filter(Boolean).join(' '));
 const locationLabel = computed(() => climbLocationLabel(props.post.climb));
 const layoutHref = computed(() => climbLayoutHref(props.post.climb));
 const gym = computed(() => props.post.gym ?? props.post.climb?.gym);
-const gymLabel = computed(() => [gym.value?.name, gym.value?.city].filter(Boolean).join(' · '));
+const gymLabel = computed(() => gym.value?.name ?? '');
 
 function photoIndex(attachment) {
     return photos.value.findIndex((photo) => photo.id === attachment.id);
@@ -100,22 +100,34 @@ function closePhoto() {
 
         <div class="post-content grid min-w-0 gap-2">
             <div class="grid min-w-0 gap-2">
-                <p v-if="post.climb || gymLabel" class="climb">
+                <p v-if="post.climb || gymLabel" class="post-tags">
                     <span
                         v-if="post.is_beta_request && post.climb"
-                        class="rounded-sm bg-plywood px-2 py-0.5 font-semibold text-route-ink"
+                        class="font-semibold text-weathered-ink"
                     >Beta request</span>
                     <Link
                         v-if="post.climb"
                         :href="`/climbs/${post.climb.id}`"
                         class="post-climb-link"
                         :title="post.climb.grade_system"
-                        :aria-label="`Open climb ${climbLabel}`"
-                    >{{ climbLabel }}</Link>
-                    <Link v-if="layoutHref" :href="layoutHref" class="post-location-link" :aria-label="`View ${climbLabel} on layout, ${locationLabel}`">{{ locationLabel }}</Link>
-                    <span v-else-if="locationLabel">{{ locationLabel }}</span>
-                    <Link v-if="gym?.id && gymLabel" :href="`/gyms/${gym.id}`" class="post-gym-link">{{ gymLabel }}</Link>
-                    <span v-else-if="gymLabel">{{ gymLabel }}</span>
+                        :aria-label="`Open climb #${post.climb.id}, ${climbLabel}`"
+                    >
+                        {{ climbLabel }}
+                        <span class="font-medium">#{{ post.climb.id }}</span>
+                    </Link>
+                    <span v-if="gymLabel || locationLabel" class="wrap-anywhere">
+                        <Link v-if="gym?.id && gymLabel" :href="`/gyms/${gym.id}`" class="post-gym-link">{{ gymLabel }}</Link>
+                        <span v-else-if="gymLabel">{{ gymLabel }}</span>
+                        <span v-if="gymLabel && locationLabel" aria-hidden="true"> · </span>
+                        <Link
+                            v-if="layoutHref"
+                            :href="layoutHref"
+                            class="post-location-link"
+                            title="View on layout"
+                            :aria-label="`View climb #${post.climb.id} on layout, ${locationLabel}`"
+                        >{{ locationLabel }}</Link>
+                        <span v-else-if="locationLabel">{{ locationLabel }}</span>
+                    </span>
                     <span v-if="post.climb?.retired_at">Retired</span>
                 </p>
                 <p class="text-graphite text-[16px] leading-[1.55] wrap-anywhere whitespace-pre-wrap">{{ post.body }}</p>
@@ -268,17 +280,20 @@ function closePhoto() {
 
 .post-author time,
 .post-meta,
-.climb {
+.post-tags {
     @apply text-pencil text-[13px] tabular-nums;
 }
 
-.post-meta,
-.climb {
+.post-meta {
     @apply flex flex-wrap items-center gap-2;
 }
 
+.post-tags {
+    @apply flex flex-wrap items-center gap-x-3 gap-y-1;
+}
+
 .post-climb-link {
-    @apply py-0.5 px-2 rounded-sm bg-route-tape text-route-tape-ink font-semibold wrap-anywhere;
+    @apply inline-flex flex-wrap items-baseline gap-x-1.5 py-0.5 px-2 rounded-sm bg-route-tape text-route-tape-ink font-semibold wrap-anywhere;
 }
 
 .post-link::after {
@@ -301,7 +316,7 @@ function closePhoto() {
     @apply relative z-2;
 }
 
-:is(.post-gym-link, .post-location-link) {
+.post-gym-link {
     @apply text-route-ink font-semibold;
 }
 

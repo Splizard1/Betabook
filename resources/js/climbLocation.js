@@ -30,7 +30,7 @@ export function climbPinArea(climb) {
     const { x, y } = climb?.layout_position ?? {};
     if (!Number.isFinite(x) || !Number.isFinite(y)) return "";
 
-    // Positions are percentages measured from the top-left corner of the floor plan.
+    // Position based on top left corner of layout.
     const row = y < 100 / 3 ? "top" : y > 200 / 3 ? "bottom" : "";
     const column = x < 100 / 3 ? "left" : x > 200 / 3 ? "right" : "centre";
     return [row, column].filter(Boolean).join(" ");

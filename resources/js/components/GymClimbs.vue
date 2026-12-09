@@ -31,6 +31,8 @@ const optionOrder = new Intl.Collator("en-GB", {
     numeric: true,
     sensitivity: "base",
 });
+const relativeDays = new Intl.RelativeTimeFormat("en-GB");
+const millisecondsPerDay = 86_400_000;
 const grades = computed(() =>
     filterChoices(filters.grade, filterOptions.value?.grades),
 );
@@ -205,6 +207,14 @@ function climbDescription(climb) {
     return [climbLabel(climb), climbLocationLabel(climb)].filter(Boolean).join(" · ");
 }
 
+function climbAge(createdAt) {
+    const timestamp = Date.parse(createdAt);
+    if (!Number.isFinite(timestamp)) return "";
+
+    const days = Math.floor((Date.now() - timestamp) / millisecondsPerDay);
+    return days > 0 ? relativeDays.format(-days, "day") : "Added today";
+}
+
 onMounted(() => loadClimbs(filters.page));
 onBeforeUnmount(() => {
     active = false;
@@ -345,16 +355,21 @@ onBeforeUnmount(() => {
                     :href="`/climbs/${climb.id}`"
                     class="climb-link flex min-w-0 flex-wrap items-center gap-y-1 gap-x-2 wrap-anywhere"
                     :aria-label="`View climb ${climbDescription(climb)}`"
+                    :aria-describedby="climb.created_at ? `climb-age-${climb.id}` : undefined"
                 >
-                    <span class="py-0.5 px-2 rounded-sm bg-route-tape text-route-tape-ink font-semibold" :title="climb.grade_system">{{
+                    <span class="py-0.5 px-2 rounded-sm bg-route-tape text-route-tape-ink font-semibold">{{
                         climb.grade
                     }}</span>
                     <span v-if="climb.colour" class="climb-colour">{{
                         climb.colour
                     }}</span>
-                    <span v-if="canManage || climbLocationLabel(climb)" class="climb-location"
-                        >{{ [canManage && climb.grade_system, climbLocationLabel(climb)].filter(Boolean).join(" · ") }}</span
-                    >
+                    <span v-if="climbLocationLabel(climb) || climb.created_at" class="climb-location">
+                        {{ climbLocationLabel(climb) }}
+                        <span v-if="climbLocationLabel(climb) && climb.created_at" aria-hidden="true"> · </span>
+                        <time v-if="climb.created_at" :id="`climb-age-${climb.id}`" :datetime="climb.created_at">
+                            {{ climbAge(climb.created_at) }}
+                        </time>
+                    </span>
                 </Link>
                 <div class="climb-row-actions">
                     <span class="climb-post-count whitespace-nowrap tabular-nums"

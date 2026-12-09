@@ -113,10 +113,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <section class="post-list-section" :aria-labelledby="headingId">
+    <section class="post-list-section grid gap-3 mt-7" :aria-labelledby="headingId">
         <h2 :id="headingId" ref="heading" tabindex="-1">{{ title }}</h2>
         <p v-if="status" class="posts-status" role="status">{{ status }}</p>
-        <div v-if="posts.length" class="post-list">
+        <div v-if="posts.length" class="post-list grid gap-3">
             <PostCard
                 v-for="post in posts"
                 :key="post.id"
@@ -134,7 +134,7 @@ onBeforeUnmount(() => {
             <p role="alert">Could not load posts.</p>
             <button type="button" @click="loadPosts(requestedPage)">Try again</button>
         </div>
-        <nav v-if="result?.last_page > 1" class="posts-pagination" aria-label="Post pages">
+        <nav v-if="result?.last_page > 1" class="posts-pagination flex justify-between items-center gap-2" aria-label="Post pages">
             <button type="button" :disabled="request.processing || result.current_page === 1" @click="loadPosts(result.current_page - 1, true)">
                 Newer posts
             </button>
@@ -164,44 +164,20 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.post-list-section {
-    display: grid;
-    gap: 12px;
-    margin-top: 28px;
-}
+@reference "../../css/app.css";
 
 .post-list-section h2 {
-    justify-self: start;
-    font-size: 22px;
-    font-weight: 600;
-    letter-spacing: -0.035em;
-}
-
-.post-list {
-    display: grid;
-    gap: 12px;
+    @apply justify-self-start text-[22px] font-semibold tracking-[-0.035em];
 }
 
 .posts-status,
 .posts-pagination span {
-    color: var(--pencil);
-    font-size: 14px;
-}
-
-.posts-pagination {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
+    @apply text-pencil text-[14px];
 }
 
 .posts-pagination button,
 .posts-error button {
-    min-height: 44px;
-    border-radius: 4px;
-    color: var(--route-ink);
-    font-size: 14px;
-    font-weight: 600;
+    @apply min-h-11 rounded-sm text-route-ink text-[14px] font-semibold;
 }
 
 .post-list-section button:enabled {
@@ -209,12 +185,10 @@ onBeforeUnmount(() => {
 }
 
 .posts-pagination button:disabled {
-    color: var(--pencil);
-    opacity: 0.65;
+    @apply text-pencil opacity-65;
 }
 
 .posts-error p {
-    color: var(--error-ink);
-    font-size: 14px;
+    @apply text-error-ink text-[14px];
 }
 </style>

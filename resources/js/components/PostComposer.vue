@@ -274,7 +274,7 @@ async function save() {
 
 <template>
     <form v-show="open" :id="formId" class="composer" @submit.prevent="save">
-        <label :for="`${formId}-body`" class="composer-label">{{
+        <label :for="`${formId}-body`" class="text-[16px] font-semibold">{{
             editing ? "Post text" : "Write a post"
         }}</label>
         <textarea
@@ -289,7 +289,7 @@ async function save() {
             required
         ></textarea>
 
-        <div class="media-options">
+        <div class="media-options flex flex-wrap gap-2">
             <input
                 :id="`${formId}-photos`"
                 class="sr-only"
@@ -320,14 +320,14 @@ async function save() {
                 videoPreview ? "Replace video" : "Add video"
             }}</label>
         </div>
-        <p :id="`${formId}-media-help`" class="media-hint">
+        <p :id="`${formId}-media-help`" class="text-pencil text-[13px]">
             Up to 5 photos (5 MB each) and 1 MP4 or WebM video (50 MB, 60
             seconds).
         </p>
 
         <ul
             v-if="photoPreviews.length"
-            class="photo-previews"
+            class="flex flex-wrap gap-2"
             aria-label="Attached photos"
         >
             <li
@@ -381,7 +381,7 @@ async function save() {
             @update:gym-id="form.clearErrors('gym_id')"
         />
 
-        <div v-if="!editing && climbId" class="climb-log-option">
+        <div v-if="!editing && climbId" class="grid gap-2 border-t border-t-rule">
             <label class="climb-log-check">
                 <input
                     v-model="logClimb"
@@ -393,7 +393,7 @@ async function save() {
             </label>
 
             <template v-if="logClimb">
-                <div class="climb-log-fields">
+                <div class="flex flex-wrap [align-items:end] gap-y-2 gap-x-4">
                     <AuthField
                         v-model="logDate"
                         :name="`${formId}-log-date`"
@@ -404,7 +404,7 @@ async function save() {
                         :error="form.errors['climb_log.completed_on']"
                         @input="form.clearErrors('climb_log.completed_on')"
                     />
-                    <div class="climb-log-attempts">
+                    <div class="w-32 max-w-full">
                         <AuthField
                             v-model="attempts"
                             :name="`${formId}-log-attempts`"
@@ -428,23 +428,23 @@ async function save() {
                         Sent
                     </label>
                 </div>
-                <p class="climb-log-hint">Saved to your private climb log.</p>
+                <p class="text-pencil text-[14px] text-pretty">Saved to your private climb log.</p>
             </template>
         </div>
 
         <p
             v-if="errorMessage"
             :id="`${formId}-error`"
-            class="composer-error"
+            class="text-error-ink text-[14px]"
             role="alert"
         >
             {{ errorMessage }}
         </p>
 
-        <div class="composer-actions">
+        <div class="composer-actions flex [justify-content:end] gap-2">
             <button
                 type="button"
-                class="composer-cancel"
+                class="composer-cancel text-route-ink"
                 :disabled="form.processing"
                 @click="emit('cancel')"
             >
@@ -463,52 +463,24 @@ async function save() {
 </template>
 
 <style scoped>
-.composer {
-    display: grid;
-    gap: 12px;
-    margin-bottom: 12px;
-    padding: 20px;
-    border: 1px solid var(--rule);
-    border-radius: 12px;
-    background: var(--paper);
-}
+@reference "../../css/app.css";
 
-.composer-label {
-    font-size: 16px;
-    font-weight: 600;
+.composer {
+    @apply grid gap-3 mb-3 p-5 border border-rule;
+    @apply rounded-xl bg-paper;
 }
 
 .composer textarea {
-    width: 100%;
-    min-height: 104px;
-    padding: 8px 12px;
-    resize: vertical;
-    border: 1px solid var(--control-border);
-    border-radius: 6px;
-    background: var(--control-fill);
+    @apply w-full min-h-26 py-2 px-3 resize-y form-control;
 }
 
 .composer textarea[aria-invalid="true"] {
     border-color: var(--error-ink);
 }
 
-.media-options {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
 .media-control {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding-inline: 12px;
-    border: 1px solid var(--rule);
-    border-radius: 6px;
-    color: var(--route-ink);
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
+    @apply inline-flex items-center min-h-11 px-3 border border-rule;
+    @apply rounded-md text-route-ink text-[14px] font-semibold cursor-pointer;
 }
 
 .media-options input:enabled + label:hover {
@@ -521,129 +493,50 @@ async function save() {
 }
 
 .media-options input:disabled + label {
-    opacity: 0.65;
-    cursor: default;
-}
-
-.media-hint {
-    color: var(--pencil);
-    font-size: 13px;
-}
-
-.photo-previews {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+    @apply opacity-65 cursor-default;
 }
 
 .photo-preview {
-    position: relative;
-    width: 96px;
-    height: 80px;
+    @apply relative w-24 h-20;
 }
 
 .photo-preview img,
 .video-preview video {
-    display: block;
-    width: 100%;
-    border-radius: 6px;
-    background: var(--plywood);
+    @apply block w-full rounded-md bg-plywood;
 }
 
 .photo-preview img {
-    height: 100%;
-    object-fit: cover;
+    @apply h-full object-cover;
 }
 
 .remove-photo {
-    position: absolute;
-    top: 4px;
-    right: 4px;
-    width: 44px;
-    height: 44px;
-    border: 1px solid var(--rule);
-    border-radius: 6px;
-    background: var(--paper);
-    font-size: 22px;
-    line-height: 1;
+    @apply absolute top-1 right-1 size-11 border border-rule;
+    @apply rounded-md bg-paper text-[22px] leading-none;
 }
 
 .video-preview video {
-    max-width: 320px;
-    max-height: 200px;
+    @apply max-w-[320px] max-h-[200px];
 }
 
 .video-preview button {
-    min-height: 44px;
-    padding-inline: 8px;
-    border-radius: 6px;
-    color: var(--route-ink);
-    font-size: 14px;
-    font-weight: 600;
+    @apply min-h-11 px-2 rounded-md text-route-ink text-[14px] font-semibold;
 }
 
 :is(.remove-photo, .video-preview button):hover:enabled {
-    background: var(--plywood);
-    cursor: pointer;
-}
-
-.composer-error {
-    color: var(--error-ink);
-    font-size: 14px;
-}
-
-.climb-log-option {
-    display: grid;
-    gap: 8px;
-    border-top: 1px solid var(--rule);
+    @apply bg-plywood cursor-pointer;
 }
 
 .climb-log-check {
-    display: inline-flex;
-    width: fit-content;
-    min-height: 44px;
-    align-items: center;
-    gap: 8px;
-    font-size: 14px;
-    font-weight: 600;
+    @apply inline-flex w-fit min-h-11 items-center gap-2 text-[14px] font-semibold;
 }
 
 .climb-log-check input {
-    width: 18px;
-    height: 18px;
+    @apply size-4.5;
     accent-color: var(--route-ink);
 }
 
-.climb-log-fields {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    gap: 8px 16px;
-}
-
-.climb-log-attempts {
-    width: 128px;
-    max-width: 100%;
-}
-
-.climb-log-hint {
-    color: var(--pencil);
-    font-size: 14px;
-    text-wrap: pretty;
-}
-
-.composer-actions {
-    display: flex;
-    justify-content: end;
-    gap: 8px;
-}
-
 .composer-actions button {
-    min-height: 44px;
-    padding-inline: 12px;
-    border-radius: 6px;
-    font-size: 14px;
-    font-weight: 600;
+    @apply min-h-11 px-3 rounded-md text-[14px] font-semibold;
 }
 
 .composer-actions button:enabled {
@@ -654,17 +547,12 @@ async function save() {
     opacity: 0.65;
 }
 
-.composer-cancel {
-    color: var(--route-ink);
-}
-
 .composer-cancel:hover:enabled {
     background: var(--plywood);
 }
 
 .composer-publish {
-    background: var(--route-tape);
-    color: var(--route-tape-ink);
+    @apply bg-route-tape text-route-tape-ink;
 }
 
 .composer-publish:hover:enabled {

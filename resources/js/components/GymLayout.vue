@@ -468,7 +468,7 @@ onBeforeUnmount(() => {
         <template v-if="layout">
             <div
                 v-if="levels.length > 1 || canManage"
-                class="layout-actions layout-levels"
+                class="layout-actions layout-levels border-b border-b-rule pb-1"
                 role="group"
                 aria-label="Gym levels"
             >
@@ -583,7 +583,7 @@ onBeforeUnmount(() => {
 
             <div v-if="canManage || walls.length || labels.length || pins.length" id="gym-level-plan">
                 <div
-                    class="layout-actions layout-zoom"
+                    class="layout-actions layout-zoom mb-2"
                     role="group"
                     aria-label="Layout zoom"
                 >
@@ -693,7 +693,7 @@ onBeforeUnmount(() => {
                             v-if="labeling && selectedLabel && !movingLabel"
                             ref="labelInput"
                             v-model="selectedLabel.text"
-                            class="map-label-input"
+                            class="map-label-input z-3 w-[164px] min-h-11 px-2 text-[16px]"
                             :style="labelStyle(selectedLabel)"
                             type="text"
                             maxlength="60"
@@ -704,7 +704,7 @@ onBeforeUnmount(() => {
                         />
                         <p
                             v-if="!usingGrid && !walls.length && !labels.length && !pins.length"
-                            class="layout-empty layout-copy"
+                            class="layout-copy py-2 px-3 rounded-md bg-paper"
                         >
                             Draw walls to start your layout.
                         </p>
@@ -752,24 +752,20 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+@reference "../../css/app.css";
+
 .gym-layout {
-    display: grid;
-    gap: 12px;
-    margin-top: 16px;
+    @apply grid gap-3 mt-4;
     padding: clamp(16px, 4vw, 24px);
     border: 1px solid var(--rule);
-    border-radius: 12px;
-    background: var(--paper);
+    @apply rounded-xl bg-paper;
 }
 
 .layout-header,
 .layout-tools,
 .layout-actions,
 .pinned-climbs li {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 8px;
+    @apply flex flex-wrap items-center gap-y-1 gap-x-2;
 }
 
 .layout-header,
@@ -779,21 +775,12 @@ onBeforeUnmount(() => {
 }
 
 .layout-header h2 {
-    font-size: 22px;
-    font-weight: 600;
-    letter-spacing: -0.035em;
+    @apply text-[22px] font-semibold tracking-[-0.035em];
 }
 
 .layout-copy,
 .layout-error {
-    color: var(--pencil);
-    font-size: 14px;
-    text-wrap: pretty;
-}
-
-.layout-levels {
-    border-bottom: 1px solid var(--rule);
-    padding-bottom: 4px;
+    @apply text-pencil text-[14px] text-pretty;
 }
 
 .layout-levels button {
@@ -801,9 +788,7 @@ onBeforeUnmount(() => {
 }
 
 .level-form {
-    align-items: end;
-    justify-content: flex-start;
-    gap: 8px 12px;
+    @apply [align-items:end] justify-start gap-y-2 gap-x-3;
 }
 
 .layout-error {
@@ -811,42 +796,28 @@ onBeforeUnmount(() => {
 }
 
 .gym-layout button:not(.layout-target, .map-label) {
-    min-height: 44px;
-    padding-inline: 12px;
-    border-radius: 6px;
-    color: var(--route-ink);
-    font-size: 14px;
-    font-weight: 600;
+    @apply min-h-11 px-3 rounded-md text-route-ink text-[14px] font-semibold;
 }
 
 .gym-layout button:not(.layout-target, .map-label):enabled:hover {
-    background: var(--plywood);
-    cursor: pointer;
+    @apply bg-plywood cursor-pointer;
 }
 
 .gym-layout button.layout-primary {
-    background: var(--route-tape);
-    color: var(--route-tape-ink);
+    @apply bg-route-tape text-route-tape-ink;
 }
 
 .gym-layout button:disabled {
     opacity: 0.65;
 }
 
-.layout-zoom {
-    margin-bottom: 8px;
-}
-
 .layout-zoom button[aria-pressed="true"],
 .layout-levels button[aria-pressed="true"] {
-    background: var(--plywood);
-    color: var(--graphite);
+    @apply bg-plywood text-graphite;
 }
 
 .layout-viewport {
-    aspect-ratio: 4 / 3;
-    overflow: hidden;
-    border: 1px solid var(--control-border);
+    @apply aspect-4/3 overflow-hidden border border-control-border;
     border-radius: 8px;
 }
 
@@ -855,12 +826,9 @@ onBeforeUnmount(() => {
 }
 
 .layout-plane {
-    position: relative;
-    display: grid;
+    @apply relative grid;
     isolation: isolate;
-    place-items: center;
-    aspect-ratio: 4 / 3;
-    background-color: var(--chalk);
+    @apply place-items-center aspect-4/3 bg-chalk;
     background-image:
         linear-gradient(to right, var(--rule) 1px, transparent 1px),
         linear-gradient(to bottom, var(--rule) 1px, transparent 1px),
@@ -881,12 +849,6 @@ onBeforeUnmount(() => {
         2% 2%;
 }
 
-.layout-empty {
-    padding: 8px 12px;
-    border-radius: 6px;
-    background: var(--paper);
-}
-
 .wall,
 .pin,
 .grid-point,
@@ -899,36 +861,19 @@ onBeforeUnmount(() => {
 .map-label-input {
     max-width: min(180px, 85%);
     border: 1px solid var(--control-border);
-    border-radius: 4px;
-    background: var(--paper);
-    color: var(--graphite);
+    @apply rounded-sm bg-paper text-graphite;
 }
 
 .map-label {
-    overflow: hidden;
-    padding: 2px 6px;
-    font-size: 12px;
-    font-weight: 600;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    @apply overflow-hidden py-0.5 px-1.5 text-[12px] font-semibold text-ellipsis whitespace-nowrap;
 }
 
 .editable-label {
-    z-index: 2;
-    cursor: pointer;
+    @apply z-2 cursor-pointer;
 }
 
 .editable-label:hover:enabled {
-    border-color: var(--route-ink);
-    background: var(--plywood);
-}
-
-.map-label-input {
-    z-index: 3;
-    width: 164px;
-    min-height: 44px;
-    padding-inline: 8px;
-    font-size: 16px;
+    @apply border-route-ink bg-plywood;
 }
 
 .wall {
@@ -939,15 +884,13 @@ onBeforeUnmount(() => {
 }
 
 .preview-wall {
-    background: var(--route-ink);
-    opacity: 0.6;
+    @apply bg-route-ink opacity-60;
 }
 
 .layout-target {
     position: absolute;
     inset: 0;
-    width: 100%;
-    border-radius: 8px;
+    @apply w-full rounded-lg;
     cursor: crosshair;
 }
 
@@ -961,47 +904,26 @@ onBeforeUnmount(() => {
 }
 
 .grid-point {
-    width: 10px;
-    height: 10px;
+    @apply size-2.5;
     border: 2px solid var(--paper);
-    border-radius: 50%;
-    background: var(--route-ink);
+    @apply rounded-[50%] bg-route-ink;
 }
 
 .pin {
-    display: grid;
-    min-width: 44px;
-    min-height: 44px;
-    place-items: center;
-    border-radius: 50%;
+    @apply grid min-w-11 min-h-11 place-items-center rounded-[50%];
 }
 
 .pin-grade {
-    display: flex;
-    width: max-content;
-    min-width: 32px;
-    max-width: 56px;
-    aspect-ratio: 1;
-    align-items: center;
-    justify-content: center;
-    padding-inline: 4px;
-    border: 1px solid var(--route-ink);
-    border-radius: 50%;
-    background: var(--route-tape);
-    color: var(--route-tape-ink);
-    font-size: 12px;
-    font-weight: 600;
+    @apply flex w-max min-w-8 max-w-14 aspect-square items-center justify-center px-1 border border-route-ink;
+    @apply rounded-[50%] bg-route-tape text-route-tape-ink text-[12px] font-semibold;
 }
 
 .pin-grade > span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    @apply overflow-hidden text-ellipsis whitespace-nowrap;
 }
 
 a.pin:hover .pin-grade {
-    background: var(--paper);
-    color: var(--route-ink);
+    @apply bg-paper text-route-ink;
 }
 
 .highlighted-pin {
@@ -1014,14 +936,10 @@ a.pin:hover .pin-grade {
 }
 
 .pinned-climbs li {
-    min-height: 44px;
-    border-bottom: 1px solid var(--rule);
+    @apply min-h-11 border-b border-b-rule;
 }
 
 .pinned-climbs a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    overflow-wrap: anywhere;
+    @apply inline-flex items-center min-h-11 wrap-anywhere;
 }
 </style>

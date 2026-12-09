@@ -40,8 +40,8 @@ function markRead(entry = null) {
     <Head title="Notifications" />
     <AppHeader />
 
-    <main class="page-width notifications-page">
-        <div class="notifications-heading">
+    <main class="page-width max-w-[720px] page-spacing">
+        <div class="notifications-heading flex flex-wrap justify-between items-center gap-y-1 gap-x-4 mb-4">
             <h1>Notifications</h1>
             <button
                 v-if="page.props.unreadNotifications > 0 || pending === 'all'"
@@ -52,9 +52,9 @@ function markRead(entry = null) {
             >{{ pending === 'all' ? 'Marking as read…' : 'Mark all as read' }}</button>
         </div>
 
-        <p v-if="error" class="notifications-error" role="alert">{{ error }}</p>
+        <p v-if="error" class="mb-3 text-error-ink text-[14px]" role="alert">{{ error }}</p>
 
-        <p v-if="!notifications.data.length" class="notifications-empty">
+        <p v-if="!notifications.data.length" class="notifications-empty p-6 text-pencil">
             No notifications yet.
         </p>
         <ul v-else class="notifications-list">
@@ -67,10 +67,10 @@ function markRead(entry = null) {
                     :aria-busy="pending === entry.id"
                     @click="markRead(entry)"
                 >
-                    <span class="notification-indicator">
+                    <span class="notification-indicator size-2 rounded-[50%]">
                         <span class="sr-only">{{ entry.read ? 'Read' : 'Unread' }}</span>
                     </span>
-                    <span class="notification-description">
+                    <span class="notification-description grid gap-1 wrap-anywhere">
                         <span><strong>{{ entry.actor || 'A member' }}</strong> {{ messages[entry.action] }}.</span>
                         <span v-if="!entry.post_available" class="notification-unavailable">This post is no longer available.</span>
                     </span>
@@ -79,7 +79,7 @@ function markRead(entry = null) {
             </li>
         </ul>
 
-        <nav v-if="notifications.prev_page_url || notifications.next_page_url" class="notifications-pages" aria-label="Notification pages">
+        <nav v-if="notifications.prev_page_url || notifications.next_page_url" class="flex justify-between gap-4 mt-2" aria-label="Notification pages">
             <Link v-if="notifications.prev_page_url" :href="notifications.prev_page_url" class="notifications-action">Newer</Link>
             <Link v-if="notifications.next_page_url" :href="notifications.next_page_url" class="notifications-action">Older</Link>
         </nav>
@@ -87,35 +87,15 @@ function markRead(entry = null) {
 </template>
 
 <style scoped>
-.notifications-page {
-    max-width: 720px;
-    padding-block: clamp(24px, 5vw, 48px) 64px;
-}
-
-.notifications-heading {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 4px 16px;
-    margin-bottom: 16px;
-}
+@reference "../../css/app.css";
 
 .notifications-heading h1 {
     font-size: clamp(1.5rem, 4vw, 2.375rem);
-    font-weight: 600;
-    line-height: 1.1;
-    letter-spacing: -0.045em;
+    @apply font-semibold leading-[1.1] tracking-[-0.045em];
 }
 
 .notifications-action {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    border-radius: 4px;
-    color: var(--route-ink);
-    font-size: 14px;
-    font-weight: 600;
+    @apply inline-flex items-center min-h-11 rounded-sm text-route-ink text-[14px] font-semibold;
 }
 
 .notifications-action:not(:disabled):hover {
@@ -126,22 +106,10 @@ function markRead(entry = null) {
     opacity: 0.65;
 }
 
-.notifications-error {
-    margin-bottom: 12px;
-    color: var(--error-ink);
-    font-size: 14px;
-}
-
 .notifications-empty,
 .notifications-list {
     border: 1px solid var(--rule);
-    border-radius: 8px;
-    background: var(--paper);
-}
-
-.notifications-empty {
-    padding: 24px;
-    color: var(--pencil);
+    @apply rounded-lg bg-paper;
 }
 
 .notifications-list li + li {
@@ -161,13 +129,7 @@ function markRead(entry = null) {
 .notification-row {
     display: grid;
     grid-template-columns: 8px minmax(0, 1fr) auto;
-    align-items: baseline;
-    gap: 4px 12px;
-    width: 100%;
-    min-height: 56px;
-    padding: 16px;
-    color: var(--weathered-ink);
-    text-align: start;
+    @apply items-baseline gap-y-1 gap-x-3 w-full min-h-14 p-4 text-weathered-ink text-start;
 }
 
 .notification-row.unread {
@@ -187,20 +149,8 @@ function markRead(entry = null) {
     cursor: wait;
 }
 
-.notification-indicator {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-}
-
 .unread .notification-indicator {
     background: var(--route-ink);
-}
-
-.notification-description {
-    display: grid;
-    gap: 4px;
-    overflow-wrap: anywhere;
 }
 
 .notification-description strong {
@@ -209,15 +159,7 @@ function markRead(entry = null) {
 
 .notification-unavailable,
 .notification-row time {
-    color: var(--pencil);
-    font-size: 13px;
-}
-
-.notifications-pages {
-    display: flex;
-    justify-content: space-between;
-    gap: 16px;
-    margin-top: 8px;
+    @apply text-pencil text-[13px];
 }
 
 @media (max-width: 480px) {

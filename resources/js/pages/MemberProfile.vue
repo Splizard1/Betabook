@@ -139,13 +139,13 @@ watch(
     <Head :title="profile?.name ?? 'Member profile'" />
     <AppHeader />
 
-    <main class="page-width profile-page">
+    <main class="page-width max-w-[720px] page-spacing">
         <article
             v-if="profile"
             class="profile-card"
             aria-labelledby="member-name"
         >
-            <div class="profile-header">
+            <div class="profile-header flex flex-wrap items-start justify-between gap-y-2 gap-x-4">
                 <ProfileIdentity
                     :key="profile.id"
                     :name="profile.name"
@@ -155,7 +155,7 @@ watch(
                 />
                 <div
                     v-if="isOwnProfile && !editingProfile"
-                    class="profile-actions"
+                    class="flex flex-wrap gap-y-0 gap-x-4"
                 >
                     <button
                         ref="editProfileButton"
@@ -196,7 +196,7 @@ watch(
                     </button>
                 </template>
             </div>
-            <p v-if="followError" class="profile-follow-error" role="alert">
+            <p v-if="followError" class="text-error-ink text-[14px]" role="alert">
                 {{ followError }}
             </p>
 
@@ -210,7 +210,7 @@ watch(
                 @saved="profileSaved"
             />
             <p v-else-if="profile.bio" class="profile-bio">{{ profile.bio }}</p>
-            <p v-if="profileStatus" class="profile-update-status" role="status">
+            <p v-if="profileStatus" class="text-pencil text-[14px]" role="status">
                 {{ profileStatus }}
             </p>
 
@@ -221,12 +221,12 @@ watch(
                         profile.climbing_since ||
                         profile.main_gym)
                 "
-                class="profile-facts"
+                class="profile-facts flex flex-wrap gap-y-3 gap-x-6 text-[14px]"
             >
                 <div v-if="profile.climbing_grade">
                     <dt>Climbing grade</dt>
                     <dd>
-                        <span class="profile-grade">{{
+                        <span class="inline-block py-0.5 px-2 rounded-sm bg-route-tape text-route-tape-ink font-semibold">{{
                             profile.climbing_grade
                         }}</span>
                     </dd>
@@ -256,7 +256,7 @@ watch(
                 </div>
             </dl>
 
-            <ul class="profile-counts">
+            <ul class="grid grid-cols-3 gap-2 pt-3 border-t border-t-rule">
                 <li class="profile-count">
                     <strong>{{
                         countFormat.format(profile.posts_count)
@@ -335,54 +335,23 @@ watch(
 </template>
 
 <style scoped>
-.profile-page {
-    max-width: 720px;
-    padding-block: clamp(24px, 5vw, 48px) 64px;
-}
+@reference "../../css/app.css";
 
 .profile-card {
-    display: grid;
-    gap: 20px;
+    @apply grid gap-5;
     padding: clamp(20px, 4vw, 32px);
     border: 1px solid var(--rule);
-    border-radius: 12px;
-    background: var(--paper);
-}
-
-.profile-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 8px 16px;
-}
-
-.profile-update-status {
-    color: var(--pencil);
-    font-size: 14px;
+    @apply rounded-xl bg-paper;
 }
 
 .profile-state h1 {
     font-size: clamp(1.5rem, 4vw, 2.375rem);
-    font-weight: 600;
-    letter-spacing: -0.045em;
-    line-height: 1.1;
-    overflow-wrap: anywhere;
+    @apply font-semibold tracking-[-0.045em] leading-[1.1] wrap-anywhere;
 }
 
 .profile-bio {
     max-width: 60ch;
-    color: var(--weathered-ink);
-    line-height: 1.55;
-    overflow-wrap: anywhere;
-    white-space: pre-wrap;
-}
-
-.profile-facts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px 24px;
-    font-size: 14px;
+    @apply text-weathered-ink leading-[1.55] wrap-anywhere whitespace-pre-wrap;
 }
 
 .profile-facts div {
@@ -390,55 +359,23 @@ watch(
 }
 
 .profile-card dt {
-    color: var(--pencil);
-    font-size: 13px;
+    @apply text-pencil text-[13px];
 }
 
 .profile-facts dd {
-    margin-top: 4px;
-    overflow-wrap: anywhere;
-}
-
-.profile-grade {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 4px;
-    background: var(--route-tape);
-    color: var(--route-tape-ink);
-    font-weight: 600;
-}
-
-.profile-counts {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    padding-top: 12px;
-    border-top: 1px solid var(--rule);
+    @apply mt-1 wrap-anywhere;
 }
 
 .profile-count {
-    display: flex;
-    min-height: 44px;
-    width: 100%;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 2px;
-    padding: 4px 8px;
-    border-radius: 6px;
-    text-align: start;
+    @apply flex min-h-11 w-full flex-col items-start justify-center gap-0.5 py-1 px-2 rounded-md text-start;
 }
 
 .profile-count strong {
-    font-size: 18px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    overflow-wrap: anywhere;
+    @apply text-[18px] font-semibold tabular-nums wrap-anywhere;
 }
 
 .profile-count span {
-    color: var(--pencil);
-    font-size: 13px;
+    @apply text-pencil text-[13px];
 }
 
 button.profile-count {
@@ -446,8 +383,7 @@ button.profile-count {
 }
 
 button.profile-count span {
-    color: var(--route-ink);
-    font-weight: 600;
+    @apply text-route-ink font-semibold;
 }
 
 button.profile-count:hover,
@@ -455,34 +391,16 @@ button.profile-count:focus-visible {
     background: var(--plywood);
 }
 
-.profile-follow-error {
-    color: var(--error-ink);
-    font-size: 14px;
-}
-
 .profile-state {
-    justify-items: start;
-    gap: 12px;
+    @apply justify-items-start gap-3;
 }
 
 .profile-state p {
     color: var(--pencil);
 }
 
-.profile-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 16px;
-}
-
 .profile-action {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    color: var(--route-ink);
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
+    @apply inline-flex items-center min-h-11 text-route-ink text-[14px] font-semibold cursor-pointer;
 }
 
 .profile-action:hover {

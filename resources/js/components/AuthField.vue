@@ -18,57 +18,19 @@ const description = computed(() => [
 </script>
 
 <template>
-    <div class="field">
-        <label :for="name">{{ label }}</label>
+    <div class="grid gap-2">
+        <label :for="name" class="text-[14px] font-semibold">{{ label }}</label>
         <input
             :id="name"
             v-model="value"
             :name="name"
+            class="form-control min-h-11 min-w-0 px-3 py-2 aria-invalid:border-error-ink"
             v-bind="$attrs"
             :aria-invalid="Boolean(error)"
             :aria-describedby="description"
             :required="required"
         />
-        <p v-if="hint" :id="`${name}-hint`" class="field-hint">{{ hint }}</p>
-        <p v-if="error" :id="`${name}-error`" class="field-error" role="alert">{{ error }}</p>
+        <p v-if="hint" :id="`${name}-hint`" class="text-[14px] text-pretty text-weathered-ink">{{ hint }}</p>
+        <p v-if="error" :id="`${name}-error`" class="text-[14px] text-pretty text-error-ink" role="alert">{{ error }}</p>
     </div>
 </template>
-
-<style scoped>
-.field {
-    display: grid;
-    gap: 8px;
-}
-
-.field label {
-    font-size: 14px;
-    font-weight: 600;
-}
-
-.field input {
-    min-width: 0;
-    min-height: 44px;
-    padding: 8px 12px;
-    border: 1px solid var(--control-border);
-    border-radius: 6px;
-    background: var(--control-fill);
-}
-
-.field input[aria-invalid='true'] {
-    border-color: var(--error-ink);
-}
-
-.field-hint,
-.field-error {
-    font-size: 14px;
-    text-wrap: pretty;
-}
-
-.field-hint {
-    color: var(--weathered-ink);
-}
-
-.field-error {
-    color: var(--error-ink);
-}
-</style>

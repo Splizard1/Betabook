@@ -260,11 +260,11 @@ async function deletePost(postId) {
             class="feed"
             aria-labelledby="recent-posts-heading"
         >
-            <div class="feed-heading">
+            <div class="feed-heading flex flex-wrap justify-between items-center gap-3 mb-3">
                 <h2 id="recent-posts-heading" ref="feedHeading" tabindex="-1">
                     Recent posts
                 </h2>
-                <div class="feed-tools">
+                <div class="flex flex-wrap items-center gap-3">
                     <button
                         v-if="user?.emailVerified"
                         v-show="!composerOpen"
@@ -306,11 +306,11 @@ async function deletePost(postId) {
                 @cancel="closeComposer"
                 @saved="postPublished"
             />
-            <p v-if="postMessage" class="post-message" role="status">
+            <p v-if="postMessage" class="mb-3 text-weathered-ink text-[14px]" role="status">
                 {{ postMessage }}
             </p>
 
-            <div v-if="feedPosts.length" class="post-list">
+            <div v-if="feedPosts.length" class="post-list grid gap-3">
                 <PostCard
                     v-for="post in feedPosts"
                     :key="post.id"
@@ -356,10 +356,10 @@ async function deletePost(postId) {
                     :href="`${posts.prev_page_url}#recent-posts`"
                     >Newer posts</Link
                 >
-                <span v-else class="muted" aria-disabled="true"
+                <span v-else class="muted text-pencil text-[13px] tabular-nums" aria-disabled="true"
                     >Newer posts</span
                 >
-                <span class="muted"
+                <span class="muted text-pencil text-[13px] tabular-nums"
                     >{{ posts.current_page }} of {{ posts.last_page }}</span
                 >
                 <Link
@@ -367,7 +367,7 @@ async function deletePost(postId) {
                     :href="`${posts.next_page_url}#recent-posts`"
                     >Older posts</Link
                 >
-                <span v-else class="muted" aria-disabled="true"
+                <span v-else class="muted text-pencil text-[13px] tabular-nums" aria-disabled="true"
                     >Older posts</span
                 >
             </nav>
@@ -396,6 +396,8 @@ async function deletePost(postId) {
 </template>
 
 <style scoped>
+@reference "../../css/app.css";
+
 .pagination a:hover,
 .empty-feed a:hover {
     color: var(--route-ink);
@@ -408,67 +410,40 @@ async function deletePost(postId) {
 .masthead {
     display: grid;
     grid-template-columns: 1.25fr 1fr;
-    min-height: 260px;
-    overflow: hidden;
-    border: 1px solid var(--rule);
-    border-radius: 12px;
-    background: var(--plywood);
+    @apply min-h-[260px] overflow-hidden border border-rule;
+    @apply rounded-xl bg-plywood;
 }
 
 .masthead-copy {
     display: grid;
     align-content: center;
-    gap: 16px;
-    padding: 40px;
+    @apply gap-4 p-10;
 }
 
 .masthead h1 {
     max-width: 12ch;
     font-size: clamp(2.5rem, 5vw, 3.75rem);
-    font-weight: 600;
-    letter-spacing: -0.065em;
-    line-height: 0.99;
+    @apply font-semibold tracking-[-0.065em] leading-[0.99];
 }
 
 .masthead p {
     max-width: 36ch;
-    color: var(--weathered-ink);
-    font-size: 16px;
-    line-height: 1.5;
-    text-wrap: pretty;
+    @apply text-weathered-ink text-[16px] leading-[1.5] text-pretty;
 }
 
 .masthead-image {
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-    max-height: 300px;
-    object-fit: cover;
+    @apply size-full min-h-0 max-h-[300px] object-cover;
     object-position: center 54%;
     filter: var(--wall-photo-filter);
 }
 
 .verification-note {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    column-gap: 16px;
-    margin-top: 16px;
-    padding: 8px 16px;
-    border: 1px solid var(--rule);
-    border-radius: 8px;
-    background: var(--paper);
-    color: var(--weathered-ink);
-    font-size: 14px;
+    @apply flex flex-wrap items-center justify-between gap-x-4 mt-4 py-2 px-4 border border-rule;
+    @apply rounded-lg bg-paper text-weathered-ink text-[14px];
 }
 
 .verification-note a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    color: var(--route-ink);
-    font-weight: 600;
+    @apply inline-flex items-center min-h-11 text-route-ink font-semibold;
 }
 
 .feed {
@@ -476,44 +451,16 @@ async function deletePost(postId) {
     scroll-margin-top: 16px;
 }
 
-.feed-heading {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 12px;
-}
-
 .feed-heading h2 {
-    font-size: 24px;
-    font-weight: 600;
-    letter-spacing: -0.045em;
-}
-
-.feed-tools {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px;
+    @apply text-[24px] font-semibold tracking-[-0.045em];
 }
 
 .feed-switch {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 8px;
-    margin-bottom: 12px;
+    @apply flex flex-wrap gap-y-1 gap-x-2 mb-3;
 }
 
 .feed-switch a {
-    display: inline-flex;
-    min-height: 44px;
-    align-items: center;
-    padding-inline: 12px;
-    border-radius: 6px;
-    color: var(--pencil);
-    font-size: 14px;
-    font-weight: 600;
+    @apply inline-flex min-h-11 items-center px-3 rounded-md text-pencil text-[14px] font-semibold;
 }
 
 .feed-switch a:hover {
@@ -521,25 +468,16 @@ async function deletePost(postId) {
 }
 
 .feed-switch a[aria-current="true"] {
-    background: var(--plywood);
-    color: var(--graphite);
+    @apply bg-plywood text-graphite;
 }
 
 .new-post-button,
 .post-sign-in {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    border-radius: 6px;
-    font-size: 14px;
-    font-weight: 600;
+    @apply inline-flex items-center min-h-11 rounded-md text-[14px] font-semibold;
 }
 
 .new-post-button {
-    padding-inline: 12px;
-    background: var(--route-tape);
-    color: var(--route-tape-ink);
-    cursor: pointer;
+    @apply px-3 bg-route-tape text-route-tape-ink cursor-pointer;
 }
 
 .new-post-button:hover {
@@ -551,53 +489,26 @@ async function deletePost(postId) {
 }
 
 .post-sign-in {
-    color: var(--route-ink);
-    font-weight: 600;
+    @apply text-route-ink font-semibold;
 }
 
 .post-sign-in:hover {
     color: var(--graphite);
 }
 
-.post-message {
-    margin-bottom: 12px;
-    color: var(--weathered-ink);
-    font-size: 14px;
-}
-
-.muted {
-    color: var(--pencil);
-    font-size: 13px;
-    font-variant-numeric: tabular-nums;
-}
-
-.post-list {
-    display: grid;
-    gap: 12px;
-}
-
 .empty-feed {
-    padding: 24px;
-    border: 1px solid var(--rule);
-    border-radius: 12px;
-    background: var(--paper);
+    @apply p-6 border border-rule;
+    @apply rounded-xl bg-paper;
 }
 
 .empty-feed a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    color: var(--route-ink);
-    font-weight: 600;
+    @apply inline-flex items-center min-h-11 text-route-ink font-semibold;
 }
 
 .pagination {
     display: grid;
     grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-    gap: 12px;
-    margin-top: 12px;
-    font-size: 14px;
+    @apply items-center gap-3 mt-3 text-[14px];
 }
 
 .pagination > :first-child {
@@ -609,11 +520,7 @@ async function deletePost(postId) {
 }
 
 .pagination a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    color: var(--route-ink);
-    font-weight: 600;
+    @apply inline-flex items-center min-h-11 text-route-ink font-semibold;
 }
 
 :is(.verification-note, .empty-feed, .pagination) a:hover {
@@ -630,8 +537,7 @@ async function deletePost(postId) {
     }
 
     .masthead-copy {
-        gap: 12px;
-        padding: 24px;
+        @apply gap-3 p-6;
     }
 
     .masthead-image {

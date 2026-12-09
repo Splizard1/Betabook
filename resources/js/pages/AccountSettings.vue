@@ -91,7 +91,7 @@ function savePassword() {
     <AppHeader />
 
     <main class="page-width settings-page">
-        <Link :href="`/members/${user.id}`" class="profile-link profile-back"
+        <Link :href="`/members/${user.id}`" class="profile-link inline-flex items-center min-h-11 text-[14px]"
             >Back to your profile</Link
         >
         <h1>Account settings</h1>
@@ -102,7 +102,7 @@ function savePassword() {
                 aria-labelledby="account-details-heading"
             >
                 <h2 id="account-details-heading">Name and email</h2>
-                <form class="settings-form" @submit.prevent="saveDetails">
+                <form class="settings-form grid gap-4" @submit.prevent="saveDetails">
                     <AuthField
                         v-model="detailsForm.name"
                         name="name"
@@ -137,7 +137,7 @@ function savePassword() {
                     <Link
                         v-if="!user.emailVerified"
                         href="/verify-email"
-                        class="profile-link verify-link"
+                        class="profile-link verify-link inline-flex items-center min-h-11 text-[14px]"
                         >Verify email</Link
                     >
                     <button
@@ -179,7 +179,7 @@ function savePassword() {
                 aria-labelledby="change-password-heading"
             >
                 <h2 id="change-password-heading">Change password</h2>
-                <form class="settings-form" @submit.prevent="savePassword">
+                <form class="settings-form grid gap-4" @submit.prevent="savePassword">
                     <input
                         type="hidden"
                         name="username"
@@ -245,51 +245,30 @@ function savePassword() {
 </template>
 
 <style scoped>
+@reference "../../css/app.css";
+
 .settings-page {
     max-width: 880px;
     padding-block: 24px 48px;
 }
 
-.profile-back,
-.verify-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    font-size: 14px;
-}
-
 .settings-page h1 {
     margin-block: 8px 24px;
     font-size: clamp(32px, 5vw, 40px);
-    font-weight: 600;
-    letter-spacing: -0.055em;
-    line-height: 1.1;
+    @apply font-semibold tracking-[-0.055em] leading-[1.1];
 }
 
 .settings-sections {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    gap: 16px;
+    @apply grid grid-cols-2 [align-items:start] gap-4;
 }
 
 .settings-section {
-    padding: 24px;
-    border: 1px solid var(--rule);
-    border-radius: 12px;
-    background: var(--paper);
+    @apply p-6 border border-rule;
+    @apply rounded-xl bg-paper;
 }
 
 .settings-section h2 {
-    margin-bottom: 16px;
-    font-size: 22px;
-    font-weight: 600;
-    letter-spacing: -0.035em;
-}
-
-.settings-form {
-    display: grid;
-    gap: 16px;
+    @apply mb-4 text-[22px] font-semibold tracking-[-0.035em];
 }
 
 .settings-form .auth-button,
@@ -298,9 +277,7 @@ function savePassword() {
 }
 
 .settings-form > p {
-    color: var(--weathered-ink);
-    font-size: 14px;
-    text-wrap: pretty;
+    @apply text-weathered-ink text-[14px] text-pretty;
 }
 
 .settings-form > .settings-error {

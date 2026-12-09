@@ -10,6 +10,25 @@
         "Noto Color Emoji";
 }
 
+/* Tailwind utilities */
+@theme inline {
+    --color-chalk: var(--chalk);
+    --color-paper: var(--paper);
+    --color-plywood: var(--plywood);
+    --color-graphite: var(--graphite);
+    --color-weathered-ink: var(--weathered-ink);
+    --color-pencil: var(--pencil);
+    --color-rule: var(--rule);
+    --color-route-tape: var(--route-tape);
+    --color-route-ink: var(--route-ink);
+    --color-route-tape-ink: var(--route-tape-ink);
+    --color-brand-mark-fill: var(--brand-mark-fill);
+    --color-brand-mark-ink: var(--brand-mark-ink);
+    --color-control-fill: var(--control-fill);
+    --color-control-border: var(--control-border);
+    --color-error-ink: var(--error-ink);
+}
+
 :root {
     color-scheme: light;
     --chalk: #f7f5ef;
@@ -51,9 +70,7 @@
 }
 
 body {
-    background: var(--chalk);
-    color: var(--graphite);
-    -webkit-font-smoothing: antialiased;
+    @apply bg-chalk text-graphite antialiased;
 }
 
 .page-width {
@@ -62,55 +79,41 @@ body {
 }
 
 .profile-link {
-    color: var(--route-ink);
-    font-weight: 600;
+    @apply font-semibold text-route-ink;
 }
 
 .profile-link:hover {
-    color: var(--graphite);
+    @apply text-graphite;
+}
+
+@utility page-spacing {
+    padding-block: clamp(24px, 5vw, 48px) 64px;
+}
+
+@utility form-control {
+    @apply rounded-md border border-control-border bg-control-fill;
 }
 
 .auth-button {
-    min-height: 44px;
-    padding: 8px 16px;
-    border-radius: 6px;
-    background: var(--route-tape);
-    color: var(--route-tape-ink);
-    font-weight: 600;
-}
-
-.auth-button:enabled {
-    cursor: pointer;
+    @apply min-h-11 rounded-md bg-route-tape px-4 py-2 font-semibold text-route-tape-ink enabled:cursor-pointer disabled:opacity-65;
 }
 
 .auth-button:hover:enabled {
-    background: color-mix(in srgb, var(--route-tape) 90%, var(--route-tape-ink));
-}
-
-.auth-button:disabled {
-    opacity: 0.65;
+    background: color-mix(
+        in srgb,
+        var(--route-tape) 90%,
+        var(--route-tape-ink)
+    );
 }
 
 .follow-button {
-    min-height: 44px;
-    min-width: 96px;
-    padding-inline: 16px;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    background: var(--route-tape);
-    color: var(--route-tape-ink);
-    font-size: 14px;
-    font-weight: 600;
+    @apply min-h-11 min-w-24 rounded-md border border-transparent bg-route-tape px-4 text-[14px] font-semibold text-route-tape-ink enabled:cursor-pointer disabled:opacity-65;
 }
 
 .follow-button.is-following {
     border-color: var(--rule);
     background: var(--paper);
     color: var(--weathered-ink);
-}
-
-.follow-button:enabled {
-    cursor: pointer;
 }
 
 .follow-button:enabled:hover {
@@ -123,10 +126,6 @@ body {
 
 .follow-button.is-following:enabled:hover {
     background: var(--plywood);
-}
-
-.follow-button:disabled {
-    opacity: 0.65;
 }
 
 :is(a, button, input, textarea):focus-visible {

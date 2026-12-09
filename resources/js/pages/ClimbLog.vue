@@ -161,10 +161,10 @@ onBeforeUnmount(() => {
     <AppHeader />
 
     <main class="page-width climb-log">
-        <header class="log-header">
+        <header class="log-header flex flex-wrap items-center gap-y-2 gap-x-4 justify-between">
             <div>
                 <h1 ref="logHeading" tabindex="-1">Climb log</h1>
-                <p class="log-meta">Your private log of attempts and sends.</p>
+                <p class="text-[14px] text-pencil">Your private log of attempts and sends.</p>
             </div>
             <button
                 v-if="!editing"
@@ -179,7 +179,7 @@ onBeforeUnmount(() => {
 
         <section
             v-if="editing"
-            class="log-editor"
+            class="log-editor grid gap-3 mt-6"
             aria-labelledby="climb-editor-heading"
         >
             <h2 id="climb-editor-heading" ref="editorHeading" tabindex="-1">
@@ -199,11 +199,11 @@ onBeforeUnmount(() => {
             aria-labelledby="leaderboard-settings-heading"
         >
             <h2 id="leaderboard-settings-heading">Gym leaderboards</h2>
-            <p class="log-meta">
+            <p class="text-[14px] text-pencil">
                 Share your name and monthly sends at each gym. This includes
                 sends you’ve already logged this month.
             </p>
-            <div class="entry-actions">
+            <div class="entry-actions flex flex-wrap items-center gap-y-2 gap-x-4">
                 <button
                     v-if="
                         showOnGymLeaderboards ||
@@ -224,7 +224,7 @@ onBeforeUnmount(() => {
                 <Link
                     v-else
                     href="/verify-email"
-                    class="profile-link leaderboard-verify"
+                    class="profile-link inline-flex min-h-11 items-center text-[14px]"
                     >Verify email to join</Link
                 >
             </div>
@@ -233,7 +233,7 @@ onBeforeUnmount(() => {
                     leaderboardError ||
                     leaderboardForm.errors.show_on_gym_leaderboards
                 "
-                class="log-error"
+                class="log-error text-[14px] text-error-ink"
                 role="alert"
             >
                 {{
@@ -241,22 +241,22 @@ onBeforeUnmount(() => {
                     leaderboardForm.errors.show_on_gym_leaderboards
                 }}
             </p>
-            <p v-if="leaderboardStatus" class="log-meta" role="status">
+            <p v-if="leaderboardStatus" class="text-[14px] text-pencil" role="status">
                 {{ leaderboardStatus }}
             </p>
         </section>
 
-        <section class="log-history" aria-labelledby="climb-history-heading">
+        <section class="log-history grid gap-3 mt-6" aria-labelledby="climb-history-heading">
             <h2 id="climb-history-heading">Logged climbs</h2>
-            <p v-if="status" class="log-meta" role="status">{{ status }}</p>
+            <p v-if="status" class="text-[14px] text-pencil" role="status">{{ status }}</p>
 
-            <ul v-if="result?.data.length" class="log-entries">
+            <ul v-if="result?.data.length" class="grid gap-3">
                 <li
                     v-for="entry in result.data"
                     :key="entry.id"
-                    class="log-entry"
+                    class="log-entry wrap-anywhere"
                 >
-                    <header class="entry-heading">
+                    <header class="entry-heading flex flex-wrap items-center gap-y-2 gap-x-4 justify-between">
                         <h3>
                             <Link
                                 v-if="entry.climb?.id"
@@ -270,7 +270,7 @@ onBeforeUnmount(() => {
                         </h3>
                         <time
                             v-if="entry.completed_on"
-                            class="log-meta"
+                            class="text-[14px] text-pencil"
                             :datetime="entry.completed_on"
                         >
                             {{
@@ -279,9 +279,9 @@ onBeforeUnmount(() => {
                                 )
                             }}
                         </time>
-                        <span v-else class="log-meta">Date unknown</span>
+                        <span v-else class="text-[14px] text-pencil">Date unknown</span>
                     </header>
-                    <p class="log-meta">
+                    <p class="text-[14px] text-pencil">
                         {{
                             [
                                 entry.climb?.gym?.name,
@@ -295,19 +295,19 @@ onBeforeUnmount(() => {
                                 .join(" · ")
                         }}
                     </p>
-                    <p v-if="entry.notes" class="entry-notes">
+                    <p v-if="entry.notes" class="mt-2 whitespace-pre-wrap">
                         {{ entry.notes }}
                     </p>
 
                     <div
                         v-if="pendingDelete === entry.id"
-                        class="delete-confirmation"
+                        class="text-[14px] grid gap-1 mt-2 py-2 px-3 rounded-md bg-chalk"
                     >
                         <p>Delete this climb from your log?</p>
-                        <p v-if="deleteError" class="log-error" role="alert">
+                        <p v-if="deleteError" class="log-error text-[14px] text-error-ink" role="alert">
                             {{ deleteError }}
                         </p>
-                        <div class="entry-actions">
+                        <div class="entry-actions flex flex-wrap items-center gap-y-2 gap-x-4">
                             <button
                                 type="button"
                                 :disabled="deleteRequest.processing"
@@ -328,7 +328,7 @@ onBeforeUnmount(() => {
                             </button>
                         </div>
                     </div>
-                    <div v-else class="entry-actions">
+                    <div v-else class="entry-actions flex flex-wrap items-center gap-y-2 gap-x-4">
                         <button
                             type="button"
                             :disabled="
@@ -355,8 +355,8 @@ onBeforeUnmount(() => {
                 </li>
             </ul>
 
-            <div v-if="error" class="entry-actions">
-                <p class="log-error" role="alert">{{ error }}</p>
+            <div v-if="error" class="entry-actions flex flex-wrap items-center gap-y-2 gap-x-4">
+                <p class="log-error text-[14px] text-error-ink" role="alert">{{ error }}</p>
                 <button
                     type="button"
                     :disabled="editing || pendingDelete !== null"
@@ -367,18 +367,18 @@ onBeforeUnmount(() => {
             </div>
             <p
                 v-else-if="!result || request.processing"
-                class="log-meta"
+                class="text-[14px] text-pencil"
                 role="status"
             >
                 Loading climbs…
             </p>
-            <p v-else-if="!result.data.length" class="log-meta">
+            <p v-else-if="!result.data.length" class="text-[14px] text-pencil">
                 You haven’t logged any climbs yet.
             </p>
 
             <nav
                 v-if="result?.last_page > 1"
-                class="log-pagination"
+                class="log-pagination flex flex-wrap items-center gap-y-2 gap-x-4 justify-between"
                 aria-label="Climb log pages"
             >
                 <button
@@ -393,7 +393,7 @@ onBeforeUnmount(() => {
                 >
                     Newer
                 </button>
-                <span class="log-meta" aria-live="polite"
+                <span class="text-[14px] text-pencil" aria-live="polite"
                     >{{ result.current_page }} of {{ result.last_page }}</span
                 >
                 <button
@@ -414,75 +414,33 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+@reference "../../css/app.css";
+
 .climb-log {
-    max-width: 720px;
-    padding-block: clamp(24px, 5vw, 48px) 64px;
-}
-
-.log-header,
-.entry-heading,
-.entry-actions,
-.log-pagination {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 16px;
-}
-
-.log-header,
-.entry-heading,
-.log-pagination {
-    justify-content: space-between;
+    @apply max-w-[720px] page-spacing;
 }
 
 .log-header h1 {
     margin-bottom: 4px;
     font-size: clamp(1.5rem, 4vw, 2.375rem);
-    font-weight: 600;
-    letter-spacing: -0.045em;
-    line-height: 1.1;
-}
-
-.log-editor,
-.log-history,
-.log-entries {
-    display: grid;
-    gap: 12px;
-}
-
-.log-editor,
-.log-history {
-    margin-top: 24px;
+    @apply font-semibold tracking-[-0.045em] leading-[1.1];
 }
 
 .leaderboard-settings {
-    display: grid;
-    gap: 4px;
-    margin-top: 24px;
-    padding: 16px;
+    @apply grid gap-1 mt-6 p-4;
     scroll-margin-top: 16px;
     border: 1px solid var(--rule);
-    border-radius: 12px;
-    background: var(--paper);
+    @apply rounded-xl bg-paper;
 }
 
 .leaderboard-settings h2 {
     font-weight: 600;
 }
 
-.leaderboard-verify {
-    display: inline-flex;
-    min-height: 44px;
-    align-items: center;
-    font-size: 14px;
-}
-
 .log-editor,
 .log-entry {
-    padding: 16px;
-    border: 1px solid var(--rule);
-    border-radius: 12px;
-    background: var(--paper);
+    @apply p-4 border border-rule;
+    @apply rounded-xl bg-paper;
 }
 
 .log-editor {
@@ -491,58 +449,19 @@ onBeforeUnmount(() => {
 
 .log-editor h2,
 .log-history h2 {
-    font-size: 22px;
-    font-weight: 600;
-    letter-spacing: -0.035em;
-}
-
-.log-entry {
-    overflow-wrap: anywhere;
+    @apply text-[22px] font-semibold tracking-[-0.035em];
 }
 
 .entry-heading h3 {
     font-weight: 600;
 }
 
-.log-meta,
-.log-error,
-.delete-confirmation {
-    font-size: 14px;
-}
-
-.log-meta {
-    color: var(--pencil);
-}
-
-.log-error {
-    color: var(--error-ink);
-}
-
-.entry-notes {
-    margin-top: 8px;
-    white-space: pre-wrap;
-}
-
-.delete-confirmation {
-    display: grid;
-    gap: 4px;
-    margin-top: 8px;
-    padding: 8px 12px;
-    border-radius: 6px;
-    background: var(--chalk);
-}
-
 .climb-log button {
-    min-height: 44px;
-    border-radius: 6px;
-    color: var(--route-ink);
-    font-size: 14px;
-    font-weight: 600;
+    @apply min-h-11 rounded-md text-route-ink text-[14px] font-semibold;
 }
 
 .climb-log button:hover:enabled {
-    background: var(--plywood);
-    cursor: pointer;
+    @apply bg-plywood cursor-pointer;
 }
 
 .entry-actions button,
@@ -551,9 +470,7 @@ onBeforeUnmount(() => {
 }
 
 .climb-log .log-primary {
-    padding-inline: 16px;
-    background: var(--route-tape);
-    color: var(--route-tape-ink);
+    @apply px-4 bg-route-tape text-route-tape-ink;
 }
 
 .climb-log .log-primary:hover:enabled {

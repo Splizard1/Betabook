@@ -335,7 +335,7 @@ onBeforeUnmount(() => {
         </p>
         <p
             v-if="statusError || statusForm.errors.retired"
-            class="climb-error"
+            class="text-error-ink text-[14px]"
             role="alert"
         >
             {{ statusError || statusForm.errors.retired }}
@@ -345,10 +345,10 @@ onBeforeUnmount(() => {
             <li v-for="climb in climbs.data" :key="climb.id">
                 <Link
                     :href="`/climbs/${climb.id}`"
-                    class="climb-details climb-link"
+                    class="climb-link flex min-w-0 flex-wrap items-center gap-y-1 gap-x-2 wrap-anywhere"
                     :aria-label="`View climb ${climbLabel(climb)}`"
                 >
-                    <span class="climb-grade" :title="climb.grade_system">{{
+                    <span class="py-0.5 px-2 rounded-sm bg-route-tape text-route-tape-ink font-semibold" :title="climb.grade_system">{{
                         climb.grade
                     }}</span>
                     <span v-if="climb.colour" class="climb-colour">{{
@@ -359,7 +359,7 @@ onBeforeUnmount(() => {
                     >
                 </Link>
                 <div class="climb-row-actions">
-                    <span class="climb-post-count"
+                    <span class="climb-post-count whitespace-nowrap tabular-nums"
                         >{{ climb.posts_count }}
                         {{ climb.posts_count === 1 ? "post" : "posts" }}</span
                     >
@@ -395,7 +395,7 @@ onBeforeUnmount(() => {
         </ul>
 
         <div v-if="error" class="climb-load-error">
-            <p class="climb-error" role="alert">{{ error }}</p>
+            <p class="text-error-ink text-[14px]" role="alert">{{ error }}</p>
             <button
                 type="button"
                 :disabled="busy"
@@ -452,10 +452,10 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+@reference "../../css/app.css";
+
 .gym-climbs {
-    display: grid;
-    gap: 12px;
-    margin-top: 28px;
+    @apply grid gap-3 mt-7;
 }
 
 .climb-heading,
@@ -463,10 +463,7 @@ onBeforeUnmount(() => {
 .climb-list li,
 .climb-row-actions,
 .climb-pagination {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 12px;
+    @apply flex flex-wrap items-center gap-y-1 gap-x-3;
 }
 
 .climb-heading,
@@ -476,55 +473,33 @@ onBeforeUnmount(() => {
 }
 
 .climb-heading h2 {
-    font-size: 22px;
-    font-weight: 600;
-    letter-spacing: -0.035em;
+    @apply text-[22px] font-semibold tracking-[-0.035em];
 }
 
 .climb-editor {
-    display: grid;
-    gap: 12px;
-    padding: 16px;
-    border: 1px solid var(--rule);
-    border-radius: 12px;
-    background: var(--paper);
+    @apply grid gap-3 p-4 border border-rule;
+    @apply rounded-xl bg-paper;
 }
 
 .climb-editor h3 {
-    font-size: 18px;
-    font-weight: 600;
+    @apply text-[18px] font-semibold;
 }
 
 .climb-list {
-    padding-inline: 16px;
-    border: 1px solid var(--rule);
-    border-radius: 12px;
-    background: var(--paper);
+    @apply px-4 border border-rule;
+    @apply rounded-xl bg-paper;
 }
 
 .climb-list li {
-    position: relative;
-    min-height: 48px;
-    padding-block: 6px;
-    font-size: 14px;
+    @apply relative min-h-12 py-1.5 text-[14px];
 }
 
 .climb-list li + li {
     border-top: 1px solid var(--rule);
 }
 
-.climb-details {
-    display: flex;
-    min-width: 0;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 8px;
-    overflow-wrap: anywhere;
-}
-
 .climb-link::after {
-    position: absolute;
-    z-index: 1;
+    @apply absolute z-1;
     inset: 0;
     border-radius: 4px;
     content: '';
@@ -544,16 +519,7 @@ onBeforeUnmount(() => {
 }
 
 .climb-row-actions button {
-    position: relative;
-    z-index: 2;
-}
-
-.climb-grade {
-    padding: 2px 8px;
-    border-radius: 4px;
-    background: var(--route-tape);
-    color: var(--route-tape-ink);
-    font-weight: 600;
+    @apply relative z-2;
 }
 
 .climb-colour {
@@ -565,26 +531,15 @@ onBeforeUnmount(() => {
 .climb-post-count,
 .climb-state,
 .climb-pagination span {
-    color: var(--pencil);
-    font-size: 14px;
-}
-
-.climb-post-count {
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
+    @apply text-pencil text-[14px];
 }
 
 .gym-climbs button {
-    min-height: 44px;
-    border-radius: 6px;
-    color: var(--route-ink);
-    font-size: 14px;
-    font-weight: 600;
+    @apply min-h-11 rounded-md text-route-ink text-[14px] font-semibold;
 }
 
 .gym-climbs button:enabled:hover {
-    background: var(--plywood);
-    cursor: pointer;
+    @apply bg-plywood cursor-pointer;
 }
 
 .gym-climbs button:disabled {
@@ -592,9 +547,7 @@ onBeforeUnmount(() => {
 }
 
 .gym-climbs .add-climb {
-    padding-inline: 16px;
-    background: var(--route-tape);
-    color: var(--route-tape-ink);
+    @apply px-4 bg-route-tape text-route-tape-ink;
 }
 
 .gym-climbs .add-climb:enabled:hover {
@@ -613,34 +566,21 @@ onBeforeUnmount(() => {
 }
 
 .climb-filters button[aria-pressed="true"] {
-    background: var(--plywood);
-    color: var(--graphite);
+    @apply bg-plywood text-graphite;
 }
 
 .climb-filter-fields {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    gap: 8px 12px;
+    @apply flex flex-wrap [align-items:end] gap-y-2 gap-x-3;
 }
 
 .climb-filter-fields > div {
-    display: grid;
-    min-width: 0;
+    @apply grid min-w-0;
     flex: 0 1 144px;
-    gap: 4px;
-    font-size: 14px;
-    font-weight: 600;
+    @apply gap-1 text-[14px] font-semibold;
 }
 
 .climb-filter-fields select {
-    width: 100%;
-    min-height: 44px;
-    padding-inline: 8px;
-    border: 1px solid var(--control-border);
-    border-radius: 6px;
-    background: var(--control-fill);
-    font-weight: 400;
+    @apply w-full min-h-11 px-2 form-control font-normal;
 }
 
 .climb-filter-fields select:focus-visible {
@@ -650,10 +590,5 @@ onBeforeUnmount(() => {
 
 .climb-filter-fields select:disabled {
     opacity: 0.65;
-}
-
-.climb-error {
-    color: var(--error-ink);
-    font-size: 14px;
 }
 </style>

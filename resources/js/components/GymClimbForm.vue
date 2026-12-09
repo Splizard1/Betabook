@@ -66,11 +66,11 @@ onBeforeUnmount(() => form.cancel());
                 :aria-describedby="form.errors[field.key] ? `${id}-${field.key}-error` : undefined"
                 @input="form.clearErrors(field.key)"
             />
-            <p v-if="form.errors[field.key]" :id="`${id}-${field.key}-error`" class="form-error" role="alert">{{ form.errors[field.key] }}</p>
+            <p v-if="form.errors[field.key]" :id="`${id}-${field.key}-error`" class="text-error-ink text-[14px]" role="alert">{{ form.errors[field.key] }}</p>
         </div>
 
-        <p v-if="error" class="form-error form-wide" role="alert">{{ error }}</p>
-        <div class="climb-form-actions form-wide">
+        <p v-if="error" class="form-wide col-span-full text-error-ink text-[14px]" role="alert">{{ error }}</p>
+        <div class="climb-form-actions form-wide col-span-full flex flex-wrap gap-2 mt-1">
             <button
                 type="submit"
                 class="climb-save"
@@ -83,6 +83,8 @@ onBeforeUnmount(() => form.cancel());
 </template>
 
 <style scoped>
+@reference "../../css/app.css";
+
 .gym-climb-form {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
@@ -97,56 +99,27 @@ onBeforeUnmount(() => form.cancel());
 
 .climb-field label,
 .climb-form-actions button {
-    font-size: 14px;
-    font-weight: 600;
+    @apply text-[14px] font-semibold;
 }
 
 .climb-field label span {
-    color: var(--pencil);
-    font-weight: 400;
+    @apply text-pencil font-normal;
 }
 
 .climb-field input {
-    min-width: 0;
-    min-height: 44px;
-    width: 100%;
-    padding: 8px 12px;
-    border: 1px solid var(--control-border);
-    border-radius: 6px;
-    background: var(--control-fill);
-}
-
-.form-wide {
-    grid-column: 1 / -1;
-}
-
-.form-error {
-    color: var(--error-ink);
-    font-size: 14px;
-}
-
-.climb-form-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 4px;
+    @apply min-w-0 min-h-11 w-full py-2 px-3 form-control;
 }
 
 .climb-form-actions button {
-    min-height: 44px;
-    padding-inline: 16px;
-    border-radius: 6px;
-    color: var(--route-ink);
+    @apply min-h-11 px-4 rounded-md text-route-ink;
 }
 
 .climb-form-actions button:hover:enabled {
-    background: var(--plywood);
-    cursor: pointer;
+    @apply bg-plywood cursor-pointer;
 }
 
 .climb-form-actions .climb-save {
-    background: var(--route-tape);
-    color: var(--route-tape-ink);
+    @apply bg-route-tape text-route-tape-ink;
 }
 
 .climb-form-actions .climb-save:hover:enabled {

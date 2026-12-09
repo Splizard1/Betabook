@@ -84,7 +84,7 @@ onBeforeUnmount(() => form.cancel());
 
 <template>
     <form class="profile-details-editor" @submit.prevent="save">
-        <div class="profile-field">
+        <div class="profile-field grid gap-1.5 text-[14px]">
             <label for="edit-profile-bio">Bio</label>
             <textarea
                 id="edit-profile-bio"
@@ -102,14 +102,14 @@ onBeforeUnmount(() => form.cancel());
             <p
                 v-if="form.errors.bio"
                 id="profile-bio-error"
-                class="profile-form-error"
+                class="text-error-ink text-[14px]"
                 role="alert"
             >
                 {{ form.errors.bio }}
             </p>
         </div>
 
-        <div class="profile-field profile-short-field">
+        <div class="profile-field profile-short-field grid gap-1.5 text-[14px]">
             <label for="edit-profile-grade">Climbing grade</label>
             <input
                 id="edit-profile-grade"
@@ -129,17 +129,17 @@ onBeforeUnmount(() => form.cancel());
             <p
                 v-if="form.errors.climbing_grade"
                 id="profile-grade-error"
-                class="profile-form-error"
+                class="text-error-ink text-[14px]"
                 role="alert"
             >
                 {{ form.errors.climbing_grade }}
             </p>
         </div>
 
-        <fieldset class="profile-field profile-month-field">
+        <fieldset class="profile-field profile-month-field grid gap-1.5 text-[14px]">
             <legend>Climbing since</legend>
             <div class="profile-month-controls">
-                <div class="profile-field">
+                <div class="profile-field grid gap-1.5 text-[14px]">
                     <label for="edit-profile-month">Month</label>
                     <select
                         id="edit-profile-month"
@@ -159,7 +159,7 @@ onBeforeUnmount(() => form.cancel());
                         >{{ month }}</option>
                     </select>
                 </div>
-                <div class="profile-field">
+                <div class="profile-field grid gap-1.5 text-[14px]">
                     <label for="edit-profile-year">Year</label>
                     <input
                         id="edit-profile-year"
@@ -180,7 +180,7 @@ onBeforeUnmount(() => form.cancel());
             <p
                 v-if="form.errors.climbing_since"
                 id="profile-since-error"
-                class="profile-form-error"
+                class="text-error-ink text-[14px]"
                 role="alert"
             >
                 {{ form.errors.climbing_since }}
@@ -194,7 +194,7 @@ onBeforeUnmount(() => form.cancel());
             >Clear date</button>
         </fieldset>
 
-        <fieldset class="profile-field profile-gym-field">
+        <fieldset class="profile-field profile-gym-field grid gap-1.5 text-[14px]">
             <legend>Climbs at</legend>
             <PostLocationPicker
                 v-model:gym-id="form.main_gym_id"
@@ -204,13 +204,13 @@ onBeforeUnmount(() => form.cancel());
                 postcode-search
                 @update:gym-id="form.clearErrors('main_gym_id')"
             />
-            <p v-if="form.errors.main_gym_id" class="profile-form-error" role="alert">
+            <p v-if="form.errors.main_gym_id" class="text-error-ink text-[14px]" role="alert">
                 {{ form.errors.main_gym_id }}
             </p>
         </fieldset>
 
-        <p v-if="error" class="profile-form-error" role="alert">{{ error }}</p>
-        <div class="profile-form-actions">
+        <p v-if="error" class="text-error-ink text-[14px]" role="alert">{{ error }}</p>
+        <div class="profile-form-actions flex flex-wrap [justify-content:end] gap-2">
             <button
                 type="button"
                 :disabled="form.processing"
@@ -231,19 +231,11 @@ onBeforeUnmount(() => form.cancel());
 </template>
 
 <style scoped>
-.profile-details-editor {
-    display: grid;
-    gap: 12px;
-    padding: 16px;
-    border: 1px solid var(--rule);
-    border-radius: 8px;
-    background: var(--chalk);
-}
+@reference "../../css/app.css";
 
-.profile-field {
-    display: grid;
-    gap: 6px;
-    font-size: 14px;
+.profile-details-editor {
+    @apply grid gap-3 p-4 border border-rule;
+    @apply rounded-lg bg-chalk;
 }
 
 .profile-field :is(label, legend) {
@@ -267,17 +259,11 @@ onBeforeUnmount(() => form.cancel());
 }
 
 .profile-month-controls label {
-    color: var(--pencil);
-    font-weight: 400;
+    @apply text-pencil font-normal;
 }
 
 .profile-field :is(textarea, input, select) {
-    width: 100%;
-    min-height: 44px;
-    padding: 8px 12px;
-    border: 1px solid var(--control-border);
-    border-radius: 6px;
-    background: var(--control-fill);
+    @apply w-full min-h-11 py-2 px-3 form-control;
 }
 
 .profile-field textarea {
@@ -288,18 +274,8 @@ onBeforeUnmount(() => form.cancel());
     border-color: var(--error-ink);
 }
 
-.profile-form-error {
-    color: var(--error-ink);
-    font-size: 14px;
-}
-
 .clear-profile-date {
-    justify-self: start;
-    min-height: 44px;
-    border-radius: 4px;
-    color: var(--route-ink);
-    font-weight: 600;
-    cursor: pointer;
+    @apply justify-self-start min-h-11 rounded-sm text-route-ink font-semibold cursor-pointer;
 }
 
 .clear-profile-date:enabled:hover {
@@ -307,24 +283,11 @@ onBeforeUnmount(() => form.cancel());
 }
 
 .clear-profile-date:disabled {
-    opacity: 0.65;
-    cursor: default;
-}
-
-.profile-form-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: end;
-    gap: 8px;
+    @apply opacity-65 cursor-default;
 }
 
 .profile-form-actions button {
-    min-height: 44px;
-    padding-inline: 12px;
-    border-radius: 6px;
-    color: var(--route-ink);
-    font-size: 14px;
-    font-weight: 600;
+    @apply min-h-11 px-3 rounded-md text-route-ink text-[14px] font-semibold;
 }
 
 .profile-form-actions button:enabled {
@@ -336,8 +299,7 @@ onBeforeUnmount(() => form.cancel());
 }
 
 .profile-form-actions .save-profile {
-    background: var(--route-tape);
-    color: var(--route-tape-ink);
+    @apply bg-route-tape text-route-tape-ink;
 }
 
 .profile-form-actions .save-profile:hover:enabled {

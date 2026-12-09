@@ -166,7 +166,7 @@ onBeforeUnmount(() => {
                 <span aria-hidden="true">+</span>
             </button>
         </div>
-        <div class="profile-heading">
+        <div class="profile-heading min-w-0 self-center">
             <h1 id="member-name">{{ name }}</h1>
 
             <form
@@ -183,7 +183,7 @@ onBeforeUnmount(() => {
                     hidden
                     @change="selectPhoto"
                 />
-                <div v-if="previewUrl" class="photo-actions">
+                <div v-if="previewUrl" class="photo-actions flex flex-wrap items-center gap-y-1 gap-x-3 mt-1">
                     <button
                         type="button"
                         :disabled="busy"
@@ -205,14 +205,14 @@ onBeforeUnmount(() => {
                 </p>
                 <p
                     v-if="form.errors.avatar || error"
-                    class="photo-error"
+                    class="text-error-ink text-[14px]"
                     role="alert"
                 >
                     {{ form.errors.avatar || error }}
                 </p>
                 <p
                     v-if="preparing || status"
-                    class="photo-status"
+                    class="text-pencil text-[13px]"
                     role="status"
                 >
                     {{ preparing ? "Preparing photo…" : status }}
@@ -223,26 +223,17 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+@reference "../../css/app.css";
+
 .profile-identity {
     display: flex;
     flex: 1 1 auto;
-    min-width: 0;
-    max-width: 100%;
-    align-items: flex-start;
-    gap: 16px;
-}
-
-.profile-heading {
-    min-width: 0;
-    align-self: center;
+    @apply min-w-0 max-w-full items-start gap-4;
 }
 
 .profile-heading h1 {
     font-size: clamp(1.5rem, 4vw, 2.375rem);
-    font-weight: 600;
-    letter-spacing: -0.045em;
-    line-height: 1.1;
-    overflow-wrap: anywhere;
+    @apply font-semibold tracking-[-0.045em] leading-[1.1] wrap-anywhere;
 }
 
 .avatar-slot {
@@ -253,46 +244,24 @@ onBeforeUnmount(() => {
 }
 
 .profile-avatar {
-    display: grid;
-    aspect-ratio: 1;
-    place-items: center;
-    overflow: hidden;
-    border-radius: 12px;
-    background: var(--plywood);
-    color: var(--weathered-ink);
-    font-size: 24px;
-    font-weight: 600;
+    @apply grid aspect-square place-items-center overflow-hidden rounded-xl bg-plywood text-weathered-ink text-[24px] font-semibold;
 }
 
 .profile-avatar img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+    @apply size-full object-cover;
 }
 
 .choose-photo {
     position: absolute;
     inset-inline-end: -12px;
     inset-block-end: -12px;
-    display: grid;
-    width: 44px;
-    height: 44px;
-    place-items: center;
-    border-radius: 50%;
+    @apply grid size-11 place-items-center rounded-[50%];
 }
 
 .choose-photo span {
-    display: grid;
-    width: 28px;
-    height: 28px;
-    place-items: center;
+    @apply grid size-7 place-items-center;
     border: 2px solid var(--paper);
-    border-radius: 50%;
-    background: var(--route-tape);
-    color: var(--route-tape-ink);
-    font-size: 20px;
-    font-weight: 600;
-    line-height: 1;
+    @apply rounded-[50%] bg-route-tape text-route-tape-ink text-[20px] font-semibold leading-none;
 }
 
 .choose-photo:enabled {
@@ -311,20 +280,8 @@ onBeforeUnmount(() => {
     opacity: 0.65;
 }
 
-.photo-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 12px;
-    margin-top: 4px;
-}
-
 .photo-actions button {
-    min-height: 44px;
-    border-radius: 6px;
-    color: var(--route-ink);
-    font-size: 14px;
-    font-weight: 600;
+    @apply min-h-11 rounded-md text-route-ink text-[14px] font-semibold;
 }
 
 .photo-actions button:enabled {
@@ -340,9 +297,7 @@ onBeforeUnmount(() => {
 }
 
 .photo-actions .save-photo {
-    padding-inline: 10px;
-    background: var(--route-tape);
-    color: var(--route-tape-ink);
+    @apply px-2.5 bg-route-tape text-route-tape-ink;
 }
 
 .photo-actions .save-photo:hover:enabled {
@@ -352,15 +307,5 @@ onBeforeUnmount(() => {
         var(--route-tape) 90%,
         var(--route-tape-ink)
     );
-}
-
-.photo-error {
-    color: var(--error-ink);
-    font-size: 14px;
-}
-
-.photo-status {
-    color: var(--pencil);
-    font-size: 13px;
 }
 </style>

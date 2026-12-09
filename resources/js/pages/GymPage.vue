@@ -114,7 +114,7 @@ onBeforeUnmount(() => followRequest.cancel());
     <AppHeader />
 
     <main
-        class="page-width gym-page"
+        class="page-width max-w-[720px] page-spacing"
         :class="{ 'gym-layout-page': section === 'layout' }"
     >
         <header class="gym-header">
@@ -156,7 +156,7 @@ onBeforeUnmount(() => followRequest.cancel());
                     </button>
                 </div>
             </div>
-            <p v-if="gym.city || gym.postcode" class="gym-city">
+            <p v-if="gym.city || gym.postcode" class="mt-3 text-weathered-ink font-semibold">
                 {{ [gym.city, gym.postcode].filter(Boolean).join(" · ") }}
             </p>
             <p
@@ -165,7 +165,7 @@ onBeforeUnmount(() => followRequest.cancel());
             >
                 {{ gym.address }}
             </p>
-            <div class="gym-links">
+            <div class="gym-links mt-1">
                 <a
                     v-if="website"
                     :href="website"
@@ -176,7 +176,7 @@ onBeforeUnmount(() => followRequest.cancel());
                 >
                 <button
                     type="button"
-                    class="gym-followers"
+                    class="gym-followers px-2 rounded-md tabular-nums"
                     aria-haspopup="dialog"
                     :disabled="followRequest.processing"
                     @click="showingFollowers = true"
@@ -185,10 +185,10 @@ onBeforeUnmount(() => followRequest.cancel());
                     {{ followerCount === 1 ? "follower" : "followers" }}
                 </button>
             </div>
-            <p v-if="followError" class="gym-follow-error" role="alert">
+            <p v-if="followError" class="text-error-ink text-[14px]" role="alert">
                 {{ followError }}
             </p>
-            <p v-if="editStatus" class="gym-status" role="status">
+            <p v-if="editStatus" class="text-pencil text-[14px]" role="status">
                 {{ editStatus }}
             </p>
         </header>
@@ -282,26 +282,26 @@ onBeforeUnmount(() => followRequest.cancel());
             aria-labelledby="gym-leaderboard-heading"
         >
             <h2 id="gym-leaderboard-heading">Top climbers this month</h2>
-            <p class="leaderboard-meta">
+            <p class="text-pencil text-[14px]">
                 {{ leaderboard.month }} · Unique sends
             </p>
 
             <ol
                 v-if="leaderboard.leaders.length"
-                class="leaderboard-list"
+                class="leaderboard-list w-full my-1"
                 role="list"
             >
                 <li
                     v-for="(climber, index) in leaderboard.leaders"
                     :key="climber.id"
                 >
-                    <span class="leaderboard-rank">{{ index + 1 }}</span>
+                    <span class="grid place-items-center min-w-7 min-h-7 rounded-md bg-plywood text-[14px] font-semibold tabular-nums">{{ index + 1 }}</span>
                     <Link
                         :href="`/members/${climber.id}`"
-                        class="profile-link leaderboard-name"
+                        class="profile-link flex items-center justify-self-start min-w-0 min-h-11 wrap-anywhere"
                         >{{ climber.name }}</Link
                     >
-                    <span class="leaderboard-total">
+                    <span class="text-pencil text-[14px] tabular-nums">
                         {{ countFormat.format(climber.climbs_completed) }}
                         {{
                             Number(climber.climbs_completed) === 1
@@ -311,7 +311,7 @@ onBeforeUnmount(() => followRequest.cancel());
                     </span>
                 </li>
             </ol>
-            <p v-else class="leaderboard-meta">
+            <p v-else class="text-pencil text-[14px]">
                 No climbers have shared a send here this month.
             </p>
 
@@ -326,10 +326,7 @@ onBeforeUnmount(() => followRequest.cancel());
 </template>
 
 <style scoped>
-.gym-page {
-    max-width: 720px;
-    padding-block: clamp(24px, 5vw, 48px) 64px;
-}
+@reference "../../css/app.css";
 
 .gym-layout-page {
     max-width: 1000px;
@@ -338,30 +335,22 @@ onBeforeUnmount(() => followRequest.cancel());
 .gym-header {
     padding: clamp(20px, 4vw, 32px);
     border: 1px solid var(--rule);
-    border-radius: 12px;
-    background: var(--paper);
-    overflow-wrap: anywhere;
+    @apply rounded-xl bg-paper wrap-anywhere;
 }
 
 .gym-header h1 {
     font-size: clamp(1.5rem, 4vw, 2.375rem);
-    font-weight: 600;
-    letter-spacing: -0.045em;
-    line-height: 1.1;
+    @apply font-semibold tracking-[-0.045em] leading-[1.1];
 }
 
 .gym-heading,
 .gym-actions,
 .gym-links {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 12px;
+    @apply flex flex-wrap items-center gap-y-1 gap-x-3;
 }
 
 .gym-heading {
-    justify-content: space-between;
-    gap: 4px 16px;
+    @apply justify-between gap-y-1 gap-x-4;
 }
 
 .gym-actions button.gym-link,
@@ -370,50 +359,24 @@ onBeforeUnmount(() => followRequest.cancel());
 }
 
 .gym-edit {
-    display: grid;
-    gap: 16px;
-    margin-top: 16px;
+    @apply grid gap-4 mt-4;
     padding: clamp(20px, 4vw, 32px);
     border: 1px solid var(--rule);
-    border-radius: 12px;
-    background: var(--paper);
-}
-
-.gym-city {
-    margin-top: 12px;
-    color: var(--weathered-ink);
-    font-weight: 600;
+    @apply rounded-xl bg-paper;
 }
 
 .gym-address {
-    margin-top: 4px;
-    color: var(--pencil);
-    font-size: 14px;
+    @apply mt-1 text-pencil text-[14px];
     white-space: pre-line;
-}
-
-.gym-links {
-    margin-top: 4px;
 }
 
 .gym-link,
 .gym-followers {
-    display: inline-flex;
-    min-height: 44px;
-    align-items: center;
-    color: var(--route-ink);
-    font-size: 14px;
-    font-weight: 600;
+    @apply inline-flex min-h-11 items-center text-route-ink text-[14px] font-semibold;
 }
 
 .gym-link:hover {
     color: var(--graphite);
-}
-
-.gym-followers {
-    padding-inline: 8px;
-    border-radius: 6px;
-    font-variant-numeric: tabular-nums;
 }
 
 .gym-followers:hover:enabled {
@@ -424,27 +387,14 @@ onBeforeUnmount(() => followRequest.cancel());
     opacity: 0.65;
 }
 
-.gym-follow-error {
-    color: var(--error-ink);
-    font-size: 14px;
-}
-
 .gym-sections {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 16px;
-    border-bottom: 1px solid var(--rule);
+    @apply flex flex-wrap gap-2 mt-4 border-b border-b-rule;
 }
 
 .gym-sections button {
-    min-height: 44px;
-    padding-inline: 12px;
+    @apply min-h-11 px-3;
     border-bottom: 2px solid transparent;
-    color: var(--pencil);
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
+    @apply text-pencil text-[14px] font-semibold cursor-pointer;
 }
 
 .gym-sections button:hover,
@@ -457,80 +407,27 @@ onBeforeUnmount(() => followRequest.cancel());
 }
 
 .gym-edit h2 {
-    justify-self: start;
-    font-size: 22px;
-    font-weight: 600;
-    letter-spacing: -0.035em;
+    @apply justify-self-start text-[22px] font-semibold tracking-[-0.035em];
 }
 
 .gym-leaderboard {
-    display: grid;
-    justify-items: start;
-    gap: 8px;
-    margin-top: 16px;
+    @apply grid justify-items-start gap-2 mt-4;
     padding: clamp(16px, 4vw, 24px);
     border: 1px solid var(--rule);
-    border-radius: 12px;
-    background: var(--paper);
+    @apply rounded-xl bg-paper;
 }
 
 .gym-leaderboard h2 {
-    font-size: 22px;
-    font-weight: 600;
-    letter-spacing: -0.035em;
-}
-
-.leaderboard-meta,
-.leaderboard-total {
-    color: var(--pencil);
-    font-size: 14px;
-}
-
-.leaderboard-list {
-    width: 100%;
-    margin-block: 4px;
+    @apply text-[22px] font-semibold tracking-[-0.035em];
 }
 
 .leaderboard-list li {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 12px;
-    min-height: 48px;
-    border-top: 1px solid var(--rule);
+    @apply items-center gap-3 min-h-12 border-t border-t-rule;
 }
 
 .leaderboard-list li:last-child {
     border-bottom: 1px solid var(--rule);
-}
-
-.leaderboard-name {
-    display: flex;
-    align-items: center;
-    justify-self: start;
-    min-width: 0;
-    min-height: 44px;
-    overflow-wrap: anywhere;
-}
-
-.leaderboard-rank {
-    display: grid;
-    place-items: center;
-    min-width: 28px;
-    min-height: 28px;
-    border-radius: 6px;
-    background: var(--plywood);
-    font-size: 14px;
-    font-weight: 600;
-}
-
-.leaderboard-rank,
-.leaderboard-total {
-    font-variant-numeric: tabular-nums;
-}
-
-.gym-status {
-    color: var(--pencil);
-    font-size: 14px;
 }
 </style>

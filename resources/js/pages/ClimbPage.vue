@@ -62,14 +62,14 @@ function betaPublished(_post, logged) {
     <Head :title="`${title} at ${climb.gym.name}`" />
     <AppHeader />
 
-    <main class="page-width climb-page">
+    <main class="page-width climb-page max-w-[720px] page-spacing">
         <Link :href="`/gyms/${climb.gym.id}`" class="climb-back"
             >Back to {{ climb.gym.name }}</Link
         >
 
         <header class="climb-header">
             <h1>{{ title }}</h1>
-            <p class="climb-meta">
+            <p class="climb-meta text-pencil text-[14px]">
                 {{
                     [
                         climb.grade_system,
@@ -115,7 +115,7 @@ function betaPublished(_post, logged) {
             </div>
         </header>
 
-        <p v-if="savedAction" class="climb-status" role="status">
+        <p v-if="savedAction" class="text-pencil text-[14px] mt-4" role="status">
             {{ savedMessages[savedAction] }}
             <Link
                 v-if="savedAction !== 'beta'"
@@ -127,13 +127,13 @@ function betaPublished(_post, logged) {
 
         <section
             v-if="activeForm === 'log'"
-            class="climb-log-panel"
+            class="climb-log-panel mt-4 grid gap-3"
             aria-labelledby="climb-log-heading"
         >
             <h2 id="climb-log-heading" ref="logHeading" tabindex="-1">
                 Log this climb
             </h2>
-            <p class="climb-meta">Only you can see this entry.</p>
+            <p class="climb-meta text-pencil text-[14px]">Only you can see this entry.</p>
             <ClimbLogForm
                 :fixed-climb="climb"
                 :today="today"
@@ -144,7 +144,7 @@ function betaPublished(_post, logged) {
 
         <section
             v-if="activeForm === 'beta'"
-            class="climb-beta-panel"
+            class="mt-4 grid gap-3"
             aria-labelledby="climb-beta-heading"
         >
             <h2 id="climb-beta-heading">Post beta</h2>
@@ -167,64 +167,34 @@ function betaPublished(_post, logged) {
 </template>
 
 <style scoped>
-.climb-page {
-    max-width: 720px;
-    padding-block: clamp(24px, 5vw, 48px) 64px;
-}
+@reference "../../css/app.css";
 
 .climb-back {
-    display: inline-flex;
-    min-height: 44px;
-    align-items: center;
-    margin-bottom: 8px;
-    color: var(--route-ink);
-    font-size: 14px;
-    font-weight: 600;
-    overflow-wrap: anywhere;
+    @apply inline-flex min-h-11 items-center mb-2 text-route-ink text-[14px] font-semibold wrap-anywhere;
 }
 
 .climb-header,
 .climb-log-panel {
     padding: clamp(20px, 4vw, 32px);
     border: 1px solid var(--rule);
-    border-radius: 12px;
-    background: var(--paper);
-    overflow-wrap: anywhere;
+    @apply rounded-xl bg-paper wrap-anywhere;
 }
 
 .climb-header h1 {
     font-size: clamp(1.5rem, 4vw, 2.375rem);
-    font-weight: 600;
-    line-height: 1.1;
-    letter-spacing: -0.045em;
+    @apply font-semibold leading-[1.1] tracking-[-0.045em];
 }
 
 .climb-header .climb-meta {
     margin-top: 8px;
 }
 
-.climb-meta,
-.climb-status {
-    color: var(--pencil);
-    font-size: 14px;
-}
-
 .climb-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 12px;
-    margin-top: 16px;
+    @apply flex flex-wrap gap-y-2 gap-x-3 mt-4;
 }
 
 .climb-actions :is(button, a) {
-    display: inline-flex;
-    min-height: 44px;
-    align-items: center;
-    padding-inline: 12px;
-    border-radius: 6px;
-    color: var(--route-ink);
-    font-size: 14px;
-    font-weight: 600;
+    @apply inline-flex min-h-11 items-center px-3 rounded-md text-route-ink text-[14px] font-semibold;
 }
 
 .climb-actions button {
@@ -232,8 +202,7 @@ function betaPublished(_post, logged) {
 }
 
 .climb-actions button:enabled:hover {
-    background: var(--plywood);
-    cursor: pointer;
+    @apply bg-plywood cursor-pointer;
 }
 
 .climb-actions button:disabled {
@@ -241,9 +210,7 @@ function betaPublished(_post, logged) {
 }
 
 .climb-actions .climb-primary {
-    border-color: transparent;
-    background: var(--route-tape);
-    color: var(--route-tape-ink);
+    @apply border-transparent bg-route-tape text-route-tape-ink;
 }
 
 .climb-actions .climb-primary:enabled:hover {
@@ -263,21 +230,7 @@ function betaPublished(_post, logged) {
     color: var(--graphite);
 }
 
-.climb-status,
-.climb-log-panel,
-.climb-beta-panel {
-    margin-top: 16px;
-}
-
-.climb-log-panel,
-.climb-beta-panel {
-    display: grid;
-    gap: 12px;
-}
-
 .climb-page h2 {
-    font-size: 22px;
-    font-weight: 600;
-    letter-spacing: -0.035em;
+    @apply text-[22px] font-semibold tracking-[-0.035em];
 }
 </style>

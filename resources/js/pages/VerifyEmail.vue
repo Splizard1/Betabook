@@ -31,7 +31,7 @@ function resend() {
 
 <template>
     <AuthPanel title="Check your email">
-        <p class="verification-copy">
+        <p class="verification-copy text-weathered-ink leading-[1.5] wrap-anywhere text-pretty">
             Open the verification link sent to
             <strong>{{ email }}</strong> to get started on Betabook.
         </p>
@@ -54,7 +54,7 @@ function resend() {
             </p>
             <p
                 v-else-if="page.flash?.verificationStatus === 'link-sent'"
-                class="verification-copy"
+                class="verification-copy text-weathered-ink leading-[1.5] wrap-anywhere text-pretty"
                 role="status"
             >
                 A new verification link is on its way.
@@ -66,13 +66,6 @@ function resend() {
 </template>
 
 <style scoped>
-.verification-copy {
-    color: var(--weathered-ink);
-    line-height: 1.5;
-    overflow-wrap: anywhere;
-    text-wrap: pretty;
-}
-
 .verification-copy + .auth-form {
     margin-top: 16px;
 }

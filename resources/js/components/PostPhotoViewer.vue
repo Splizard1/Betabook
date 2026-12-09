@@ -43,8 +43,8 @@ onBeforeUnmount(() => {
     >
         <div>
             <header class="photo-controls">
-                <p v-if="photos.length > 1" class="photo-count" role="status">{{ index + 1 }} of {{ photos.length }}</p>
-                <button type="button" class="photo-close" autofocus @click="close">Close</button>
+                <p v-if="photos.length > 1" class="text-pencil text-[14px]" role="status">{{ index + 1 }} of {{ photos.length }}</p>
+                <button type="button" class="ml-auto" autofocus @click="close">Close</button>
             </header>
 
             <div class="photo-stage">
@@ -67,6 +67,8 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+@reference "../../css/app.css";
+
 :global(html:has(.photo-viewer[open])) {
     overflow: hidden;
 }
@@ -74,14 +76,8 @@ onBeforeUnmount(() => {
 .photo-viewer {
     width: min(100% - 24px, 1100px);
     max-height: calc(100dvh - 24px);
-    margin: auto;
-    padding: 0;
-    overflow: auto;
-    overscroll-behavior: contain;
-    border: 1px solid var(--rule);
-    border-radius: 12px;
-    background: var(--paper);
-    color: var(--graphite);
+    @apply m-auto p-0 overflow-auto overscroll-contain border border-rule;
+    @apply rounded-xl bg-paper text-graphite;
 }
 
 .photo-viewer::backdrop {
@@ -89,34 +85,15 @@ onBeforeUnmount(() => {
 }
 
 .photo-controls {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 4px 12px;
-}
-
-.photo-count {
-    color: var(--pencil);
-    font-size: 14px;
-}
-
-.photo-close {
-    margin-left: auto;
+    @apply flex items-center justify-between gap-2 py-1 px-3;
 }
 
 .photo-controls button {
-    min-height: 44px;
-    padding-inline: 12px;
-    border-radius: 6px;
-    color: var(--route-ink);
-    font-size: 14px;
-    font-weight: 600;
+    @apply min-h-11 px-3 rounded-md text-route-ink text-[14px] font-semibold;
 }
 
 .photo-controls button:enabled:hover {
-    background: var(--plywood);
-    cursor: pointer;
+    @apply bg-plywood cursor-pointer;
 }
 
 .photo-controls button:disabled {
@@ -132,8 +109,7 @@ onBeforeUnmount(() => {
 }
 
 .photo-stage img {
-    display: block;
-    max-width: 100%;
+    @apply block max-w-full;
     max-height: calc(100dvh - 132px);
     object-fit: contain;
 }

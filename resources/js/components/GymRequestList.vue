@@ -83,14 +83,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="gym-request-list">
+    <div class="gym-request-list grid gap-3">
         <p v-if="status" class="request-note" role="status">{{ status }}</p>
 
-        <ul v-if="result?.data.length" class="request-items">
+        <ul v-if="result?.data.length" class="grid gap-3">
             <li v-for="item in result.data" :key="item.id" class="request-card">
-                <header class="request-heading">
+                <header class="request-heading flex flex-wrap items-center gap-y-2 gap-x-4 justify-between">
                     <h3>{{ item.gym?.name ?? item.gym_details?.name ?? 'Gym request' }}</h3>
-                    <span class="request-status">{{ statusLabels[item.status] }}</span>
+                    <span class="py-0.5 px-2 rounded-sm bg-plywood text-weathered-ink text-[13px]">{{ statusLabels[item.status] }}</span>
                 </header>
                 <p v-if="item.gym_details" class="request-note">
                     {{ [item.gym_details.address, item.gym_details.city, item.gym_details.postcode].filter(Boolean).join(', ') }}
@@ -103,12 +103,12 @@ onBeforeUnmount(() => {
                     rel="noopener noreferrer"
                 >Gym website</a>
                 <p v-if="reviewing && item.requester" class="request-note">Requested by {{ item.requester.name }}</p>
-                <p v-if="reviewing && item.reason" class="request-message">{{ item.reason }}</p>
-                <p v-if="item.review_note" class="request-message">{{ item.review_note }}</p>
+                <p v-if="reviewing && item.reason" class="text-weathered-ink text-[14px] whitespace-pre-wrap">{{ item.reason }}</p>
+                <p v-if="item.review_note" class="text-weathered-ink text-[14px] whitespace-pre-wrap">{{ item.review_note }}</p>
                 <Link v-if="item.status === 'approved' && item.gym" :href="`/gyms/${item.gym.id}`" class="request-link">Open gym page</Link>
 
                 <template v-if="reviewing && item.status === 'pending'">
-                    <form v-if="selectedId === item.id" class="decision-form" @submit.prevent="reviewRequest(item)">
+                    <form v-if="selectedId === item.id" class="decision-form grid gap-2 mt-2 text-[14px]" @submit.prevent="reviewRequest(item)">
                         <label :for="`review-note-${item.id}`">Review note (optional)</label>
                         <textarea
                             :id="`review-note-${item.id}`"
@@ -119,15 +119,15 @@ onBeforeUnmount(() => {
                             :aria-invalid="Boolean(decisionForm.errors.review_note)"
                             @input="decisionForm.clearErrors('review_note')"
                         ></textarea>
-                        <p v-if="decisionError || decisionForm.errors.review_note" class="request-error" role="alert">{{ decisionError || decisionForm.errors.review_note }}</p>
-                        <div class="request-actions">
+                        <p v-if="decisionError || decisionForm.errors.review_note" class="text-error-ink text-[14px]" role="alert">{{ decisionError || decisionForm.errors.review_note }}</p>
+                        <div class="flex flex-wrap items-center gap-y-2 gap-x-4">
                             <button type="submit" class="confirm-review" :disabled="decisionForm.processing">
                                 {{ decisionForm.processing ? 'Saving…' : decisionForm.status === 'approved' ? 'Approve request' : 'Decline request' }}
                             </button>
                             <button type="button" :disabled="decisionForm.processing" @click="selectedId = null">Cancel</button>
                         </div>
                     </form>
-                    <div v-else class="request-actions">
+                    <div v-else class="flex flex-wrap items-center gap-y-2 gap-x-4">
                         <button type="button" :disabled="decisionForm.processing" @click="chooseDecision(item, 'approved')">Approve</button>
                         <button type="button" :disabled="decisionForm.processing" @click="chooseDecision(item, 'rejected')">Decline</button>
                     </div>
@@ -135,14 +135,14 @@ onBeforeUnmount(() => {
             </li>
         </ul>
 
-        <div v-if="error" class="request-actions">
-            <p class="request-error" role="alert">{{ error }}</p>
+        <div v-if="error" class="flex flex-wrap items-center gap-y-2 gap-x-4">
+            <p class="text-error-ink text-[14px]" role="alert">{{ error }}</p>
             <button type="button" @click="loadRequests(requestedPage)">Try again</button>
         </div>
         <p v-else-if="!result || request.processing" class="request-note" role="status">Loading requests…</p>
         <p v-else-if="!result.data.length" class="request-note">{{ reviewing ? 'No gym requests are waiting for review.' : 'You haven’t requested a gym yet.' }}</p>
 
-        <nav v-if="result?.last_page > 1" class="request-pagination" aria-label="Gym request pages">
+        <nav v-if="result?.last_page > 1" class="request-pagination flex flex-wrap items-center gap-y-2 gap-x-4 justify-between" aria-label="Gym request pages">
             <button type="button" :disabled="request.processing || decisionForm.processing || result.current_page === 1" @click="loadRequests(result.current_page - 1)">Previous</button>
             <span>{{ result.current_page }} of {{ result.last_page }}</span>
             <button type="button" :disabled="request.processing || decisionForm.processing || result.current_page === result.last_page" @click="loadRequests(result.current_page + 1)">Next</button>
@@ -151,107 +151,44 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.gym-request-list,
-.request-items {
-    display: grid;
-    gap: 12px;
-}
+@reference "../../css/app.css";
 
 .request-card {
-    display: grid;
-    gap: 4px;
-    padding: 16px;
-    border: 1px solid var(--rule);
-    border-radius: 12px;
-    background: var(--paper);
-    overflow-wrap: anywhere;
-}
-
-.request-heading,
-.request-actions,
-.request-pagination {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 16px;
-}
-
-.request-heading,
-.request-pagination {
-    justify-content: space-between;
+    @apply grid gap-1 p-4 border border-rule;
+    @apply rounded-xl bg-paper wrap-anywhere;
 }
 
 .request-heading h3 {
     font-weight: 600;
 }
 
-.request-status {
-    padding: 2px 8px;
-    border-radius: 4px;
-    background: var(--plywood);
-    color: var(--weathered-ink);
-    font-size: 13px;
-}
-
 .request-note,
 .request-pagination span {
-    color: var(--pencil);
-    font-size: 14px;
-}
-
-.request-message {
-    color: var(--weathered-ink);
-    font-size: 14px;
-    white-space: pre-wrap;
+    @apply text-pencil text-[14px];
 }
 
 .request-link {
-    display: inline-flex;
-    min-height: 44px;
-    align-items: center;
-    justify-self: start;
-    color: var(--route-ink);
-    font-size: 14px;
-    font-weight: 600;
+    @apply inline-flex min-h-11 items-center justify-self-start text-route-ink text-[14px] font-semibold;
 }
 
 .request-link:hover {
     color: var(--graphite);
 }
 
-.decision-form {
-    display: grid;
-    gap: 8px;
-    margin-top: 8px;
-    font-size: 14px;
-}
-
 .decision-form textarea {
-    width: 100%;
-    padding: 8px 12px;
-    border: 1px solid var(--control-border);
-    border-radius: 6px;
-    background: var(--control-fill);
-    resize: vertical;
+    @apply w-full py-2 px-3 form-control resize-y;
 }
 
 .gym-request-list button {
-    min-height: 44px;
-    padding-inline: 12px;
-    border-radius: 6px;
-    color: var(--route-ink);
-    font-size: 14px;
-    font-weight: 600;
+    @apply min-h-11 px-3 rounded-md text-route-ink text-[14px] font-semibold;
 }
 
 .gym-request-list button:enabled:hover {
-    background: var(--plywood);
-    cursor: pointer;
+    @apply bg-plywood cursor-pointer;
 }
 
 .gym-request-list .confirm-review {
-    background: var(--route-tape);
-    color: var(--route-tape-ink);
+    @apply bg-route-tape text-route-tape-ink;
 }
 
 .gym-request-list .confirm-review:enabled:hover {
@@ -260,10 +197,5 @@ onBeforeUnmount(() => {
 
 .gym-request-list button:disabled {
     opacity: 0.65;
-}
-
-.request-error {
-    color: var(--error-ink);
-    font-size: 14px;
 }
 </style>

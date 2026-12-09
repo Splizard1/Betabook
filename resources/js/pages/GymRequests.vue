@@ -32,7 +32,7 @@ async function requestSubmitted() {
     <Head title="Gym requests" />
     <AppHeader />
 
-    <main class="page-width gym-requests-page">
+    <main class="page-width gym-requests-page max-w-[720px] page-spacing">
         <Link href="/gyms" class="gym-requests-back">Back to gyms</Link>
         <h1>Gym requests</h1>
 
@@ -57,18 +57,10 @@ async function requestSubmitted() {
 </template>
 
 <style scoped>
-.gym-requests-page {
-    max-width: 720px;
-    padding-block: clamp(24px, 5vw, 48px) 64px;
-}
+@reference "../../css/app.css";
 
 .gym-requests-back {
-    display: inline-flex;
-    min-height: 44px;
-    align-items: center;
-    color: var(--route-ink);
-    font-size: 14px;
-    font-weight: 600;
+    @apply inline-flex min-h-11 items-center text-route-ink text-[14px] font-semibold;
 }
 
 .gym-requests-back:hover {
@@ -78,27 +70,17 @@ async function requestSubmitted() {
 .gym-requests-page h1 {
     margin-top: 4px;
     font-size: clamp(1.5rem, 4vw, 2.375rem);
-    font-weight: 600;
-    line-height: 1.1;
-    letter-spacing: -0.045em;
+    @apply font-semibold leading-[1.1] tracking-[-0.045em];
 }
 
 .gym-request-sections {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 8px;
-    margin-top: 16px;
-    border-bottom: 1px solid var(--rule);
+    @apply flex flex-wrap gap-y-1 gap-x-2 mt-4 border-b border-b-rule;
 }
 
 .gym-request-sections button {
-    min-height: 44px;
-    padding-inline: 8px;
+    @apply min-h-11 px-2;
     border-bottom: 2px solid transparent;
-    color: var(--pencil);
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
+    @apply text-pencil text-[14px] font-semibold cursor-pointer;
 }
 
 .gym-request-sections button:hover,
@@ -112,30 +94,22 @@ async function requestSubmitted() {
 
 .gym-request-form,
 .gym-requests-list {
-    display: grid;
-    gap: 12px;
-    margin-top: 16px;
+    @apply grid gap-3 mt-4;
 }
 
 .gym-request-form {
     padding: clamp(20px, 4vw, 32px);
     border: 1px solid var(--rule);
-    border-radius: 12px;
-    background: var(--paper);
+    @apply rounded-xl bg-paper;
 }
 
 .gym-requests-page h2 {
-    justify-self: start;
-    font-size: 22px;
-    font-weight: 600;
-    letter-spacing: -0.035em;
+    @apply justify-self-start text-[22px] font-semibold tracking-[-0.035em];
 }
 
 .gym-request-form > p,
 .gym-requests-list > p {
-    color: var(--pencil);
-    font-size: 14px;
-    line-height: 1.5;
+    @apply text-pencil text-[14px] leading-[1.5];
 }
 
 .gym-request-form form {

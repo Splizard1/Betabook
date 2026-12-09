@@ -86,7 +86,7 @@ onBeforeUnmount(() => form.cancel());
         <div
             v-for="field in fields"
             :key="field.key"
-            class="gym-field"
+            class="gym-field grid gap-1"
             :class="{ 'gym-field-wide': field.wide }"
         >
             <label :for="`${id}-${field.key}`">{{ field.label }}</label>
@@ -109,14 +109,14 @@ onBeforeUnmount(() => form.cancel());
             <p
                 v-if="form.errors[field.key]"
                 :id="`${id}-${field.key}-error`"
-                class="gym-form-error"
+                class="text-error-ink text-[14px]"
                 role="alert"
             >
                 {{ form.errors[field.key] }}
             </p>
         </div>
 
-        <div v-if="!gym" class="gym-field gym-field-wide">
+        <div v-if="!gym" class="gym-field gym-field-wide grid gap-1">
             <label :for="`${id}-reason`"
                 >Note for the reviewer <span>(optional)</span></label
             >
@@ -135,17 +135,17 @@ onBeforeUnmount(() => form.cancel());
             <p
                 v-if="form.errors.reason"
                 :id="`${id}-reason-error`"
-                class="gym-form-error"
+                class="text-error-ink text-[14px]"
                 role="alert"
             >
                 {{ form.errors.reason }}
             </p>
         </div>
 
-        <p v-if="error" class="gym-form-error gym-field-wide" role="alert">
+        <p v-if="error" class="gym-field-wide text-error-ink text-[14px]" role="alert">
             {{ error }}
         </p>
-        <div class="gym-form-actions gym-field-wide">
+        <div class="gym-form-actions gym-field-wide flex flex-wrap gap-2">
             <button
                 v-if="gym"
                 type="button"
@@ -175,15 +175,10 @@ onBeforeUnmount(() => form.cancel());
 </template>
 
 <style scoped>
-.gym-details-form {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-}
+@reference "../../css/app.css";
 
-.gym-field {
-    display: grid;
-    gap: 4px;
+.gym-details-form {
+    @apply grid grid-cols-2 gap-4;
 }
 
 .gym-field-wide {
@@ -191,56 +186,31 @@ onBeforeUnmount(() => form.cancel());
 }
 
 .gym-field label {
-    font-size: 14px;
-    font-weight: 600;
+    @apply text-[14px] font-semibold;
 }
 
 .gym-field label span {
-    color: var(--pencil);
-    font-weight: 400;
+    @apply text-pencil font-normal;
 }
 
 .gym-field :is(input, textarea) {
-    min-height: 44px;
-    width: 100%;
-    padding: 8px 12px;
-    border: 1px solid var(--control-border);
-    border-radius: 6px;
-    background: var(--control-fill);
+    @apply min-h-11 w-full py-2 px-3 form-control;
 }
 
 .gym-field textarea {
     resize: vertical;
 }
 
-.gym-form-error {
-    color: var(--error-ink);
-    font-size: 14px;
-}
-
-.gym-form-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
 .gym-form-actions button {
-    min-height: 44px;
-    padding-inline: 16px;
-    border-radius: 6px;
-    color: var(--route-ink);
-    font-size: 14px;
-    font-weight: 600;
+    @apply min-h-11 px-4 rounded-md text-route-ink text-[14px] font-semibold;
 }
 
 .gym-form-actions button:hover:enabled {
-    background: var(--plywood);
-    cursor: pointer;
+    @apply bg-plywood cursor-pointer;
 }
 
 .gym-form-actions .gym-save {
-    background: var(--route-tape);
-    color: var(--route-tape-ink);
+    @apply bg-route-tape text-route-tape-ink;
 }
 
 .gym-form-actions .gym-save:hover:enabled {

@@ -403,7 +403,7 @@ onBeforeUnmount(() => {
         <div class="dialog-content">
             <header class="dialog-header">
                 <h2 id="post-dialog-title">{{ editingPost ? "Edit post" : "Post" }}</h2>
-                <div class="dialog-actions">
+                <div class="flex flex-wrap items-center justify-end gap-2">
                     <button
                         v-if="canEditPost && !editingPost && !confirmingPostDelete"
                         ref="editPostTrigger"
@@ -445,10 +445,10 @@ onBeforeUnmount(() => {
                     This will remove the post, its comments and attachments. Are
                     you sure?
                 </p>
-                <p v-if="postDeleteError" class="dialog-error" role="alert">
+                <p v-if="postDeleteError" class="text-[14px] text-error-ink" role="alert">
                     {{ postDeleteError }}
                 </p>
-                <div class="comment-buttons">
+                <div class="flex flex-wrap items-center gap-y-1 gap-x-2 [justify-content:end]">
                     <button
                         ref="cancelPostDeleteButton"
                         type="button"
@@ -491,7 +491,7 @@ onBeforeUnmount(() => {
 
             <section v-show="!editingPost" class="comments" aria-labelledby="post-comments-title">
                 <h3 id="post-comments-title" tabindex="-1">Comments</h3>
-                <p v-if="focusedCommentMissing" class="comment-status" role="status">
+                <p v-if="focusedCommentMissing" class="text-[14px] text-weathered-ink" role="status">
                     This comment is no longer available.
                 </p>
 
@@ -515,7 +515,7 @@ onBeforeUnmount(() => {
                     <p
                         v-if="submitError"
                         id="comment-submit-error"
-                        class="dialog-error"
+                        class="text-[14px] text-error-ink"
                         role="alert"
                     >
                         {{ submitError }}
@@ -543,7 +543,7 @@ onBeforeUnmount(() => {
                     >Sign in to join the conversation</Link
                 >
 
-                <ul v-if="comments.size" class="comment-list">
+                <ul v-if="comments.size" class="comment-list grid gap-3 w-full">
                     <li
                         v-for="comment in orderedComments"
                         :id="`comment-${comment.id}`"
@@ -555,8 +555,8 @@ onBeforeUnmount(() => {
                         tabindex="-1"
                     >
                         <span v-if="comment.id === focusCommentId" class="sr-only">Highlighted comment</span>
-                        <div class="comment-header">
-                            <p class="comment-author">
+                        <div class="flex flex-wrap items-center gap-y-1 gap-x-2 justify-between">
+                            <p class="text-[14px] flex flex-wrap items-baseline gap-y-1 gap-x-2 font-semibold">
                                 <span v-if="comments.has(comment.parent_id)" class="sr-only">
                                     Reply to {{ comments.get(comment.parent_id).user?.name || "Climber" }} by
                                 </span>
@@ -569,7 +569,7 @@ onBeforeUnmount(() => {
                                 <span v-else>Climber</span>
                                 <span
                                     v-if="comment.edited_at"
-                                    class="comment-edited"
+                                    class="text-pencil text-[12px] font-normal"
                                     >Edited</span
                                 >
                             </p>
@@ -578,7 +578,7 @@ onBeforeUnmount(() => {
                                     canDelete(comment) &&
                                     action?.id !== comment.id
                                 "
-                                class="comment-tools"
+                                class="flex flex-wrap items-center gap-y-1 gap-x-2"
                             >
                                 <button
                                     v-if="canEdit(comment)"
@@ -602,13 +602,13 @@ onBeforeUnmount(() => {
                             </div>
                         </div>
 
-                        <p v-if="action?.id !== comment.id || action.mode !== 'edit'" class="comment-body">
+                        <p v-if="action?.id !== comment.id || action.mode !== 'edit'" class="comment-body mt-1 whitespace-pre-wrap">
                             {{ comment.body }}
                         </p>
 
                         <div
                             v-if="(user?.emailVerified || comment.likes_count > 0) && action?.id !== comment.id"
-                            class="comment-social"
+                            class="flex flex-wrap items-center gap-y-1 gap-x-2"
                         >
                             <button
                                 v-if="user?.emailVerified"
@@ -625,7 +625,7 @@ onBeforeUnmount(() => {
                                 <span aria-hidden="true">{{ comment.liked_by_me ? "♥" : "♡" }}</span>
                                 <span aria-hidden="true">{{ comment.likes_count }}</span>
                             </button>
-                            <span v-else class="comment-like-count">
+                            <span v-else class="mt-1.5 text-pencil text-[13px]">
                                 {{ comment.likes_count }} {{ comment.likes_count === 1 ? "like" : "likes" }}
                             </span>
                             <button
@@ -639,7 +639,7 @@ onBeforeUnmount(() => {
                                 Reply
                             </button>
                         </div>
-                        <p v-if="commentLikeErrors.has(comment.id)" class="dialog-error" role="alert">
+                        <p v-if="commentLikeErrors.has(comment.id)" class="text-[14px] text-error-ink" role="alert">
                             {{ commentLikeErrors.get(comment.id) }}
                         </p>
 
@@ -648,7 +648,7 @@ onBeforeUnmount(() => {
                                 action?.id === comment.id &&
                                 (action.mode === 'edit' || replying)
                             "
-                            class="comment-composer comment-inline-form"
+                            class="comment-composer mt-3"
                             @submit.prevent="replying ? postComment(comment.id) : saveEdit()"
                         >
                             <label for="comment-action-draft">
@@ -670,12 +670,12 @@ onBeforeUnmount(() => {
                             <p
                                 v-if="actionError"
                                 id="comment-action-error"
-                                class="dialog-error"
+                                class="text-[14px] text-error-ink"
                                 role="alert"
                             >
                                 {{ actionError }}
                             </p>
-                            <div class="comment-buttons">
+                            <div class="flex flex-wrap items-center gap-y-1 gap-x-2 [justify-content:end]">
                                 <button
                                     type="button"
                                     class="comment-action"
@@ -710,7 +710,7 @@ onBeforeUnmount(() => {
                                 action?.id === comment.id &&
                                 action.mode === 'delete'
                             "
-                            class="comment-confirm"
+                            class="mt-3 grid gap-2 pt-2 border-t border-t-rule text-[14px]"
                             role="group"
                             aria-labelledby="comment-delete-title"
                         >
@@ -719,12 +719,12 @@ onBeforeUnmount(() => {
                             </p>
                             <p
                                 v-if="actionError"
-                                class="dialog-error"
+                                class="text-[14px] text-error-ink"
                                 role="alert"
                             >
                                 {{ actionError }}
                             </p>
-                            <div class="comment-buttons">
+                            <div class="flex flex-wrap items-center gap-y-1 gap-x-2 [justify-content:end]">
                                 <button
                                     id="cancel-comment-delete"
                                     type="button"
@@ -754,19 +754,19 @@ onBeforeUnmount(() => {
                     </li>
                 </ul>
 
-                <p v-if="commentError" class="dialog-error" role="alert">
+                <p v-if="commentError" class="text-[14px] text-error-ink" role="alert">
                     Could not load comments.
                 </p>
                 <p
                     v-else-if="!comments.size && commentRequest.processing"
-                    class="comment-status"
+                    class="text-[14px] text-weathered-ink"
                     role="status"
                 >
                     Loading comments…
                 </p>
                 <p
                     v-else-if="!comments.size && nextPage === null"
-                    class="comment-status"
+                    class="text-[14px] text-weathered-ink"
                 >
                     No comments yet.
                 </p>
@@ -792,6 +792,8 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+@reference "../../css/app.css";
+
 :global(html:has(.post-dialog[open])) {
     overflow: hidden;
 }
@@ -800,13 +802,8 @@ onBeforeUnmount(() => {
     width: min(100% - 32px, 640px);
     max-width: none;
     max-height: min(88dvh, 840px);
-    margin: auto;
-    overflow: auto;
-    overscroll-behavior: contain;
-    border: 1px solid var(--rule);
-    border-radius: 12px;
-    background: var(--paper);
-    color: var(--graphite);
+    @apply m-auto overflow-auto overscroll-contain border border-rule;
+    @apply rounded-xl bg-paper text-graphite;
 }
 
 .post-dialog::backdrop {
@@ -814,31 +811,13 @@ onBeforeUnmount(() => {
 }
 
 .dialog-header {
-    position: sticky;
-    z-index: 1;
-    top: 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 8px 24px;
-    border-bottom: 1px solid var(--rule);
+    @apply sticky z-1 top-0 flex items-center justify-between gap-4 py-2 px-6 border-b border-b-rule;
     background: var(--paper);
 }
 
 .dialog-header h2,
 .comments h3 {
-    font-size: 20px;
-    font-weight: 600;
-    letter-spacing: -0.025em;
-}
-
-.dialog-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 8px;
+    @apply text-[20px] font-semibold tracking-[-0.025em];
 }
 
 .dialog-content > .post-editor {
@@ -848,19 +827,14 @@ onBeforeUnmount(() => {
 
 .post-edit-message {
     padding: 12px 24px 0;
-    color: var(--route-ink);
-    font-size: 14px;
+    @apply text-route-ink text-[14px];
 }
 
 .post-delete-confirmation {
-    display: grid;
-    gap: 8px;
+    @apply grid gap-2;
     margin: 12px 24px 0;
-    padding: 12px;
-    border: 1px solid var(--rule);
-    border-radius: 8px;
-    background: var(--chalk);
-    font-size: 14px;
+    @apply p-3 border border-rule;
+    @apply rounded-lg bg-chalk text-[14px];
 }
 
 .post-delete-confirmation h3 {
@@ -874,13 +848,7 @@ onBeforeUnmount(() => {
 .dialog-close,
 .comment-more,
 .comment-prompt {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    border-radius: 4px;
-    color: var(--route-ink);
-    font-size: 14px;
-    font-weight: 600;
+    @apply inline-flex items-center min-h-11 rounded-sm text-route-ink text-[14px] font-semibold;
 }
 
 .dialog-close:hover,
@@ -894,48 +862,27 @@ onBeforeUnmount(() => {
 }
 
 .post-dialog button:disabled {
-    opacity: 0.7;
-    cursor: wait;
+    @apply opacity-70 cursor-wait;
 }
 
 .comments {
-    display: grid;
-    gap: 12px;
-    justify-items: start;
-    padding: 16px 24px;
-    border-top: 1px solid var(--rule);
+    @apply grid gap-3 justify-items-start py-4 px-6 border-t border-t-rule;
 }
 
 .comment-composer {
-    display: grid;
-    gap: 8px;
-    width: 100%;
+    @apply grid gap-2 w-full;
 }
 
 .comment-composer label {
-    font-size: 14px;
-    font-weight: 600;
+    @apply text-[14px] font-semibold;
 }
 
 .comment-composer textarea {
-    width: 100%;
-    min-height: 80px;
-    padding: 8px 12px;
-    resize: vertical;
-    border: 1px solid var(--control-border);
-    border-radius: 6px;
-    background: var(--control-fill);
+    @apply w-full min-h-20 py-2 px-3 resize-y form-control;
 }
 
 .comment-submit {
-    justify-self: end;
-    min-height: 44px;
-    padding: 8px 16px;
-    border-radius: 6px;
-    background: var(--route-tape);
-    color: var(--route-tape-ink);
-    font-size: 14px;
-    font-weight: 600;
+    @apply justify-self-end min-h-11 py-2 px-4 rounded-md bg-route-tape text-route-tape-ink text-[14px] font-semibold;
 }
 
 .comment-submit:hover:enabled {
@@ -954,17 +901,8 @@ onBeforeUnmount(() => {
     cursor: wait;
 }
 
-.comment-list {
-    display: grid;
-    gap: 12px;
-    width: 100%;
-}
-
 .comment-list li {
-    padding: 12px 16px;
-    border-radius: 8px;
-    background: var(--chalk);
-    overflow-wrap: anywhere;
+    @apply py-3 px-4 rounded-lg bg-chalk wrap-anywhere;
     scroll-margin-top: 72px;
 }
 
@@ -982,51 +920,8 @@ onBeforeUnmount(() => {
     box-shadow: inset 0 0 0 1px var(--route-ink);
 }
 
-.comment-author,
-.comment-status,
-.dialog-error {
-    font-size: 14px;
-}
-
-.comment-author {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 8px;
-    font-weight: 600;
-}
-
-.comment-edited {
-    color: var(--pencil);
-    font-size: 12px;
-    font-weight: 400;
-}
-
-.comment-header,
-.comment-tools,
-.comment-social,
-.comment-buttons {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 8px;
-}
-
-.comment-header {
-    justify-content: space-between;
-}
-
-.comment-buttons {
-    justify-content: end;
-}
-
 .comment-action {
-    min-height: 44px;
-    padding-inline: 8px;
-    border-radius: 6px;
-    color: var(--route-ink);
-    font-size: 14px;
-    font-weight: 600;
+    @apply min-h-11 px-2 rounded-md text-route-ink text-[14px] font-semibold;
 }
 
 .comment-action:hover:enabled:not([aria-disabled="true"]) {
@@ -1034,56 +929,18 @@ onBeforeUnmount(() => {
 }
 
 .comment-like {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 44px;
-    color: var(--pencil);
-    font-variant-numeric: tabular-nums;
+    @apply inline-flex items-center gap-1.5 min-w-11 text-pencil tabular-nums;
 }
 
 .comment-like span:first-child {
-    font-size: 18px;
-    line-height: 1;
+    @apply text-[18px] leading-none;
 }
 
 .comment-like[aria-pressed="true"] {
     color: var(--route-ink);
 }
 
-.comment-like-count {
-    margin-top: 6px;
-    color: var(--pencil);
-    font-size: 13px;
-}
-
-.comment-inline-form,
-.comment-confirm {
-    margin-top: 12px;
-}
-
-.comment-confirm {
-    display: grid;
-    gap: 8px;
-    padding-top: 8px;
-    border-top: 1px solid var(--rule);
-    font-size: 14px;
-}
-
 .comment-delete {
-    color: var(--error-ink);
-}
-
-.comment-body {
-    margin-top: 4px;
-    white-space: pre-wrap;
-}
-
-.comment-status {
-    color: var(--weathered-ink);
-}
-
-.dialog-error {
     color: var(--error-ink);
 }
 

@@ -150,7 +150,7 @@ onBeforeUnmount(() => {
 
         <button
             type="button"
-            class="clip-toggle"
+            class="clip-toggle grid place-items-center cursor-pointer"
             :class="{ 'clip-playing': playing }"
             :aria-label="playing ? 'Pause clip' : 'Play clip'"
             @click="togglePlayback"
@@ -169,7 +169,7 @@ onBeforeUnmount(() => {
         <div class="clip-controls">
             <span
                 v-if="duration || durationSeconds"
-                class="clip-time"
+                class="text-[12px] tabular-nums"
                 aria-hidden="true"
                 >{{ timeLabel(Math.ceil(secondsLeft)) }}</span
             >
@@ -194,6 +194,8 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+@reference "../../css/app.css";
+
 .clip {
     --clip-max-height: min(500px, 68dvh);
     --clip-ink: #f7f5ef;
@@ -207,9 +209,7 @@ onBeforeUnmount(() => {
     min-height: 120px;
     max-height: var(--clip-max-height);
     aspect-ratio: var(--clip-ratio);
-    margin-inline: auto;
-    overflow: hidden;
-    border-radius: 8px;
+    @apply mx-auto overflow-hidden rounded-lg;
     background: var(--clip-surface);
     color: var(--clip-ink);
 }
@@ -218,18 +218,11 @@ onBeforeUnmount(() => {
 .clip-toggle {
     position: absolute;
     inset: 0;
-    width: 100%;
-    height: 100%;
+    @apply size-full;
 }
 
 .clip video {
     object-fit: contain;
-}
-
-.clip-toggle {
-    display: grid;
-    place-items: center;
-    cursor: pointer;
 }
 
 .clip-toggle:focus-visible {
@@ -238,18 +231,12 @@ onBeforeUnmount(() => {
 }
 
 .clip-play-icon {
-    display: grid;
-    width: 52px;
-    height: 52px;
-    place-items: center;
-    border-radius: 50%;
+    @apply grid size-13 place-items-center rounded-[50%];
     background: rgb(21 24 20 / 78%);
 }
 
 .clip-play-icon::after {
-    width: 0;
-    height: 0;
-    margin-left: 3px;
+    @apply size-0 ml-[3px];
     border-block: 9px solid transparent;
     border-inline-start: 14px solid var(--clip-ink);
     content: "";
@@ -264,9 +251,7 @@ onBeforeUnmount(() => {
 }
 
 .clip-playing:focus-visible .clip-play-icon::after {
-    width: 14px;
-    height: 16px;
-    margin: 0;
+    @apply w-3.5 h-4 m-0;
     border: 0;
     border-inline: 4px solid var(--clip-ink);
 }
@@ -276,16 +261,9 @@ onBeforeUnmount(() => {
     inset: auto 0 0;
     display: grid;
     grid-template-columns: 1fr auto;
-    align-items: center;
-    gap: 0 8px;
-    padding-inline: 12px;
+    @apply items-center gap-y-0 gap-x-2 px-3;
     background: linear-gradient(transparent, rgb(21 24 20 / 82%));
     pointer-events: none;
-}
-
-.clip-time {
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
 }
 
 .clip-controls .clip-sound,
@@ -300,20 +278,12 @@ onBeforeUnmount(() => {
 
 .clip-sound {
     grid-column: 2;
-    min-height: 44px;
-    padding-inline: 6px;
-    border-radius: 4px;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
+    @apply min-h-11 px-1.5 rounded-sm text-[12px] font-semibold cursor-pointer;
 }
 
 .clip-progress {
     appearance: none;
-    grid-column: 1 / -1;
-    width: 100%;
-    height: 24px;
-    margin: 0;
+    @apply col-span-full w-full h-6 m-0;
     background: linear-gradient(
             to right,
             var(--route-tape) var(--clip-progress),
@@ -329,18 +299,13 @@ onBeforeUnmount(() => {
 
 .clip-progress::-webkit-slider-thumb {
     appearance: none;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--route-tape);
+    @apply size-2 rounded-[50%] bg-route-tape;
 }
 
 .clip-progress::-moz-range-thumb {
-    width: 8px;
-    height: 8px;
+    @apply size-2;
     border: 0;
-    border-radius: 50%;
-    background: var(--route-tape);
+    @apply rounded-[50%] bg-route-tape;
 }
 
 .clip-progress:disabled::-webkit-slider-thumb {
@@ -356,10 +321,8 @@ onBeforeUnmount(() => {
     inset: 12px 12px auto;
     width: fit-content;
     max-width: calc(100% - 24px);
-    padding: 4px 8px;
-    border-radius: 4px;
+    @apply py-1 px-2 rounded-sm;
     background: rgb(21 24 20 / 78%);
-    font-size: 12px;
-    pointer-events: none;
+    @apply text-[12px] pointer-events-none;
 }
 </style>

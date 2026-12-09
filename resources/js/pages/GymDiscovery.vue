@@ -80,14 +80,14 @@ onBeforeUnmount(() => request.cancel());
     <Head title="Gyms" />
     <AppHeader />
 
-    <main class="page-width gym-discovery">
+    <main class="page-width gym-discovery max-w-[720px] page-spacing">
         <section class="gym-search" aria-labelledby="gym-discovery-title">
             <div class="gym-search-heading">
                 <h1 id="gym-discovery-title">Find a climbing gym</h1>
                 <Link href="/gyms/requests" class="results-action">Request a gym</Link>
             </div>
 
-            <div class="search-modes" role="group" aria-label="Search by">
+            <div class="search-modes flex flex-wrap gap-y-1 gap-x-2 mt-4" role="group" aria-label="Search by">
                 <button
                     type="button"
                     :aria-pressed="mode === 'name'"
@@ -106,11 +106,11 @@ onBeforeUnmount(() => request.cancel());
                 </button>
             </div>
 
-            <form class="search-form" @submit.prevent="submitSearch">
+            <form class="mt-3" @submit.prevent="submitSearch">
                 <label for="gym-search" class="sr-only">{{
                     mode === "postcode" ? "UK postcode" : "Gym name or city"
                 }}</label>
-                <div class="search-fields">
+                <div class="search-fields flex flex-wrap gap-2">
                     <input
                         id="gym-search"
                         v-model="search"
@@ -138,7 +138,7 @@ onBeforeUnmount(() => request.cancel());
                 <p
                     v-if="request.errors.postcode || error"
                     id="gym-search-error"
-                    class="search-error"
+                    class="mt-2 text-error-ink text-[14px]"
                     role="alert"
                 >
                     {{ request.errors.postcode || error }}
@@ -146,8 +146,8 @@ onBeforeUnmount(() => request.cancel());
             </form>
         </section>
 
-        <section class="gym-results" aria-labelledby="gym-results-title">
-            <header class="results-header">
+        <section class="grid gap-3 mt-6" aria-labelledby="gym-results-title">
+            <header class="results-header flex flex-wrap items-center justify-between gap-y-2 gap-x-4">
                 <div>
                     <h2 id="gym-results-title">
                         {{
@@ -177,7 +177,7 @@ onBeforeUnmount(() => request.cancel());
             <p v-if="request.processing" class="results-note" role="status">
                 {{ result ? "Updating gyms…" : "Loading gyms…" }}
             </p>
-            <ul v-if="result?.data.length" class="gym-results-list">
+            <ul v-if="result?.data.length" class="grid gap-2">
                 <li v-for="gym in result.data" :key="gym.id">
                     <Link :href="`/gyms/${gym.id}`" class="gym-result">
                         <span>
@@ -188,7 +188,7 @@ onBeforeUnmount(() => request.cancel());
                                     .join(" · ")
                             }}</span>
                         </span>
-                        <span class="result-meta">
+                        <span class="result-meta tabular-nums">
                             <strong v-if="gym.distance_miles != null">{{
                                 distanceLabel(gym.distance_miles)
                             }}</strong>
@@ -228,7 +228,7 @@ onBeforeUnmount(() => request.cancel());
 
             <nav
                 v-if="result?.last_page > 1"
-                class="results-pagination"
+                class="results-pagination flex flex-wrap items-center justify-between gap-y-2 gap-x-4"
                 aria-label="Gym result pages"
             >
                 <button
@@ -257,88 +257,42 @@ onBeforeUnmount(() => request.cancel());
 </template>
 
 <style scoped>
-.gym-discovery {
-    max-width: 720px;
-    padding-block: clamp(24px, 5vw, 48px) 64px;
-}
+@reference "../../css/app.css";
 
 .gym-search {
     padding: clamp(20px, 4vw, 32px);
     border: 1px solid var(--rule);
-    border-radius: 12px;
-    background: var(--paper);
+    @apply rounded-xl bg-paper;
 }
 
 .gym-search h1 {
     font-size: clamp(1.5rem, 4vw, 2.375rem);
-    font-weight: 600;
-    letter-spacing: -0.045em;
-    line-height: 1.1;
-    text-wrap: balance;
+    @apply font-semibold tracking-[-0.045em] leading-[1.1] text-balance;
 }
 
 .gym-search-heading {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 4px 16px;
+    @apply flex flex-wrap items-center justify-between gap-y-1 gap-x-4;
 }
 
 .gym-search-heading a {
-    display: inline-flex;
-    align-items: center;
-}
-
-.search-modes {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 8px;
-    margin-top: 16px;
+    @apply inline-flex items-center;
 }
 
 .search-modes button {
-    min-height: 44px;
-    padding-inline: 12px;
-    border-radius: 6px;
-    color: var(--pencil);
-    font-size: 14px;
-    font-weight: 600;
+    @apply min-h-11 px-3 rounded-md text-pencil text-[14px] font-semibold;
 }
 
 .search-modes button[aria-pressed="true"] {
-    background: var(--plywood);
-    color: var(--graphite);
-}
-
-.search-form {
-    margin-top: 12px;
-}
-
-.search-fields {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+    @apply bg-plywood text-graphite;
 }
 
 .search-fields input {
     flex: 1 1 160px;
-    min-width: 0;
-    min-height: 44px;
-    padding-inline: 12px;
-    border: 1px solid var(--control-border);
-    border-radius: 6px;
-    background: var(--control-fill);
+    @apply min-w-0 min-h-11 px-3 form-control;
 }
 
 .search-fields button {
-    min-height: 44px;
-    padding-inline: 16px;
-    border-radius: 6px;
-    background: var(--route-tape);
-    color: var(--route-tape-ink);
-    font-size: 14px;
-    font-weight: 600;
+    @apply min-h-11 px-4 rounded-md bg-route-tape text-route-tape-ink text-[14px] font-semibold;
 }
 
 .gym-discovery button:enabled {
@@ -361,68 +315,27 @@ onBeforeUnmount(() => request.cancel());
     );
 }
 
-.search-error {
-    margin-top: 8px;
-    color: var(--error-ink);
-    font-size: 14px;
-}
-
-.gym-results {
-    display: grid;
-    gap: 12px;
-    margin-top: 24px;
-}
-
-.results-header,
-.results-pagination {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px 16px;
-}
-
 .results-header h2 {
-    font-size: 22px;
-    font-weight: 600;
-    letter-spacing: -0.035em;
+    @apply text-[22px] font-semibold tracking-[-0.035em];
 }
 
 .results-note,
 .results-pagination span,
 .result-detail {
-    color: var(--pencil);
-    font-size: 14px;
+    @apply text-pencil text-[14px];
 }
 
 .results-action {
-    justify-self: start;
-    min-height: 44px;
-    color: var(--route-ink);
-    font-size: 14px;
-    font-weight: 600;
+    @apply justify-self-start min-h-11 text-route-ink text-[14px] font-semibold;
 }
 
 .results-action:hover:not(:disabled) {
     color: var(--graphite);
 }
 
-.gym-results-list {
-    display: grid;
-    gap: 8px;
-}
-
 .gym-result {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px 16px;
-    padding: 12px 16px;
-    border: 1px solid var(--rule);
-    border-radius: 12px;
-    background: var(--paper);
-    overflow-wrap: anywhere;
+    @apply flex flex-wrap items-center justify-between gap-y-2 gap-x-4 py-3 px-4 border border-rule;
+    @apply rounded-xl bg-paper wrap-anywhere;
 }
 
 .gym-result:hover {
@@ -430,16 +343,11 @@ onBeforeUnmount(() => request.cancel());
 }
 
 .gym-result > span {
-    display: grid;
-    gap: 2px;
+    @apply grid gap-0.5;
 }
 
 .gym-result strong {
     font-weight: 600;
-}
-
-.result-meta {
-    font-variant-numeric: tabular-nums;
 }
 
 .result-meta strong {

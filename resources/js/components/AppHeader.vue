@@ -161,7 +161,7 @@ function signOut() {
                     title="Notifications"
                 >
                     <svg
-                        class="notification-bell"
+                        class="size-5.5"
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
@@ -185,7 +185,7 @@ function signOut() {
                 <details
                     v-if="user"
                     ref="accountMenu"
-                    class="account-menu"
+                    class="account-menu relative"
                     @keydown.esc="handleAccountEscape"
                     @focusout="handleAccountFocusOut"
                 >
@@ -204,7 +204,7 @@ function signOut() {
                             />
                             <span v-else>{{ memberInitial }}</span>
                         </span>
-                        <span class="member-name" aria-hidden="true">{{
+                        <span class="member-name max-w-26 overflow-hidden text-ellipsis whitespace-nowrap" aria-hidden="true">{{
                             user.name
                         }}</span>
                         <span class="account-chevron" aria-hidden="true"></span>
@@ -235,7 +235,7 @@ function signOut() {
                         >
                         <button
                             type="button"
-                            class="theme-toggle"
+                            class="theme-toggle gap-2 text-weathered-ink whitespace-nowrap cursor-pointer"
                             :aria-pressed="darkMode"
                             @click="toggleTheme"
                         >
@@ -262,7 +262,7 @@ function signOut() {
                 <template v-else>
                     <button
                         type="button"
-                        class="theme-toggle guest-theme-toggle"
+                        class="theme-toggle guest-theme-toggle gap-2 text-weathered-ink whitespace-nowrap cursor-pointer"
                         aria-label="Dark mode"
                         title="Dark mode"
                         :aria-pressed="darkMode"
@@ -284,7 +284,7 @@ function signOut() {
                     </button>
                     <Link
                         href="/login"
-                        class="sign-in"
+                        class="text-route-ink whitespace-nowrap"
                         :aria-current="
                             page.component === 'Login' ? 'page' : undefined
                         "
@@ -293,13 +293,15 @@ function signOut() {
                 </template>
             </div>
         </div>
-        <p v-if="signOutError" class="page-width sign-out-error" role="alert">
+        <p v-if="signOutError" class="page-width pb-3 text-error-ink text-[14px] text-end" role="alert">
             {{ signOutError }}
         </p>
     </header>
 </template>
 
 <style scoped>
+@reference "../../css/app.css";
+
 .site-header {
     border-bottom: 1px solid var(--rule);
 }
@@ -307,20 +309,13 @@ function signOut() {
 .site-header-inner {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    align-items: center;
-    gap: 16px;
-    min-height: 64px;
+    @apply items-center gap-4 min-h-16;
 }
 
 .site-header a,
 .site-header button,
 .account-trigger {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    border-radius: 6px;
-    font-size: 14px;
-    font-weight: 600;
+    @apply inline-flex items-center min-h-11 rounded-md text-[14px] font-semibold;
 }
 
 .site-header a:hover,
@@ -329,85 +324,50 @@ function signOut() {
 }
 
 .site-header nav {
-    display: flex;
-    gap: 4px;
-    white-space: nowrap;
+    @apply flex gap-1 whitespace-nowrap;
 }
 
 .site-header nav a {
-    padding-inline: 10px;
-    color: var(--weathered-ink);
+    @apply px-2.5 text-weathered-ink;
 }
 
 .site-header a[aria-current="page"] {
-    color: var(--route-ink);
-    font-weight: 700;
+    @apply text-route-ink font-bold;
 }
 
 .site-header nav a:hover,
 .site-header nav a[aria-current="page"] {
-    background: var(--plywood);
-    color: var(--route-ink);
+    @apply bg-plywood text-route-ink;
 }
 
 .site-header .wordmark {
-    justify-self: start;
-    gap: 8px;
-    font-size: 22px;
-    letter-spacing: -0.055em;
+    @apply justify-self-start gap-2 text-[22px] tracking-[-0.055em];
 }
 
 .brand-mark {
     display: grid;
     flex: 0 0 24px;
-    place-items: center;
-    width: 24px;
-    height: 24px;
+    @apply place-items-center size-6;
     border-radius: 5px;
-    background: var(--brand-mark-fill);
-    color: var(--brand-mark-ink);
-    font-size: 12px;
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: -0.04em;
+    @apply bg-brand-mark-fill text-brand-mark-ink text-[12px] font-bold leading-none tracking-[-0.04em];
 }
 
 .header-controls {
-    display: flex;
-    align-items: center;
-    justify-self: end;
-    gap: 8px;
-}
-
-.theme-toggle {
-    gap: 8px;
-    color: var(--weathered-ink);
-    white-space: nowrap;
-    cursor: pointer;
+    @apply flex items-center justify-self-end gap-2;
 }
 
 .theme-toggle-track {
-    display: flex;
-    align-items: center;
-    width: 28px;
-    height: 16px;
-    padding-inline: 2px;
-    border: 1px solid var(--pencil);
+    @apply flex items-center w-7 h-4 px-0.5 border border-pencil;
     border-radius: 999px;
 }
 
 .theme-toggle-track::after {
     content: "";
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: var(--pencil);
+    @apply size-3 rounded-[50%] bg-pencil;
 }
 
 .theme-toggle[aria-pressed="true"] .theme-toggle-track {
-    justify-content: flex-end;
-    border-color: var(--route-tape);
-    background: var(--route-tape);
+    @apply justify-end border-route-tape bg-route-tape;
 }
 
 .theme-toggle[aria-pressed="true"] .theme-toggle-track::after {
@@ -415,47 +375,26 @@ function signOut() {
 }
 
 .site-header .notification-link {
-    position: relative;
-    justify-content: center;
-    width: 44px;
+    @apply relative justify-center w-11;
     flex: 0 0 44px;
     color: var(--weathered-ink);
 }
 
 .site-header .notification-link:hover,
 .site-header .notification-link[aria-current="page"] {
-    background: var(--plywood);
-    color: var(--route-ink);
-}
-
-.notification-bell {
-    width: 22px;
-    height: 22px;
+    @apply bg-plywood text-route-ink;
 }
 
 .notification-count {
     position: absolute;
     inset: 2px 0 auto auto;
-    min-width: 17px;
-    padding: 1px 4px;
-    border-radius: 999px;
-    background: var(--route-tape);
-    color: var(--route-tape-ink);
-    font-size: 11px;
-    font-variant-numeric: tabular-nums;
-    line-height: 15px;
-    text-align: center;
-}
-
-.account-menu {
-    position: relative;
+    @apply min-w-[17px] py-[1px] px-1 rounded-full bg-route-tape text-route-tape-ink text-[11px] tabular-nums leading-[15px] text-center;
 }
 
 .account-trigger {
     gap: 8px;
     padding-inline: 6px 9px;
-    color: var(--weathered-ink);
-    cursor: pointer;
+    @apply text-weathered-ink cursor-pointer;
     list-style: none;
 }
 
@@ -465,8 +404,7 @@ function signOut() {
 
 .account-trigger:hover,
 .account-menu[open] .account-trigger {
-    background: var(--plywood);
-    color: var(--graphite);
+    @apply bg-plywood text-graphite;
 }
 
 .account-trigger:focus-visible {
@@ -477,20 +415,11 @@ function signOut() {
 .member-avatar {
     display: grid;
     flex: 0 0 28px;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    overflow: hidden;
-    border-radius: 50%;
-    background: var(--plywood);
-    color: var(--graphite);
-    font-size: 13px;
+    @apply place-items-center size-7 overflow-hidden rounded-[50%] bg-plywood text-graphite text-[13px];
 }
 
 .member-avatar img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+    @apply size-full object-cover;
 }
 
 .account-menu[open] .member-avatar,
@@ -498,16 +427,8 @@ function signOut() {
     background: var(--paper);
 }
 
-.member-name {
-    max-width: 104px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
 .account-chevron {
-    width: 6px;
-    height: 6px;
+    @apply size-1.5;
     margin-block-start: -3px;
     border-inline-end: 1.5px solid currentColor;
     border-block-end: 1.5px solid currentColor;
@@ -515,31 +436,18 @@ function signOut() {
 }
 
 .account-panel {
-    position: absolute;
-    z-index: 5;
+    @apply absolute z-5;
     inset: calc(100% + 4px) 0 auto auto;
-    display: grid;
-    width: 208px;
-    padding: 4px;
-    border: 1px solid var(--rule);
-    border-radius: 8px;
-    background: var(--paper);
+    @apply grid w-[208px] p-1 border border-rule;
+    @apply rounded-lg bg-paper;
 }
 
 .account-name {
-    display: none;
-    padding: 8px 10px;
-    color: var(--pencil);
-    font-size: 13px;
-    font-weight: 600;
-    overflow-wrap: anywhere;
+    @apply hidden py-2 px-2.5 text-pencil text-[13px] font-semibold wrap-anywhere;
 }
 
 .account-panel :is(a, button) {
-    width: 100%;
-    justify-content: space-between;
-    padding-inline: 10px;
-    text-align: start;
+    @apply w-full justify-between px-2.5 text-start;
 }
 
 .account-panel :is(a, button:enabled):hover {
@@ -547,43 +455,26 @@ function signOut() {
 }
 
 .account-panel .sign-out {
-    border-top: 1px solid var(--rule);
-    cursor: pointer;
+    @apply border-t border-t-rule cursor-pointer;
 }
 
 .account-panel .sign-out:disabled {
-    opacity: 0.65;
-    cursor: wait;
-}
-
-.sign-in {
-    color: var(--route-ink);
-    white-space: nowrap;
+    @apply opacity-65 cursor-wait;
 }
 
 .site-header .guest-theme-toggle {
-    justify-content: center;
-    width: 44px;
+    @apply justify-center w-11;
 }
 
 .guest-theme-toggle svg {
-    width: 20px;
-    height: 20px;
-}
-
-.sign-out-error {
-    padding-bottom: 12px;
-    color: var(--error-ink);
-    font-size: 14px;
-    text-align: end;
+    @apply size-5;
 }
 
 @media (max-width: 719px) {
     .site-header-inner {
         grid-template-columns: minmax(0, 1fr) auto;
         column-gap: 12px;
-        row-gap: 0;
-        padding-block: 4px;
+        @apply gap-y-0 py-1;
     }
 
     .site-header nav {

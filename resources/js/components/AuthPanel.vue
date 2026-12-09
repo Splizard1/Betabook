@@ -24,6 +24,8 @@ defineProps({
 </template>
 
 <style scoped>
+@reference "../../css/app.css";
+
 .auth-page {
     padding-block: clamp(32px, 8vw, 96px) 48px;
 }
@@ -31,12 +33,8 @@ defineProps({
 .auth-panel {
     display: grid;
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-    max-width: 800px;
-    margin-inline: auto;
-    overflow: hidden;
-    border: 1px solid var(--rule);
-    border-radius: 12px;
-    background: var(--paper);
+    @apply max-w-[800px] mx-auto overflow-hidden border border-rule;
+    @apply rounded-xl bg-paper;
 }
 
 .auth-content {
@@ -44,39 +42,23 @@ defineProps({
 }
 
 .auth-content h1 {
-    margin-bottom: 24px;
-    font-size: 40px;
-    font-weight: 600;
-    letter-spacing: -0.055em;
-    line-height: 1.1;
-    text-wrap: balance;
+    @apply mb-6 text-[40px] font-semibold tracking-[-0.055em] leading-[1.1] text-balance;
 }
 
 .auth-content :deep(.auth-form) {
-    display: grid;
-    gap: 16px;
+    @apply grid gap-4;
 }
 
 .auth-content :deep(.auth-error) {
-    color: var(--error-ink);
-    font-size: 14px;
-    text-wrap: pretty;
+    @apply text-error-ink text-[14px] text-pretty;
 }
 
 .auth-content :deep(.auth-copy) {
-    margin-bottom: 16px;
-    color: var(--weathered-ink);
-    text-wrap: pretty;
+    @apply mb-4 text-weathered-ink text-pretty;
 }
 
 .auth-content :deep(.auth-form-link) {
-    display: inline-flex;
-    align-items: center;
-    justify-self: end;
-    min-height: 44px;
-    color: var(--route-ink);
-    font-size: 14px;
-    font-weight: 600;
+    @apply inline-flex items-center justify-self-end min-h-11 text-route-ink text-[14px] font-semibold;
 }
 
 .auth-content :deep(.auth-form-link:hover) {
@@ -84,18 +66,11 @@ defineProps({
 }
 
 .auth-content :deep(.auth-footer) {
-    margin-top: 16px;
-    color: var(--weathered-ink);
-    font-size: 14px;
+    @apply mt-4 text-weathered-ink text-[14px];
 }
 
 .auth-content :deep(.auth-footer a) {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    margin-inline-start: 4px;
-    color: var(--route-ink);
-    font-weight: 600;
+    @apply inline-flex items-center min-h-11 ms-1 text-route-ink font-semibold;
 }
 
 .auth-content :deep(.auth-footer a:hover) {
@@ -107,9 +82,7 @@ defineProps({
 }
 
 .auth-photo {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+    @apply size-full object-cover;
     object-position: 60% center;
     filter: var(--wall-photo-filter);
 }

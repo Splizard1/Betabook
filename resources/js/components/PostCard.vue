@@ -61,7 +61,7 @@ function closePhoto() {
 
 <template>
     <article class="post" :class="{ 'post-detail': detail }">
-        <header class="post-author">
+        <header class="post-author flex items-center gap-3 min-w-0">
             <span class="avatar" aria-hidden="true">
                 <img
                     v-if="avatarUrl && failedAvatar !== avatarUrl"
@@ -97,7 +97,7 @@ function closePhoto() {
             </div>
         </header>
 
-        <div class="post-content">
+        <div class="grid min-w-0 gap-2">
             <p v-if="post.climb || gymLabel" class="climb">
                 <Link
                     v-if="post.climb"
@@ -113,11 +113,11 @@ function closePhoto() {
                 <span v-if="post.climb?.retired_at">Retired</span>
             </p>
 
-            <p class="post-body">{{ post.body }}</p>
+            <p class="text-graphite text-[16px] leading-[1.55] wrap-anywhere whitespace-pre-wrap">{{ post.body }}</p>
 
-            <div v-if="post.media.length" class="attachments" :class="{ 'attachments-grid': post.media.length > 1 }">
+            <div v-if="post.media.length" class="attachments grid gap-2 my-1" :class="{ 'attachments-grid': post.media.length > 1 }">
                 <template v-for="attachment in post.media" :key="attachment.id">
-                    <p v-if="failedAttachments.has(attachment.id)" class="attachment-error">
+                    <p v-if="failedAttachments.has(attachment.id)" class="p-4 rounded-lg bg-plywood text-weathered-ink text-[14px]">
                         {{ attachment.type === 'image' ? 'Photo' : 'Video' }} unavailable
                     </p>
                     <button
@@ -142,7 +142,7 @@ function closePhoto() {
                         :label="`Clip from ${author}'s post`"
                         :duration-seconds="attachment.duration_seconds"
                         :inactive="clipsPaused || viewingPhoto !== null"
-                        class="post-clip"
+                        class="post-clip col-span-full"
                         @error="failedAttachments.add(attachment.id)"
                     />
                 </template>
@@ -177,7 +177,7 @@ function closePhoto() {
                 </Link>
                 <span>{{ post.comments_count }} {{ post.comments_count === 1 ? 'comment' : 'comments' }}</span>
             </footer>
-            <p v-if="likeError" class="like-error" role="alert">{{ likeError }}</p>
+            <p v-if="likeError" class="like-error text-error-ink text-[14px]" role="alert">{{ likeError }}</p>
         </div>
         <PostPhotoViewer
             v-if="viewingPhoto !== null"
@@ -190,12 +190,12 @@ function closePhoto() {
 </template>
 
 <style scoped>
+@reference "../../css/app.css";
+
 .post {
     display: grid;
     grid-template-columns: minmax(0, 184px) minmax(0, 1fr);
-    align-items: start;
-    gap: 24px;
-    padding: 24px;
+    @apply [align-items:start] gap-6 p-6;
 }
 
 .post:not(.post-detail) {
@@ -215,86 +215,41 @@ function closePhoto() {
     }
 }
 
-.post-author {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-}
-
 .post-detail {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
+    @apply grid-cols-1 gap-4;
 }
 
 .avatar {
     display: grid;
     flex: 0 0 40px;
-    place-items: center;
-    height: 40px;
-    overflow: hidden;
-    border-radius: 8px;
-    background: var(--plywood);
-    color: var(--weathered-ink);
-    font-size: 12px;
-    font-weight: 600;
+    @apply place-items-center h-10 overflow-hidden rounded-lg bg-plywood text-weathered-ink text-[12px] font-semibold;
 }
 
 .avatar img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+    @apply size-full object-cover;
 }
 
 .post-author h3 {
-    color: var(--graphite);
-    font-size: 14px;
-    font-weight: 600;
-    overflow-wrap: anywhere;
+    @apply text-graphite text-[14px] font-semibold wrap-anywhere;
 }
 
 .post-author time,
 .post-meta,
 .climb {
-    color: var(--pencil);
-    font-size: 13px;
-    font-variant-numeric: tabular-nums;
-}
-
-.post-content {
-    display: grid;
-    min-width: 0;
-    gap: 8px;
-}
-
-.post-body {
-    color: var(--graphite);
-    font-size: 16px;
-    line-height: 1.55;
-    overflow-wrap: anywhere;
-    white-space: pre-wrap;
+    @apply text-pencil text-[13px] tabular-nums;
 }
 
 .post-meta,
 .climb {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
+    @apply flex flex-wrap items-center gap-2;
 }
 
 .post-climb-link {
-    padding: 2px 8px;
-    border-radius: 4px;
-    background: var(--route-tape);
-    color: var(--route-tape-ink);
-    font-weight: 600;
-    overflow-wrap: anywhere;
+    @apply py-0.5 px-2 rounded-sm bg-route-tape text-route-tape-ink font-semibold wrap-anywhere;
 }
 
 .post-link::after {
-    position: absolute;
-    z-index: 1;
+    @apply absolute z-1;
     inset: 0;
     border-radius: var(--post-radius);
     content: '';
@@ -310,13 +265,11 @@ function closePhoto() {
 }
 
 .post:not(.post-detail) :is(.post-like, .attachment, .post-clip, .post-gym-link, .post-climb-link, .post-location-link) {
-    position: relative;
-    z-index: 2;
+    @apply relative z-2;
 }
 
 :is(.post-gym-link, .post-location-link) {
-    color: var(--route-ink);
-    font-weight: 600;
+    @apply text-route-ink font-semibold;
 }
 
 :is(.post-gym-link, .post-location-link):hover {
@@ -328,27 +281,17 @@ function closePhoto() {
 }
 
 .post-like {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    min-width: 44px;
-    min-height: 44px;
-    padding-inline: 6px;
-    border-radius: 6px;
-    cursor: pointer;
+    @apply inline-flex items-center justify-center gap-1.5 min-w-11 min-h-11 px-1.5 rounded-md cursor-pointer;
 }
 
 .post-like:hover {
-    background: var(--plywood);
-    color: var(--route-ink);
+    @apply bg-plywood text-route-ink;
 }
 
 .post-like[aria-pressed='true'],
 .post-like.liked,
 .like-prompt {
-    color: var(--route-ink);
-    font-weight: 600;
+    @apply text-route-ink font-semibold;
 }
 
 .post-like[aria-disabled='true'] {
@@ -358,20 +301,7 @@ function closePhoto() {
 .heart {
     width: 20px;
     font-family: 'Segoe UI Symbol', Arial, sans-serif;
-    font-size: 20px;
-    line-height: 1;
-    text-align: center;
-}
-
-.like-error {
-    color: var(--error-ink);
-    font-size: 14px;
-}
-
-.attachments {
-    display: grid;
-    gap: 8px;
-    margin-block: 4px;
+    @apply text-[20px] leading-none text-center;
 }
 
 .attachments-grid {
@@ -379,9 +309,7 @@ function closePhoto() {
 }
 
 .attachment {
-    overflow: hidden;
-    border-radius: 8px;
-    background: var(--plywood);
+    @apply overflow-hidden rounded-lg bg-plywood;
     outline: 1px solid rgb(0 0 0 / 10%);
     outline-offset: -1px;
 }
@@ -392,35 +320,17 @@ function closePhoto() {
 }
 
 .photo-trigger {
-    display: block;
-    width: 100%;
+    @apply block w-full;
     cursor: zoom-in;
 }
 
 .attachment img {
-    display: block;
-    width: 100%;
-    max-height: 440px;
-    object-fit: contain;
-}
-
-.post-clip {
-    grid-column: 1 / -1;
-}
-
-.attachment-error {
-    padding: 16px;
-    border-radius: 8px;
-    background: var(--plywood);
-    color: var(--weathered-ink);
-    font-size: 14px;
+    @apply block w-full max-h-[440px] object-contain;
 }
 
 @media (max-width: 639px) {
     .post {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 12px;
-        padding: 16px;
+        @apply grid-cols-1 gap-3 p-4;
     }
 }
 </style>

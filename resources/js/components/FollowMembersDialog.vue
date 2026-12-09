@@ -67,7 +67,7 @@ onBeforeUnmount(() => {
                 </button>
             </header>
 
-            <ul v-if="members.length" class="follow-list">
+            <ul v-if="members.length" class="p-2">
                 <li v-for="person in members" :key="person.id">
                     <Link
                         :href="`/members/${person.id}`"
@@ -121,6 +121,8 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+@reference "../../css/app.css";
+
 :global(html:has(.follow-dialog[open])) {
     overflow: hidden;
 }
@@ -128,13 +130,8 @@ onBeforeUnmount(() => {
 .follow-dialog {
     width: min(100% - 32px, 400px);
     max-height: calc(100dvh - 32px);
-    margin: auto;
-    overflow: auto;
-    overscroll-behavior: contain;
-    border: 1px solid var(--rule);
-    border-radius: 12px;
-    background: var(--paper);
-    color: var(--graphite);
+    @apply m-auto overflow-auto overscroll-contain border border-rule;
+    @apply rounded-xl bg-paper text-graphite;
 }
 
 .follow-dialog::backdrop {
@@ -142,28 +139,16 @@ onBeforeUnmount(() => {
 }
 
 .follow-header {
-    position: sticky;
-    top: 0;
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--rule);
-    background: var(--paper);
+    @apply sticky top-0 flex items-start justify-between gap-3 py-3 px-4 border-b border-b-rule bg-paper;
 }
 
 .follow-header h2 {
-    font-size: 20px;
-    font-weight: 600;
-    line-height: 1.2;
+    @apply text-[20px] font-semibold leading-[1.2];
 }
 
 .follow-header p,
 .follow-state p {
-    color: var(--pencil);
-    font-size: 14px;
-    overflow-wrap: anywhere;
+    @apply text-pencil text-[14px] wrap-anywhere;
 }
 
 .follow-header p {
@@ -171,36 +156,19 @@ onBeforeUnmount(() => {
 }
 
 .follow-panel button {
-    min-height: 44px;
-    padding-inline: 12px;
-    border-radius: 6px;
-    color: var(--route-ink);
-    font-size: 14px;
-    font-weight: 600;
+    @apply min-h-11 px-3 rounded-md text-route-ink text-[14px] font-semibold;
 }
 
 .follow-panel button:enabled:hover {
-    background: var(--plywood);
-    cursor: pointer;
+    @apply bg-plywood cursor-pointer;
 }
 
 .follow-panel button:disabled {
     opacity: 0.65;
 }
 
-.follow-list {
-    padding: 8px;
-}
-
 .follow-member {
-    display: flex;
-    min-height: 48px;
-    align-items: center;
-    gap: 12px;
-    padding: 4px 8px;
-    border-radius: 6px;
-    font-weight: 600;
-    overflow-wrap: anywhere;
+    @apply flex min-h-12 items-center gap-3 py-1 px-2 rounded-md font-semibold wrap-anywhere;
 }
 
 .follow-member:hover,
@@ -209,29 +177,18 @@ onBeforeUnmount(() => {
 }
 
 .follow-avatar {
-    display: grid;
-    width: 36px;
-    height: 36px;
+    @apply grid size-9;
     flex: 0 0 36px;
-    place-items: center;
-    overflow: hidden;
-    border: 1px solid var(--rule);
-    border-radius: 6px;
-    background: var(--plywood);
-    color: var(--weathered-ink);
-    font-size: 14px;
+    @apply place-items-center overflow-hidden border border-rule;
+    @apply rounded-md bg-plywood text-weathered-ink text-[14px];
 }
 
 .follow-avatar img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+    @apply size-full object-cover;
 }
 
 .follow-state {
-    padding: 12px 16px;
-    color: var(--pencil);
-    font-size: 14px;
+    @apply py-3 px-4 text-pencil text-[14px];
 }
 
 .follow-state [role="alert"] {

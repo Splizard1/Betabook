@@ -150,7 +150,7 @@ onBeforeUnmount(() => {
             {{ gym ? gymLabel(gym) : gymOnly || climbRequired ? 'Choose a gym' : 'Tag a gym' }}
         </summary>
         <div class="climb-fields">
-            <div v-if="postcodeSearch" class="gym-search-modes" role="group" aria-label="Find a gym by">
+            <div v-if="postcodeSearch" class="gym-search-modes flex flex-wrap gap-2" role="group" aria-label="Find a gym by">
                 <button
                     type="button"
                     :aria-pressed="searchMode === 'name'"
@@ -165,7 +165,7 @@ onBeforeUnmount(() => {
                 >UK postcode</button>
             </div>
             <label :for="`${id}-gym-search`">{{ searchMode === 'postcode' ? 'UK postcode' : 'Find a gym' }}</label>
-            <div class="search-row">
+            <div class="search-row flex gap-2">
                 <input
                     :id="`${id}-gym-search`"
                     v-model="search"
@@ -229,18 +229,15 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+@reference "../../css/app.css";
+
 .climb-picker {
     border-block: 1px solid var(--rule);
 }
 
 .climb-picker summary {
     align-content: center;
-    min-height: 44px;
-    padding-block: 8px;
-    color: var(--route-ink);
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
+    @apply min-h-11 py-2 text-route-ink text-[14px] font-semibold cursor-pointer;
 }
 
 .climb-picker :is(summary, select):focus-visible {
@@ -249,10 +246,7 @@ onBeforeUnmount(() => {
 }
 
 .climb-fields {
-    display: grid;
-    gap: 8px;
-    padding-bottom: 12px;
-    font-size: 14px;
+    @apply grid gap-2 pb-3 text-[14px];
 }
 
 .climb-fields p {
@@ -267,11 +261,6 @@ onBeforeUnmount(() => {
     font-weight: 600;
 }
 
-.search-row {
-    display: flex;
-    gap: 8px;
-}
-
 .search-row input {
     flex: 1;
 }
@@ -280,39 +269,25 @@ onBeforeUnmount(() => {
     flex: none;
 }
 
-.gym-search-modes {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
 .gym-search-modes button[aria-pressed='true'] {
-    background: var(--plywood);
-    color: var(--graphite);
+    @apply bg-plywood text-graphite;
 }
 
 .climb-fields :is(input, select, button) {
-    min-height: 44px;
-    min-width: 0;
-    padding-inline: 10px;
-    border: 1px solid var(--control-border);
+    @apply min-h-11 min-w-0 px-2.5 border border-control-border;
     border-radius: 6px;
 }
 
 .climb-fields :is(input, select) {
-    width: 100%;
-    background: var(--control-fill);
+    @apply w-full bg-control-fill;
 }
 
 .climb-fields button {
-    justify-self: start;
-    color: var(--route-ink);
-    font-weight: 600;
+    @apply justify-self-start text-route-ink font-semibold;
 }
 
 .climb-fields button:hover:enabled {
-    background: var(--plywood);
-    cursor: pointer;
+    @apply bg-plywood cursor-pointer;
 }
 
 .climb-fields :is(input, select, button):disabled {

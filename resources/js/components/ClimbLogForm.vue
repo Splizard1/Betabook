@@ -84,7 +84,7 @@ onBeforeUnmount(() => form.cancel());
                 climb-required
                 @update:model-value="form.clearErrors('climb_id')"
             />
-            <p v-if="form.errors.climb_id" class="log-error" role="alert">
+            <p v-if="form.errors.climb_id" class="log-error mt-1 text-error-ink text-[14px]" role="alert">
                 {{ form.errors.climb_id }}
             </p>
         </div>
@@ -102,10 +102,10 @@ onBeforeUnmount(() => form.cancel());
                 />
                 Sent
             </label>
-            <p id="climb-sent-hint" class="send-hint">
+            <p id="climb-sent-hint" class="text-pencil text-[14px] text-pretty">
                 Check this if you completed the climb. Only sends count toward gym leaderboards.
             </p>
-            <p v-if="form.errors.sent" id="climb-sent-error" class="log-error" role="alert">
+            <p v-if="form.errors.sent" id="climb-sent-error" class="log-error mt-1 text-error-ink text-[14px]" role="alert">
                 {{ form.errors.sent }}
             </p>
         </div>
@@ -128,7 +128,7 @@ onBeforeUnmount(() => form.cancel());
             <p
                 v-if="form.errors.completed_on"
                 id="completed-on-error"
-                class="log-error"
+                class="log-error mt-1 text-error-ink text-[14px]"
                 role="alert"
             >
                 {{ form.errors.completed_on }}
@@ -153,7 +153,7 @@ onBeforeUnmount(() => form.cancel());
             <p
                 v-if="form.errors.attempts"
                 id="attempts-error"
-                class="log-error"
+                class="log-error mt-1 text-error-ink text-[14px]"
                 role="alert"
             >
                 {{ form.errors.attempts }}
@@ -176,15 +176,15 @@ onBeforeUnmount(() => form.cancel());
             <p
                 v-if="form.errors.notes"
                 id="notes-error"
-                class="log-error"
+                class="log-error mt-1 text-error-ink text-[14px]"
                 role="alert"
             >
                 {{ form.errors.notes }}
             </p>
         </div>
 
-        <p v-if="error" class="log-error form-wide" role="alert">{{ error }}</p>
-        <div class="log-form-actions form-wide">
+        <p v-if="error" class="log-error form-wide mt-1 text-error-ink text-[14px]" role="alert">{{ error }}</p>
+        <div class="log-form-actions form-wide flex flex-wrap gap-2">
             <button
                 type="submit"
                 class="save-entry"
@@ -210,10 +210,10 @@ onBeforeUnmount(() => form.cancel());
 </template>
 
 <style scoped>
+@reference "../../css/app.css";
+
 .climb-log-form {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
+    @apply grid grid-cols-2 gap-4;
 }
 
 .climb-log-form > div {
@@ -227,81 +227,40 @@ onBeforeUnmount(() => form.cancel());
 }
 
 .climb-log-form > div > label {
-    display: block;
-    margin-bottom: 4px;
-    font-size: 14px;
-    font-weight: 600;
+    @apply block mb-1 text-[14px] font-semibold;
 }
 
 .climb-log-form label span {
-    color: var(--pencil);
-    font-weight: 400;
+    @apply text-pencil font-normal;
 }
 
 .climb-log-form .send-option {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    width: fit-content;
-    margin-bottom: 0;
+    @apply flex items-center gap-2 min-h-11 w-fit mb-0;
 }
 
 .send-option input {
-    width: 18px;
-    height: 18px;
+    @apply size-4.5;
     accent-color: var(--route-ink);
 }
 
-.send-hint {
-    color: var(--pencil);
-    font-size: 14px;
-    text-wrap: pretty;
-}
-
 .climb-log-form > div > :is(input, textarea) {
-    width: 100%;
-    min-width: 0;
-    min-height: 44px;
-    padding: 8px 12px;
-    border: 1px solid var(--control-border);
-    border-radius: 6px;
-    background: var(--control-fill);
+    @apply w-full min-w-0 min-h-11 py-2 px-3 form-control;
 }
 
 .climb-log-form textarea {
     resize: vertical;
 }
 
-.log-error {
-    margin-top: 4px;
-    color: var(--error-ink);
-    font-size: 14px;
-}
-
-.log-form-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
 .log-form-actions button {
-    min-height: 44px;
-    padding-inline: 16px;
-    border-radius: 6px;
-    color: var(--route-ink);
-    font-size: 14px;
-    font-weight: 600;
+    @apply min-h-11 px-4 rounded-md text-route-ink text-[14px] font-semibold;
 }
 
 .log-form-actions button:enabled:hover {
-    background: var(--plywood);
-    cursor: pointer;
+    @apply bg-plywood cursor-pointer;
 }
 
 .log-form-actions .save-entry {
-    background: var(--route-tape);
-    color: var(--route-tape-ink);
+    @apply bg-route-tape text-route-tape-ink;
 }
 
 .log-form-actions .save-entry:enabled:hover {

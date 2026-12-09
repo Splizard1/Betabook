@@ -1,15 +1,19 @@
 <script setup>
-import { Link, useForm, useHttp, usePage } from '@inertiajs/vue3';
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { Link, useForm, useHttp, usePage } from "@inertiajs/vue3";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 
 const page = usePage();
 const user = computed(() => page.props.auth?.user);
-const darkMode = ref(document.documentElement.dataset.theme === 'dark');
+const darkMode = ref(document.documentElement.dataset.theme === "dark");
 const signOutForm = useForm({});
-const signOutError = ref('');
+const signOutError = ref("");
 const accountMenu = ref(null);
 const accountTrigger = ref(null);
-const memberInitial = computed(() => Array.from(user.value?.name?.trim() ?? '')[0]?.toLocaleUpperCase() || '?');
+const memberInitial = computed(
+    () =>
+        Array.from(user.value?.name?.trim() ?? "")[0]?.toLocaleUpperCase() ||
+        "?",
+);
 const avatarUrl = computed(() => user.value?.profilePictureUrl);
 const failedAvatar = ref(null);
 const unread = ref(0);
@@ -17,7 +21,11 @@ const notificationRequest = useHttp();
 let notificationTimer;
 
 watch(
-    [() => user.value?.id, () => page.url, () => page.props.unreadNotifications],
+    [
+        () => user.value?.id,
+        () => page.url,
+        () => page.props.unreadNotifications,
+    ],
     ([, , count]) => {
         notificationRequest.cancel();
         unread.value = count ?? 0;
@@ -26,10 +34,13 @@ watch(
 );
 
 async function refreshUnread() {
-    if (!user.value || document.hidden || notificationRequest.processing) return;
+    if (!user.value || document.hidden || notificationRequest.processing)
+        return;
 
     try {
-        const result = await notificationRequest.get('/api/notifications/unread');
+        const result = await notificationRequest.get(
+            "/api/notifications/unread",
+        );
         unread.value = result.count;
     } catch {
         // Keep the last known count until the next refresh.
@@ -47,7 +58,10 @@ function dismissAccountMenu(event) {
 }
 
 function handleAccountFocusOut(event) {
-    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+    if (
+        event.relatedTarget &&
+        !event.currentTarget.contains(event.relatedTarget)
+    ) {
         closeAccountMenu();
     }
 }
@@ -64,35 +78,35 @@ watch(() => page.url, closeAccountMenu);
 
 onMounted(() => {
     notificationTimer = window.setInterval(refreshUnread, 60_000);
-    document.addEventListener('pointerdown', dismissAccountMenu);
+    document.addEventListener("pointerdown", dismissAccountMenu);
 });
 
 onUnmounted(() => {
     window.clearInterval(notificationTimer);
     notificationRequest.cancel();
-    document.removeEventListener('pointerdown', dismissAccountMenu);
+    document.removeEventListener("pointerdown", dismissAccountMenu);
 });
 
 function toggleTheme() {
     darkMode.value = !darkMode.value;
-    const theme = darkMode.value ? 'dark' : 'light';
+    const theme = darkMode.value ? "dark" : "light";
     document.documentElement.dataset.theme = theme;
 
     try {
-        localStorage.setItem('betabook-theme', theme);
+        localStorage.setItem("betabook-theme", theme);
     } catch {
         // The selected theme still applies for this visit.
     }
 }
 
 function showSignOutError() {
-    signOutError.value = 'Could not sign out. Please try again.';
+    signOutError.value = "Could not sign out. Please try again.";
     return false;
 }
 
 function signOut() {
-    signOutError.value = '';
-    signOutForm.post('/logout', {
+    signOutError.value = "";
+    signOutForm.post("/logout", {
         preserveScroll: true,
         onHttpException: showSignOutError,
         onNetworkError: showSignOutError,
@@ -104,31 +118,82 @@ function signOut() {
     <header class="site-header">
         <div class="page-width site-header-inner">
             <Link href="/" class="wordmark">
-                <span class="brand-mark" aria-hidden="true"></span>
+                <span class="brand-mark" aria-hidden="true">BB</span>
                 Betabook
             </Link>
             <nav aria-label="Main navigation">
-                <Link href="/" :aria-current="page.component === 'PublicFeed' ? 'page' : undefined">Feed</Link>
-                <Link href="/gyms" :aria-current="page.component === 'GymDiscovery' ? 'page' : undefined">Gyms</Link>
-                <Link v-if="user" href="/climb-log" :aria-current="page.component === 'ClimbLog' ? 'page' : undefined">Climb log</Link>
+                <Link
+                    href="/"
+                    :aria-current="
+                        page.component === 'PublicFeed' ? 'page' : undefined
+                    "
+                    >Feed</Link
+                >
+                <Link
+                    href="/gyms"
+                    :aria-current="
+                        page.component === 'GymDiscovery' ? 'page' : undefined
+                    "
+                    >Gyms</Link
+                >
+                <Link
+                    v-if="user"
+                    href="/climb-log"
+                    :aria-current="
+                        page.component === 'ClimbLog' ? 'page' : undefined
+                    "
+                    >Climb log</Link
+                >
             </nav>
             <div class="header-controls">
                 <Link
                     v-if="user"
                     href="/notifications"
                     class="notification-link"
-                    :aria-label="unread ? `Notifications, ${unread} unread` : 'Notifications'"
-                    :aria-current="page.component === 'Notifications' ? 'page' : undefined"
+                    :aria-label="
+                        unread
+                            ? `Notifications, ${unread} unread`
+                            : 'Notifications'
+                    "
+                    :aria-current="
+                        page.component === 'Notifications' ? 'page' : undefined
+                    "
                     title="Notifications"
                 >
-                    <svg class="notification-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M6 10a6 6 0 0 1 12 0v2.5a5 5 0 0 0 2 4V18H4v-1.5a5 5 0 0 0 2-4V10Z" />
+                    <svg
+                        class="notification-bell"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.7"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                    >
+                        <path
+                            d="M6 10a6 6 0 0 1 12 0v2.5a5 5 0 0 0 2 4V18H4v-1.5a5 5 0 0 0 2-4V10Z"
+                        />
                         <path d="M10 21h4" />
                     </svg>
-                    <span v-if="unread" class="notification-count" aria-hidden="true">{{ unread > 99 ? '99+' : unread }}</span>
+                    <span
+                        v-if="unread"
+                        class="notification-count"
+                        aria-hidden="true"
+                        >{{ unread > 99 ? "99+" : unread }}</span
+                    >
                 </Link>
-                <details v-if="user" ref="accountMenu" class="account-menu" @keydown.esc="handleAccountEscape" @focusout="handleAccountFocusOut">
-                    <summary ref="accountTrigger" class="account-trigger" :aria-label="`Account menu for ${user.name}`">
+                <details
+                    v-if="user"
+                    ref="accountMenu"
+                    class="account-menu"
+                    @keydown.esc="handleAccountEscape"
+                    @focusout="handleAccountFocusOut"
+                >
+                    <summary
+                        ref="accountTrigger"
+                        class="account-trigger"
+                        :aria-label="`Account menu for ${user.name}`"
+                    >
                         <span class="member-avatar" aria-hidden="true">
                             <img
                                 v-if="avatarUrl && failedAvatar !== avatarUrl"
@@ -139,44 +204,98 @@ function signOut() {
                             />
                             <span v-else>{{ memberInitial }}</span>
                         </span>
-                        <span class="member-name" aria-hidden="true">{{ user.name }}</span>
+                        <span class="member-name" aria-hidden="true">{{
+                            user.name
+                        }}</span>
                         <span class="account-chevron" aria-hidden="true"></span>
                     </summary>
                     <div class="account-panel">
                         <p class="account-name">{{ user.name }}</p>
                         <Link
                             :href="`/members/${user.id}`"
-                            :aria-current="page.component === 'MemberProfile' && String(page.props.memberId) === String(user.id) ? 'page' : undefined"
-                        >Your profile</Link>
+                            :aria-current="
+                                page.component === 'MemberProfile' &&
+                                String(page.props.memberId) === String(user.id)
+                                    ? 'page'
+                                    : undefined
+                            "
+                            >Your profile</Link
+                        >
                         <Link
                             v-if="user.mainGymId"
                             :href="`/gyms/${user.mainGymId}`"
-                            :aria-current="page.component === 'GymPage' && String(page.props.gym?.id) === String(user.mainGymId) ? 'page' : undefined"
-                        >Your gym</Link>
-                        <button type="button" class="theme-toggle" :aria-pressed="darkMode" @click="toggleTheme">
+                            :aria-current="
+                                page.component === 'GymPage' &&
+                                String(page.props.gym?.id) ===
+                                    String(user.mainGymId)
+                                    ? 'page'
+                                    : undefined
+                            "
+                            >Your gym</Link
+                        >
+                        <button
+                            type="button"
+                            class="theme-toggle"
+                            :aria-pressed="darkMode"
+                            @click="toggleTheme"
+                        >
                             Dark mode
-                            <span class="theme-toggle-track" aria-hidden="true"></span>
+                            <span
+                                class="theme-toggle-track"
+                                aria-hidden="true"
+                            ></span>
                         </button>
-                        <button type="button" class="sign-out" :disabled="signOutForm.processing" @click="signOut">
-                            {{ signOutForm.processing ? 'Signing out…' : 'Sign out' }}
+                        <button
+                            type="button"
+                            class="sign-out"
+                            :disabled="signOutForm.processing"
+                            @click="signOut"
+                        >
+                            {{
+                                signOutForm.processing
+                                    ? "Signing out…"
+                                    : "Sign out"
+                            }}
                         </button>
                     </div>
                 </details>
                 <template v-else>
-                    <button type="button" class="theme-toggle guest-theme-toggle" aria-label="Dark mode" title="Dark mode" :aria-pressed="darkMode" @click="toggleTheme">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M20.5 15.2A8.5 8.5 0 0 1 8.8 3.5a8.8 8.8 0 1 0 11.7 11.7Z" />
+                    <button
+                        type="button"
+                        class="theme-toggle guest-theme-toggle"
+                        aria-label="Dark mode"
+                        title="Dark mode"
+                        :aria-pressed="darkMode"
+                        @click="toggleTheme"
+                    >
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.7"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                        >
+                            <path
+                                d="M20.5 15.2A8.5 8.5 0 0 1 8.8 3.5a8.8 8.8 0 1 0 11.7 11.7Z"
+                            />
                         </svg>
                     </button>
                     <Link
                         href="/login"
                         class="sign-in"
-                        :aria-current="page.component === 'Login' ? 'page' : undefined"
-                    >Sign in</Link>
+                        :aria-current="
+                            page.component === 'Login' ? 'page' : undefined
+                        "
+                        >Sign in</Link
+                    >
                 </template>
             </div>
         </div>
-        <p v-if="signOutError" class="page-width sign-out-error" role="alert">{{ signOutError }}</p>
+        <p v-if="signOutError" class="page-width sign-out-error" role="alert">
+            {{ signOutError }}
+        </p>
     </header>
 </template>
 
@@ -220,13 +339,13 @@ function signOut() {
     color: var(--weathered-ink);
 }
 
-.site-header a[aria-current='page'] {
+.site-header a[aria-current="page"] {
     color: var(--route-ink);
     font-weight: 700;
 }
 
 .site-header nav a:hover,
-.site-header nav a[aria-current='page'] {
+.site-header nav a[aria-current="page"] {
     background: var(--plywood);
     color: var(--route-ink);
 }
@@ -240,20 +359,17 @@ function signOut() {
 
 .brand-mark {
     display: grid;
+    flex: 0 0 24px;
     place-items: center;
     width: 24px;
     height: 24px;
     border-radius: 5px;
     background: var(--brand-mark-fill);
-}
-
-.brand-mark::after {
-    content: '';
-    width: 12px;
-    height: 6px;
-    border-radius: 2px;
-    background: var(--brand-mark-stripe);
-    transform: rotate(-34deg);
+    color: var(--brand-mark-ink);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.04em;
 }
 
 .header-controls {
@@ -281,20 +397,20 @@ function signOut() {
 }
 
 .theme-toggle-track::after {
-    content: '';
+    content: "";
     width: 12px;
     height: 12px;
     border-radius: 50%;
     background: var(--pencil);
 }
 
-.theme-toggle[aria-pressed='true'] .theme-toggle-track {
+.theme-toggle[aria-pressed="true"] .theme-toggle-track {
     justify-content: flex-end;
     border-color: var(--route-tape);
     background: var(--route-tape);
 }
 
-.theme-toggle[aria-pressed='true'] .theme-toggle-track::after {
+.theme-toggle[aria-pressed="true"] .theme-toggle-track::after {
     background: var(--route-tape-ink);
 }
 
@@ -307,7 +423,7 @@ function signOut() {
 }
 
 .site-header .notification-link:hover,
-.site-header .notification-link[aria-current='page'] {
+.site-header .notification-link[aria-current="page"] {
     background: var(--plywood);
     color: var(--route-ink);
 }

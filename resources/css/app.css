@@ -23,7 +23,7 @@
     --route-ink: #79511b;
     --route-tape-ink: var(--route-ink);
     --brand-mark-fill: var(--graphite);
-    --brand-mark-stripe: var(--route-tape);
+    --brand-mark-ink: var(--route-tape);
     --wall-photo-filter: none;
     --control-fill: #f7f5ef;
     --control-border: #918b7d;
@@ -43,7 +43,7 @@
     --route-ink: var(--route-tape);
     --route-tape-ink: var(--chalk);
     --brand-mark-fill: var(--route-tape);
-    --brand-mark-stripe: var(--chalk);
+    --brand-mark-ink: var(--chalk);
     --wall-photo-filter: saturate(0.3) brightness(0.81);
     --control-fill: #151814;
     --control-border: #788173;

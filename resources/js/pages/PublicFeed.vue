@@ -1,7 +1,6 @@
 <script setup>
 import { Head, InfiniteScroll, Link, router, usePage, useRemember } from "@inertiajs/vue3";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
-import climbingWall from "../../images/climbing-wall.jpg";
 import AppHeader from "../components/AppHeader.vue";
 import PostComposer from "../components/PostComposer.vue";
 import PostCard from "../components/PostCard.vue";
@@ -53,7 +52,6 @@ const dialogPost = computed(() =>
 );
 const composerOpen = ref(false);
 const composerTrigger = ref(null);
-const feedHeading = ref(null);
 const pageHeading = ref(null);
 const postMessage = ref("");
 const loadMoreError = ref(false);
@@ -200,7 +198,7 @@ function closePost() {
                 !detail.page.props.activePost
             ) {
                 const opener = document.querySelector(`.post-list a[href="${postHref}"]`);
-                (opener ?? feedHeading.value)?.focus({ preventScroll: true });
+                (opener ?? pageHeading.value)?.focus({ preventScroll: true });
             }
         });
         window.history.back();
@@ -236,65 +234,30 @@ async function deletePost(postId) {
     <AppHeader />
 
     <main class="page-width feed-page">
-        <div class="masthead">
-            <div class="masthead-copy">
-                <h1 ref="pageHeading" tabindex="-1">Community feed</h1>
-                <p>
-                    Beta, sends and session updates from your climbing
-                    community.
-                </p>
-            </div>
-            <img
-                :src="climbingWall"
-                alt=""
-                width="1080"
-                height="720"
-                class="masthead-image"
-            />
-        </div>
-
-        <p
-            v-if="page.flash?.verificationStatus === 'email-verified'"
-            class="verification-note"
-            role="status"
-        >
-            Email verified! You can now post, like and follow. Enjoy and welcome
-            to Betabook.
-        </p>
-        <aside
-            v-else-if="page.props.auth?.user?.emailVerified === false"
-            class="verification-note"
-        >
-            <p>Verify your email to post, like and follow.</p>
-            <Link href="/verify-email">Verify email</Link>
-        </aside>
-
         <section
             id="recent-posts"
             class="feed"
             aria-labelledby="recent-posts-heading"
         >
-            <div class="feed-heading flex flex-wrap justify-between items-center gap-3 mb-3">
-                <h2 id="recent-posts-heading" ref="feedHeading" tabindex="-1">
-                    Recent posts
-                </h2>
-                <div class="flex flex-wrap items-center gap-3">
-                    <button
-                        v-if="user?.emailVerified"
-                        v-show="!composerOpen"
-                        ref="composerTrigger"
-                        type="button"
-                        class="new-post-button"
-                        aria-controls="new-post-composer"
-                        @click="openComposer"
-                    >
-                        New post
-                    </button>
-                    <Link v-else-if="!user" href="/login" class="post-sign-in"
-                        >Sign in to post</Link
-                    >
-                </div>
-            </div>
+            <header class="feed-heading mb-3 flex min-h-11 flex-wrap items-center justify-between gap-3">
+                <h1 id="recent-posts-heading" ref="pageHeading" tabindex="-1">
+                    Community feed
+                </h1>
+                <button
+                    v-if="user?.emailVerified"
+                    v-show="!composerOpen"
+                    ref="composerTrigger"
+                    type="button"
+                    class="new-post-button"
+                    aria-controls="new-post-composer"
+                    @click="openComposer"
+                >
+                    New post
+                </button>
+                <Link v-else-if="!user" href="/login" class="post-sign-in"
+                    >Sign in to post</Link
+                >
+            </header>
 
             <nav v-if="user" class="feed-switch" aria-label="Feed view">
                 <Link
@@ -314,6 +277,22 @@ async function deletePost(postId) {
                     >Following</Link
                 >
             </nav>
+
+            <p
+                v-if="page.flash?.verificationStatus === 'email-verified'"
+                class="verification-note"
+                role="status"
+            >
+                Email verified! You can now post, like and follow. Enjoy and welcome
+                to Betabook.
+            </p>
+            <aside
+                v-else-if="user?.emailVerified === false"
+                class="verification-note"
+            >
+                <p>Verify your email to post, like and follow.</p>
+                <Link href="/verify-email">Verify email</Link>
+            </aside>
 
             <PostComposer
                 v-if="user?.emailVerified"
@@ -430,41 +409,11 @@ async function deletePost(postId) {
 }
 
 .feed-page {
-    padding-block: 40px 64px;
-}
-
-.masthead {
-    display: grid;
-    grid-template-columns: 1.25fr 1fr;
-    @apply min-h-[260px] overflow-hidden border border-rule;
-    @apply rounded-xl bg-plywood;
-}
-
-.masthead-copy {
-    display: grid;
-    align-content: center;
-    @apply gap-4 p-10;
-}
-
-.masthead h1 {
-    max-width: 12ch;
-    font-size: clamp(2.5rem, 5vw, 3.75rem);
-    @apply font-semibold tracking-[-0.065em] leading-[0.99];
-}
-
-.masthead p {
-    max-width: 36ch;
-    @apply text-weathered-ink text-[16px] leading-[1.5] text-pretty;
-}
-
-.masthead-image {
-    @apply size-full min-h-0 max-h-[300px] object-cover;
-    object-position: center 54%;
-    filter: var(--wall-photo-filter);
+    padding-block: clamp(16px, 3vw, 28px) 64px;
 }
 
 .verification-note {
-    @apply flex flex-wrap items-center justify-between gap-x-4 mt-4 py-2 px-4 border border-rule;
+    @apply mb-3 flex flex-wrap items-center justify-between gap-x-4 border border-rule px-4 py-2;
     @apply rounded-lg bg-paper text-weathered-ink text-[14px];
 }
 
@@ -473,12 +422,12 @@ async function deletePost(postId) {
 }
 
 .feed {
-    margin-top: 32px;
     scroll-margin-top: 16px;
 }
 
-.feed-heading h2 {
-    @apply text-[24px] font-semibold tracking-[-0.045em];
+.feed-heading h1 {
+    font-size: clamp(1.5rem, 3.5vw, 2rem);
+    @apply font-semibold leading-tight tracking-[-0.045em];
 }
 
 .feed-switch {
@@ -537,23 +486,5 @@ async function deletePost(postId) {
 
 :is(.verification-note, .empty-feed) a:hover {
     color: var(--graphite);
-}
-
-@media (max-width: 639px) {
-    .feed-page {
-        padding-top: 24px;
-    }
-
-    .masthead {
-        grid-template-columns: 1fr;
-    }
-
-    .masthead-copy {
-        @apply gap-3 p-6;
-    }
-
-    .masthead-image {
-        height: clamp(120px, 34vw, 192px);
-    }
 }
 </style>

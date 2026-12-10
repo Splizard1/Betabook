@@ -263,6 +263,7 @@ onBeforeUnmount(() => followRequest.cancel());
             :gym-id="gym.id"
             :can-manage="canEditGym"
             @place-climb="placeClimb"
+            @climb-added="postsOpened = false"
         />
 
         <GymLayout

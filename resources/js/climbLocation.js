@@ -9,7 +9,7 @@ const holdColours = new Map([
     ["pink", "#e378a2"],
     ["purple", "#8954ad"],
     ["red", "#d74c47"],
-    ["teal", "#249789"],
+    ["teal", "#167d89"],
     ["white", "#fff"],
     ["yellow", "#e8bb36"],
 ]);

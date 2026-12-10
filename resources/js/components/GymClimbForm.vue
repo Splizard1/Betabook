@@ -69,6 +69,9 @@ onBeforeUnmount(() => form.cancel());
             <p v-if="form.errors[field.key]" :id="`${id}-${field.key}-error`" class="text-error-ink text-[14px]" role="alert">{{ form.errors[field.key] }}</p>
         </div>
 
+        <p v-if="!climb" class="col-span-full text-[14px] text-pencil">
+            Adding a climb publishes an announcement in this gym’s Posts tab.
+        </p>
         <p v-if="error" class="form-wide col-span-full text-error-ink text-[14px]" role="alert">{{ error }}</p>
         <div class="climb-form-actions form-wide col-span-full flex flex-wrap gap-2 mt-1">
             <button

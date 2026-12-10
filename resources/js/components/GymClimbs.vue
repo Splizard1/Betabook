@@ -15,7 +15,7 @@ const props = defineProps({
     gymId: { type: Number, required: true },
     canManage: Boolean,
 });
-const emit = defineEmits(["place-climb"]);
+const emit = defineEmits(["place-climb", "climb-added"]);
 const request = useHttp();
 const statusForm = useHttp({ retired: false });
 const climbs = ref(null);
@@ -152,10 +152,12 @@ async function climbSaved(saved, place) {
     const adding = selectedClimb.value === null;
     // If the climb was added, switch to the active climbs list and clear any filters that would hide it.
     const page = adding ? 1 : climbs.value?.current_page;
-    notice.value = adding ? "Climb added." : "Climb updated.";
+    notice.value = adding ? "Climb added. Announcement posted." : "Climb updated.";
 
-    if (adding)
+    if (adding) {
         Object.assign(filters, { status: "active", grade: "", colour: "" });
+        emit("climb-added");
+    }
 
     if (adding || hasDetailFilters.value) {
         climbs.value = null;

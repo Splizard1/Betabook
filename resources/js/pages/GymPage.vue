@@ -162,7 +162,10 @@ onBeforeUnmount(() => followRequest.cancel());
                     </button>
                 </div>
             </div>
-            <p v-if="gym.city || gym.postcode" class="mt-3 text-weathered-ink font-semibold">
+            <p
+                v-if="gym.city || gym.postcode"
+                class="mt-3 text-weathered-ink font-semibold"
+            >
                 {{ [gym.city, gym.postcode].filter(Boolean).join(" · ") }}
             </p>
             <p
@@ -192,7 +195,11 @@ onBeforeUnmount(() => followRequest.cancel());
                     {{ followerCount === 1 ? "follower" : "followers" }}
                 </button>
             </div>
-            <p v-if="followError" class="text-error-ink text-[14px]" role="alert">
+            <p
+                v-if="followError"
+                class="text-error-ink text-[14px]"
+                role="alert"
+            >
                 {{ followError }}
             </p>
             <p v-if="editStatus" class="text-pencil text-[14px]" role="status">
@@ -225,20 +232,21 @@ onBeforeUnmount(() => followRequest.cancel());
         <div class="gym-sections" role="group" aria-label="Gym sections">
             <button
                 type="button"
-                aria-controls="gym-climbs"
-                :aria-pressed="section === 'climbs'"
-                @click="showClimbs"
-            >
-                Climbs
-            </button>
-            <button
-                type="button"
                 aria-controls="gym-layout"
                 :aria-pressed="section === 'layout'"
                 @click="section = 'layout'"
             >
                 Layout
             </button>
+            <button
+                type="button"
+                aria-controls="gym-climbs"
+                :aria-pressed="section === 'climbs'"
+                @click="showClimbs"
+            >
+                Climbs
+            </button>
+
             <button
                 type="button"
                 aria-controls="gym-posts"
@@ -303,7 +311,10 @@ onBeforeUnmount(() => followRequest.cancel());
                     v-for="(climber, index) in leaderboard.leaders"
                     :key="climber.id"
                 >
-                    <span class="grid place-items-center min-w-7 min-h-7 rounded-md bg-plywood text-[14px] font-semibold tabular-nums">{{ index + 1 }}</span>
+                    <span
+                        class="grid place-items-center min-w-7 min-h-7 rounded-md bg-plywood text-[14px] font-semibold tabular-nums"
+                        >{{ index + 1 }}</span
+                    >
                     <Link
                         :href="`/members/${climber.id}`"
                         class="profile-link flex items-center justify-self-start min-w-0 min-h-11 wrap-anywhere"

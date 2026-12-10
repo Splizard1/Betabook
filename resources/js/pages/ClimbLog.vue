@@ -144,7 +144,14 @@ function toggleLeaderboardSharing() {
     });
 }
 
-onMounted(() => loadEntries());
+onMounted(async () => {
+    await loadEntries();
+
+    if (active && window.location.hash === "#gym-leaderboards") {
+        await nextTick();
+        document.getElementById("gym-leaderboards")?.scrollIntoView();
+    }
+});
 onBeforeUnmount(() => {
     active = false;
     request.cancel();
@@ -187,59 +194,6 @@ onBeforeUnmount(() => {
                 @saved="entrySaved"
                 @cancel="closeEditor"
             />
-        </section>
-
-        <section
-            id="gym-leaderboards"
-            class="leaderboard-settings"
-            aria-labelledby="leaderboard-settings-heading"
-        >
-            <h2 id="leaderboard-settings-heading">Gym leaderboards</h2>
-            <p class="text-[14px] text-pencil">
-                Share your name and monthly sends at each gym. This includes
-                sends you’ve already logged this month.
-            </p>
-            <div class="entry-actions flex flex-wrap items-center gap-y-2 gap-x-4">
-                <button
-                    v-if="
-                        showOnGymLeaderboards ||
-                        page.props.auth?.user?.emailVerified
-                    "
-                    type="button"
-                    :disabled="leaderboardForm.processing"
-                    @click="toggleLeaderboardSharing"
-                >
-                    {{
-                        leaderboardForm.processing
-                            ? "Saving…"
-                            : showOnGymLeaderboards
-                              ? "Leave gym leaderboards"
-                              : "Join gym leaderboards"
-                    }}
-                </button>
-                <Link
-                    v-else
-                    href="/verify-email"
-                    class="profile-link inline-flex min-h-11 items-center text-[14px]"
-                    >Verify email to join</Link
-                >
-            </div>
-            <p
-                v-if="
-                    leaderboardError ||
-                    leaderboardForm.errors.show_on_gym_leaderboards
-                "
-                class="log-error text-[14px] text-error-ink"
-                role="alert"
-            >
-                {{
-                    leaderboardError ||
-                    leaderboardForm.errors.show_on_gym_leaderboards
-                }}
-            </p>
-            <p v-if="leaderboardStatus" class="text-[14px] text-pencil" role="status">
-                {{ leaderboardStatus }}
-            </p>
         </section>
 
         <section class="log-history grid gap-3 mt-6" aria-labelledby="climb-history-heading">
@@ -405,6 +359,59 @@ onBeforeUnmount(() => {
                     Older
                 </button>
             </nav>
+        </section>
+
+        <section
+            id="gym-leaderboards"
+            class="leaderboard-settings"
+            aria-labelledby="leaderboard-settings-heading"
+        >
+            <h2 id="leaderboard-settings-heading">Gym leaderboards</h2>
+            <p class="text-[14px] text-pencil">
+                Share your name and monthly sends at each gym. This includes
+                sends you’ve already logged this month.
+            </p>
+            <div class="entry-actions flex flex-wrap items-center gap-y-2 gap-x-4">
+                <button
+                    v-if="
+                        showOnGymLeaderboards ||
+                        page.props.auth?.user?.emailVerified
+                    "
+                    type="button"
+                    :disabled="leaderboardForm.processing"
+                    @click="toggleLeaderboardSharing"
+                >
+                    {{
+                        leaderboardForm.processing
+                            ? "Saving…"
+                            : showOnGymLeaderboards
+                              ? "Leave gym leaderboards"
+                              : "Join gym leaderboards"
+                    }}
+                </button>
+                <Link
+                    v-else
+                    href="/verify-email"
+                    class="profile-link inline-flex min-h-11 items-center text-[14px]"
+                    >Verify email to join</Link
+                >
+            </div>
+            <p
+                v-if="
+                    leaderboardError ||
+                    leaderboardForm.errors.show_on_gym_leaderboards
+                "
+                class="log-error text-[14px] text-error-ink"
+                role="alert"
+            >
+                {{
+                    leaderboardError ||
+                    leaderboardForm.errors.show_on_gym_leaderboards
+                }}
+            </p>
+            <p v-if="leaderboardStatus" class="text-[14px] text-pencil" role="status">
+                {{ leaderboardStatus }}
+            </p>
         </section>
     </main>
 </template>

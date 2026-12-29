@@ -18,7 +18,7 @@ class ClimbManagementTest extends TestCase
     public function test_owners_can_create_climbs_only_at_the_gym_in_the_route(): void
     {
         $owner = User::factory()->create();
-        $gym = Gym::factory()->for($owner, 'owner')->create();
+        $gym = Gym::factory()->hasAttached($owner, relationship: 'owners')->create();
         $otherGym = Gym::factory()->create();
 
         $this->actingAs($owner)->postJson('/api/gyms/'.$gym->id.'/climbs', [
@@ -36,7 +36,7 @@ class ClimbManagementTest extends TestCase
     public function test_owners_can_edit_climb_details_but_cannot_move_the_climb_or_forge_retirement_dates(): void
     {
         $owner = User::factory()->create();
-        $gym = Gym::factory()->for($owner, 'owner')->create();
+        $gym = Gym::factory()->hasAttached($owner, relationship: 'owners')->create();
         $climb = Climb::factory()->for($gym)->create(['grade' => 'V3', 'grade_system' => 'V-scale', 'colour' => 'Blue']);
         $otherGym = Gym::factory()->create();
 
@@ -55,7 +55,7 @@ class ClimbManagementTest extends TestCase
     {
         $this->freezeTime();
         $owner = User::factory()->create();
-        $gym = Gym::factory()->for($owner, 'owner')->create();
+        $gym = Gym::factory()->hasAttached($owner, relationship: 'owners')->create();
         $climb = Climb::factory()->for($gym)->create();
         $post = Post::factory()->for($climb)->create();
         $ascent = Ascent::factory()->for($climb)->create();
@@ -82,7 +82,7 @@ class ClimbManagementTest extends TestCase
     {
         $owner = User::factory()->create();
         $otherUser = User::factory()->create();
-        $gym = Gym::factory()->for($owner, 'owner')->create();
+        $gym = Gym::factory()->hasAttached($owner, relationship: 'owners')->create();
         $climb = Climb::factory()->for($gym)->create(['grade' => 'V3']);
 
         $this->actingAs($otherUser)->postJson('/api/gyms/'.$gym->id.'/climbs', [])->assertForbidden();
@@ -117,7 +117,7 @@ class ClimbManagementTest extends TestCase
     public function test_invalid_climb_fields_return_422_without_saving_changes(): void
     {
         $owner = User::factory()->create();
-        $gym = Gym::factory()->for($owner, 'owner')->create();
+        $gym = Gym::factory()->hasAttached($owner, relationship: 'owners')->create();
 
         $this->actingAs($owner)->postJson('/api/gyms/'.$gym->id.'/climbs', [
             'grade' => '',
@@ -134,7 +134,7 @@ class ClimbManagementTest extends TestCase
     public function test_climb_management_requires_login_and_email_verification(): void
     {
         $owner = User::factory()->unverified()->create();
-        $gym = Gym::factory()->for($owner, 'owner')->create();
+        $gym = Gym::factory()->hasAttached($owner, relationship: 'owners')->create();
         $climb = Climb::factory()->for($gym)->create();
 
         $this->postJson('/api/gyms/'.$gym->id.'/climbs', [])->assertUnauthorized();

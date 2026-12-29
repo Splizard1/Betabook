@@ -8,6 +8,7 @@
 /.codex
 /.cursor/
 /.idea
+/.playwright-mcp/
 /.nova
 /.phpunit.cache
 /.vscode
@@ -26,3 +27,4 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 /requirements.txt
+/Betabook-submission.zip

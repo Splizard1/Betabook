@@ -17,8 +17,8 @@ class GymClimbDiscoveryTest extends TestCase
     public function test_public_gym_search_combines_name_city_and_owner_filters_and_returns_counts(): void
     {
         $owner = User::factory()->create();
-        $gym = Gym::factory()->for($owner, 'owner')->create(['name' => 'Granite Wall', 'city' => 'Leeds']);
-        Gym::factory()->for($owner, 'owner')->create(['name' => 'Granite Centre', 'city' => 'York']);
+        $gym = Gym::factory()->hasAttached($owner, relationship: 'owners')->create(['name' => 'Granite Wall', 'city' => 'Leeds']);
+        Gym::factory()->hasAttached($owner, relationship: 'owners')->create(['name' => 'Granite Centre', 'city' => 'York']);
         Gym::factory()->create(['name' => 'Granite Leeds', 'city' => 'Leeds']);
         Climb::factory()->for($gym)->create();
         Climb::factory()->for($gym)->create(['retired_at' => now()]);
@@ -31,7 +31,8 @@ class GymClimbDiscoveryTest extends TestCase
 
         $this->getJson('/api/gyms/'.$gym->id)->assertOk()
             ->assertJsonPath('name', 'Granite Wall')->assertJsonPath('owner_id', $owner->id)
-            ->assertJsonPath('active_climbs_count', 1)->assertJsonMissingPath('owner.email');
+            ->assertJsonPath('active_climbs_count', 1)
+            ->assertJsonPath('owners.0.id', $owner->id)->assertJsonMissingPath('owners.0.email');
     }
 
     public function test_gym_discovery_is_paginated_and_keeps_search_parameters(): void

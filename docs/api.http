@@ -1,5 +1,5 @@
 # Betabook API - VS Code REST Client (humao.rest-client)
-# Start backend with: .\sail.ps1 up -d
+# Start the app from the project root with: bash vendor/bin/sail up -d
 #
 # CSRF SETUP (needed before POST, PATCH and DELETE):
 # 1. Send "02 - Get CSRF cookie".
@@ -26,11 +26,11 @@
 
 @baseUrl = http://localhost:8000
 @email = rest-climber@example.com
-@password = ClimbingTest123!
+@password = local-demo-password
 @loginEmail = {{email}}
 @loginPassword = {{password}}
-@xsrfToken = eyJpdiI6Im5TVlBVQThLSGwyUGdsbEVNa2xtT3c9PSIsInZhbHVlIjoiVTF6M3kzMzFHSG5SUWlGUkQvTVdVSklvN1ZmRmNhaVJCOWJzWDluWnEwRm45RlFta2RON0JEWjRhNVRZRG5YenlrT1JzNk5zaDZra3lZa2pKTDlIZ3krb251ZDVKTDhaR2tydGpENjhIaEhiL0RBb0RKejFLSkNLY1UvdTA2UG0iLCJtYWMiOiIxYmIyYTBmMjAzMzc3OGM2ZGNiOTc5ZDJmNDlkNGU0YmNkOWY5NjgwNWMwY2I0NTRjOGMzNWRhOGJiZTYzZGFjIiwidGFnIjoiIn0=
-@verificationUrl = PASTE_THE_FULL_SIGNED_LINK_FROM_MAILPIT_HERE
+@xsrfToken = REPLACE_WITH_DECODED_XSRF_TOKEN
+@verificationUrl = REPLACE_WITH_VERIFICATION_URL
 # Set this to a different existing member ID to try following.
 @otherUserId = REPLACE_WITH_ANOTHER_MEMBER_ID
 
